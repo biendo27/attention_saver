@@ -7,10 +7,10 @@ dependencies: []
 ---
 # Foundation and integration contracts
 
-- [ ] Configure pnpm, WXT, React, TypeScript, Vitest and Playwright. Create extension icons and licensed offline images. Keep static assets in public and the shared code in src/core.
-- [ ] Define versioned local data, typed messages, and language support. Only trusted extension contexts access full data. Content receives a minimal view, with private notes, task lists and destination URL excluded. Only accept supported origins, actions and HTTP(S) work links.
-- [ ] Own src/entrypoints, src/core, tests/core, manifest, packages and build/test configuration. Register scripts per optional site grant at document start, reconcile grants and revocation on changes and restart. Weather queries are opt-in by city. No tracking, remote code or personal profile access.
-- [ ] Serialize changes in the background. Handle day boundaries, idle worker restarts, pause, resume, breaks, real focus statistics and work links without duplicated timers. Detect stale/incompatible state and avoid destructive overwrites.
+- [x] Configure pnpm, WXT, React, TypeScript, Vitest and Playwright. Create extension icons and licensed offline images. Keep static assets in public and the shared code in src/core.
+- [x] Define versioned local data, typed messages, and language support. Only trusted extension contexts access full data. Content receives a minimal view, with private notes, task lists and destination URL excluded. Only accept supported origins, actions and HTTP(S) work links.
+- [x] Own src/entrypoints, src/core, tests/core, manifest, packages and build/test configuration. Register scripts per optional site grant at document start, reconcile grants and revocation on changes and restart. Weather queries are opt-in by city. No tracking, remote code or personal profile access.
+- [x] Serialize changes in the background. Handle day boundaries, idle worker restarts, pause, resume, breaks, real focus statistics and work links without duplicated timers. Detect stale/incompatible state and avoid destructive overwrites.
 
 Test the clock, migrations and concurrent actions in Vitest. Inspect the generated manifest and background on Chromium. Separate optional browser grants from saved toggle states. A failed install is reversible by disabling the extension in the separate test profile.
 

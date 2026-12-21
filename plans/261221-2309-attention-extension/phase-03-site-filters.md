@@ -7,9 +7,9 @@ dependencies: [1]
 ---
 # Feed controls
 
-- [ ] Own src/feeds and tests/feeds. Implement an independent catalog for Facebook, Instagram, YouTube, Reddit, X, LinkedIn, Threads, Bluesky, Substack, GitHub, Hacker News and ABC News Australia. Follow the feature coverage in the public News Feed Eradicator lists using original rules and code.
-- [ ] Handle changing routes, DOM reinsertion, toggles, revocation and reversible masking. Keep unselected areas, search, individual posts, group reading, chat and site navigation intact. Hide Facebook home feed, home stories and Reels navigation. No shared selector can disable the video gate.
-- [ ] Add English and Vietnamese regional settings, timed hold-to-snooze per site, theme selection, built-in and custom lists, CSV import/export, local quotes and a minimal feed replacement with the current goal and return button. Content scripts use native DOM only.
+- [x] Own src/feeds and tests/feeds. Implement an independent catalog for Facebook, Instagram, YouTube, Reddit, X, LinkedIn, Threads, Bluesky, Substack, GitHub, Hacker News and ABC News Australia. Follow the feature coverage in the public News Feed Eradicator lists using original rules and code.
+- [x] Handle changing routes, DOM reinsertion, toggles, revocation and reversible masking. Keep unselected areas, search, individual posts, group reading, chat and site navigation intact. Hide Facebook home feed, home stories and Reels navigation. No shared selector can disable the video gate.
+- [x] Add English and Vietnamese regional settings, timed hold-to-snooze per site, theme selection, built-in and custom lists, CSV import/export, local quotes and a minimal feed replacement with the current goal and return button. Content scripts use native DOM only.
 
 Verify positive and negative paths for each site, CSV round-trips and snoozing. Test both language entries. For a new region change its site catalog, labels and fixtures, leaving registration, video and settings logic untouched. Treat upstream UI changes as expected maintenance. Never fetch remote rules at runtime.
 
