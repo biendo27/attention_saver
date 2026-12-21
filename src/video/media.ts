@@ -1,0 +1,45 @@
+export const dedicated = () => /^\/(?:reels?|watch|videos?|video\.php|share\/[rv]|[^/]+\/videos)(?:\/|$)/i.test(location.pathname)
+
+export const excludedRoute = () => /^\/(?:messages|messenger|calls?|videochat|videocall|rooms|search)(?:\/|$)/i.test(location.pathname)
+
+export function exempt(video: HTMLVideoElement) {
+  return excludedRoute() || (typeof MediaStream !== "undefined" && video.srcObject instanceof MediaStream)
+    || !!video.closest('[contenteditable="true"],form,[role="dialog"]:has([contenteditable="true"][role="textbox"]):has(input[type=file]),[data-pagelet*="Chat"],[data-pagelet*="Messenger"],[data-pagelet*="Composer"],[data-pagelet*="Call"]')
+}
+
+export const itemAttributes = ['data-video-id','data-reel-id','data-item-id','data-post-id','data-ft','data-videoid']
+
+export function identity(video: HTMLVideoElement) {
+  const sources = Array.from(video.querySelectorAll('source'), s => s.src)
+  const declared = video.src || sources.find(Boolean) || ''
+  const link = video.closest('a[href]') ?? video.closest('[role=article],article')
+    ?.querySelector('a[href*="/reel/"],a[href*="/videos/"],a[href*="/watch?"]')
+  const key = JSON.stringify([location.href, video.poster,
+    link?.getAttribute('href'), ...itemAttributes.map(key => video.closest(`[${key}]`)?.getAttribute(key))])
+  return { key, declared, current: video.currentSrc, eligible: !!(declared || video.currentSrc || video.poster) }
+}
+
+export function area(video: HTMLVideoElement) {
+  const box = video.getBoundingClientRect()
+  const w = Math.min(innerWidth, box.right) - Math.max(0, box.left)
+  const h = Math.min(innerHeight, box.bottom) - Math.max(0, box.top)
+  if (w <= 0 || h <= 0 || video.closest('[hidden],[aria-hidden=true]') ||
+      getComputedStyle(video).visibility === 'hidden' ||
+      video.parentElement?.checkVisibility?.({ opacityProperty: true }) === false) return 0
+  return w * h >= .25 * Math.min(innerWidth, box.width) * Math.min(innerHeight, box.height) ? w * h : 0
+}
+
+// A DOM move or an A → B → A mutation must revoke the old generation even
+// when both endpoints have identical values by the time the observer runs.
+export function replaced(video: HTMLVideoElement, records: MutationRecord[]) {
+  return records.some(record => {
+    if (record.type === 'childList') return Array.from(record.removedNodes).some(node =>
+      node.contains(video) || (video.contains(record.target) && node instanceof HTMLSourceElement))
+    const attr = record.attributeName
+    const target = record.target
+    if (!attr || !(target instanceof Element) || record.oldValue === null) return false
+    if (target.getAttribute(attr) === record.oldValue) return false
+    if (attr === 'src' || attr === 'poster') return video.contains(target)
+    return (itemAttributes.includes(attr) || attr === 'href') && target.contains(video)
+  })
+}

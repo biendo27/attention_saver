@@ -1,0 +1,8 @@
+/* Keep the player box measurable. The guard marks exempt and authorized players. */
+:root[data-attention-guard] video:not([data-attention-visible]):not(:is(
+  [contenteditable="true"], form, [data-pagelet*="Chat"], [data-pagelet*="Messenger"],
+  [data-pagelet*="Composer"], [data-pagelet*="Call"]
+) video) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
