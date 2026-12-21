@@ -1,5 +1,5 @@
 import type { AppState } from '../core/contracts'
-import type { SiteMessage, UiMessage } from '../core/protocol'
+import { originsFor, type SiteMessage, type UiMessage } from '../core/protocol'
 import { advance, applyAction, nextWake, restoreState } from '../core/state'
 import { url as validateUrl } from '../core/state-validation'
 import { sites } from '../feeds/catalog'
@@ -70,6 +70,10 @@ async function transaction(event:Event) {
   await syncScripts(state,refresh,'wake' in event && event.wake === 'install')
   if (denied) throw Error()
   if (inactive) return null
+  if (action?.type === 'site' && action.patch.enabled === false) {
+    const site = sites.find(entry => entry.id === action.siteId)!
+    await chrome.permissions.remove({origins:originsFor(site)})
+  }
   if (start) await navigate(state,tabId)
   return siteId ? snapshot(state,siteId,now) : state
 }
@@ -85,9 +89,29 @@ export function installWorker() {
     void enqueue({wake:reason}).catch(() => console.error('Attention could not synchronize local settings'))
   }
 
+  async function receive(message: UiMessage | SiteMessage, sender:chrome.runtime.MessageSender) {
+    // The native popup closes when Chrome shows a permission prompt. Start the
+    // prompt here while the click is active and keep its continuation in the worker.
+    if (message.kind === 'change' && message.action.type === 'site' && message.action.patch.enabled === true) {
+      authorize(message, sender, Date.now())
+      const {siteId} = message.action
+      const site = sites.find(entry => entry.id === siteId)
+      if (!site) throw Error()
+      const origins = originsFor(site)
+      if (!await chrome.permissions.request({origins})) return {ok:false,error:'Permission denied'}
+      try {
+        return {ok:true,data:await enqueue({message,sender})}
+      } catch (error) {
+        await chrome.permissions.remove({origins})
+        throw error
+      }
+    }
+    return {ok:true,data:await enqueue({message,sender})}
+  }
+
   chrome.runtime.onMessage.addListener((message,sender,reply) => {
-    void enqueue({message,sender}).then(
-      data => reply({ok:true,data}),
+    void receive(message,sender).then(
+      reply,
       () => reply({ok:false,error:'Unavailable'}),
     )
     return true

@@ -17,7 +17,8 @@ function startBrowser() {
   let scripts:chrome.scripting.RegisteredContentScript[] = []
   const event = () => ({addListener:vi.fn()})
   const runtime = {id:'attention',getURL,onMessage:event(),onStartup:event(),onInstalled:event()}
-  const permissions = {contains:vi.fn(async () => false),onAdded:event(),onRemoved:event()}
+  const permissions = {contains:vi.fn(async () => false),request:vi.fn(async()=>true),
+    remove:vi.fn(async()=>true),onAdded:event(),onRemoved:event()}
   const tabs = {
     query:async () => [{id:7}], sendMessage:vi.fn(async () => {}),
     create:vi.fn(async () => {}), update:vi.fn(async () => {}),
@@ -56,7 +57,7 @@ afterEach(() => {
 })
 
 it('rejects forged callers, cross-role commands and ungranted enables', async () => {
-  const {send,scripts,state} = startBrowser()
+  const {send,scripts,state,permissions} = startBrowser()
   for (const sender of [{...ui,id:'other'}, {...ui,frameId:1},host,{...ui,url:getURL('other.html')}]) {
     expect((await send(read,sender)).ok).toBe(false)
   }
@@ -64,6 +65,10 @@ it('rejects forged callers, cross-role commands and ungranted enables', async ()
     {...host,url:'https://facebook.com.invalid/'},{...host,tab:undefined}]) {
     expect((await send(view,sender)).ok).toBe(false)
   }
+  expect((await send(enable,host)).ok).toBe(false)
+  expect(permissions.request).not.toHaveBeenCalled()
+  permissions.request.mockResolvedValueOnce(false)
+  expect(await send(enable)).toEqual({ok:false,error:'Permission denied'})
   expect((await send(enable)).ok).toBe(false)
   expect(scripts()).toEqual([])
   expect(await send(view,host)).toEqual({ok:true,data:null})

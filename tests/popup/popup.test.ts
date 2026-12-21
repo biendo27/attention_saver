@@ -13,8 +13,10 @@ it('changes language, retries a denied grant and opens feed settings', async () 
       data.revision++
       const action = message.action
       if (action.type === 'language') data.language = action.value
-      if (action.type === 'site' && action.siteId === 'facebook')
+      if (action.type === 'site' && action.siteId === 'facebook') {
+        if (!await request()) return {ok:false,error:'Permission denied'}
         data.sites.facebook.enabled = !!action.patch.enabled
+      }
     }
     return { ok: true, data: structuredClone(data) }
   })
@@ -23,7 +25,6 @@ it('changes language, retries a denied grant and opens feed settings', async () 
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('chrome', {
     tabs: { create },
-    permissions: { request },
     storage: { onChanged: { addListener: vi.fn() } },
     runtime: { sendMessage, getURL: (path: string) => 'chrome-extension://test/' + path },
   })
