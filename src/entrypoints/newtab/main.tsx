@@ -1,7 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/inter/latin.css'
-import '@fontsource-variable/inter/latin-ext.css'
-import '@fontsource-variable/inter/vietnamese.css'
+import '@fontsource-variable/inter/index.css'
 import { Dashboard } from '../../dashboard'
 import { FeedSettings } from '../../feeds/settings'
 import { dailyQuote } from '../../feeds/quotes'

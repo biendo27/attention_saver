@@ -17,7 +17,11 @@ type Draft = { day: string; expectedId: string | null; text: string; url: string
 type Props = Commands & { state: AppState; now: number }
 
 export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [draft, setDraft] = useState<Draft | null>(() =>
+    location.hash === '#goal' && (!goal || goal.done)
+      ? { day, expectedId: goal?.id ?? null, text: '', url: '' }
+      : null,
+  )
   const [hidden, setHidden] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [invalid, setInvalid] = useState(false)
