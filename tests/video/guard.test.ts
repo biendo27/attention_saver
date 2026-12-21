@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { mountVideoGuard } from '../../src/video'
+
+const roots = new WeakMap<Element,ShadowRoot>()
+const gates = () => Array.from(document.querySelectorAll('attention-video-gate'))
+const shadow = (index = 0) => roots.get(gates()[index])!
+const timer = (index = 0) => shadow(index).querySelectorAll('button')[1]
+const view = { language:'en', goal:null, returnToWork:vi.fn() } as const
+let guard: ReturnType<typeof mountVideoGuard>
+let focused = true
+let visibility: DocumentVisibilityState = 'visible'
+
+function video(src = '/first.mp4') {
+  const el = document.createElement('video')
+  if (src) el.src = src
+  vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 10, 300, 250))
+  document.body.append(el)
+  return el
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  history.replaceState(null, '', '/reel/1')
+  focused = true
+  visibility = 'visible'
+  vi.spyOn(document,'hasFocus').mockImplementation(() => focused)
+  vi.spyOn(document,'visibilityState','get').mockImplementation(() => visibility)
+  const attach = Element.prototype.attachShadow
+  vi.spyOn(Element.prototype,'attachShadow').mockImplementation(function(this:Element, options) {
+    const root = attach.call(this, options)
+    roots.set(this,root)
+    return root
+  })
+})
+afterEach(() => {
+  guard.dispose()
+  document.body.replaceChildren()
+  vi.useRealTimers()
+})
+
+it('covers a direct link before a player exists, mutes autoplay and rejects an untrusted click', async () => {
+  guard = mountVideoGuard(view)
+  expect(timer().textContent).toBe('03:00')
+  expect(gates()[0].shadowRoot).toBeNull()
+  vi.advanceTimersByTime(1500)
+  const el = video()
+  const pause = vi.spyOn(el,'pause').mockImplementation(() => {})
+  vi.spyOn(el,'paused','get').mockReturnValue(false)
+  const play = vi.spyOn(el,'play')
+  el.dispatchEvent(new Event('play'))
+  expect(el.muted).toBe(true)
+  expect(pause).toHaveBeenCalled()
+  vi.advanceTimersByTime(179999)
+  expect(timer().textContent).toBe('00:01')
+  vi.advanceTimersByTime(1)
+  expect(timer().textContent).toBe('Watch this video')
+  timer().click()
+  expect(play).not.toHaveBeenCalled()
+  expect(el.hasAttribute('data-attention-visible')).toBe(false)
+  el.muted = false
+  el.dispatchEvent(new Event('volumechange'))
+  expect(el.muted).toBe(true)
+  guard.dispose()
+  expect(el.muted).toBe(false)
+  expect(gates()).toHaveLength(0)
+  expect(document.documentElement.hasAttribute('data-attention-guard')).toBe(false)
+})
+
+it('counts focused intervals only, preserves time across translations and keeps text private', () => {
+  video()
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(40000)
+  focused = false
+  window.dispatchEvent(new Event('blur'))
+  vi.advanceTimersByTime(180000)
+  visibility = 'hidden'
+  document.dispatchEvent(new Event('visibilitychange'))
+  focused = true
+  window.dispatchEvent(new Event('focus'))
+  vi.advanceTimersByTime(2000)
+  window.dispatchEvent(new Event('pagehide'))
+  visibility = 'visible'
+  document.dispatchEvent(new Event('visibilitychange'))
+  vi.advanceTimersByTime(2000)
+  window.dispatchEvent(new Event('pageshow'))
+  expect(timer().textContent).toBe('02:20')
+  guard.update({...view,language:'vi',goal:{text:'<b>private</b>',done:false}})
+  expect(shadow().querySelector('h2')!.textContent).toBe('<b>private</b>')
+  expect(shadow().querySelector('b')).toBeNull()
+  expect(document.documentElement.outerHTML).not.toContain('private')
+  vi.advanceTimersByTime(140000)
+  expect(timer().textContent).toBe('Vẫn muốn xem')
+})
+
+it('resets on route, identity, source and generation changes even on the same node', async () => {
+  const el = video()
+  guard = mountVideoGuard(view)
+  for (const mutate of [
+    () => history.pushState({},'', '/watch/?v=2'),
+    () => el.dataset.videoId = '42',
+    () => el.src = '/second.mp4',
+    () => { el.src = '/third.mp4'; el.src = '/second.mp4' },
+    () => document.body.append(el),
+    () => el.dispatchEvent(new Event('emptied')),
+    () => { el.remove(); video('/second.mp4') },
+  ]) {
+    vi.advanceTimersByTime(3000)
+    expect(timer().textContent).toBe('02:57')
+    mutate()
+    await Promise.resolve()
+    vi.advanceTimersByTime(250)
+    expect(timer().textContent).toBe('03:00')
+  }
+})
+
+it('uses local covers and one wait in groups and leaves unrelated surfaces alone', async () => {
+  history.pushState({},'', '/groups/test')
+  const first = video('')
+  first.poster = '/poster.jpg'
+  const second = video()
+  const chat = document.createElement('div')
+  chat.dataset.pagelet = 'ChatTab'
+  document.body.append(chat)
+  const call = video()
+  chat.append(call)
+  guard = mountVideoGuard(view)
+  expect(gates()).toHaveLength(2)
+  expect(call.muted).toBe(false)
+  vi.advanceTimersByTime(2000)
+  expect(timer().textContent).toBe('02:58')
+  expect(timer(1).textContent).toBe('03:00')
+  first.hidden = true
+  await Promise.resolve()
+  vi.advanceTimersByTime(4000)
+  expect(timer(1).textContent).toBe('02:56')
+  for (const path of ['/messages/t/1','/search/videos','/calls']) {
+    history.pushState({},'',path)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(gates()).toHaveLength(0)
+    expect(second.muted).toBe(false)
+  }
+})
+
+it('discards sleep gaps and never unlocks an unidentified placeholder', () => {
+  const el = video('')
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(180000)
+  expect(timer().textContent).toBe('03:00')
+  el.poster = '/a.webp'
+  el.dispatchEvent(new Event('loadstart'))
+  vi.advanceTimersByTime(3000)
+  expect(timer().textContent).toBe('02:57')
+  const now = performance.now()
+  vi.spyOn(performance, 'now').mockReturnValue(now + 3600000)
+  el.dispatchEvent(new Event('playing'))
+  expect(timer().textContent).toBe('02:57')
+  el.src = '/resolved.mp4'
+  el.dispatchEvent(new Event('loadedmetadata'))
+  expect(timer().textContent).toBe('02:57')
+  el.src = '/different.mp4'
+  el.dispatchEvent(new Event('play'))
+  expect(timer().textContent).toBe('03:00')
+})
+
+it('does not transfer a ready state to another visible Reel on scroll', () => {
+  const first = video()
+  video('/another.mp4')
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(180000)
+  expect(timer().textContent).toBe('Watch this video')
+  expect(gates()).toHaveLength(1)
+  vi.mocked(first.getBoundingClientRect).mockReturnValue(new DOMRect(0,-240,300,250))
+  timer().click()
+  vi.advanceTimersByTime(250)
+  expect(timer().textContent).toBe('03:00')
+})
