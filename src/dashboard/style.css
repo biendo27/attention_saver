@@ -1,0 +1,439 @@
+body {
+  margin: 0;
+  background: #142d31;
+}
+.attention-dashboard {
+  --edge: clamp(18px, 3vw, 52px);
+  position: relative;
+  isolation: isolate;
+  background-size: cover;
+  background-position: center;
+  color: white;
+  font:
+    400 16px/1.45 'Inter Variable',
+    system-ui,
+    sans-serif;
+  text-shadow: 0 1px 9px #031c23bd;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 16px var(--edge);
+  overflow-wrap: anywhere;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      180deg,
+      rgba(3, 22, 26, 0.57),
+      rgba(6, 22, 26, 0.42) 29%,
+      rgba(5, 22, 23, 0.38) 70%,
+      rgba(1, 15, 17, 0.67)
+    );
+  }
+  & :is(.ad-header, .ad-footer, .ad-priority, .ad-bar, .ad-body) {
+    & :is(button, input, textarea) {
+      font: inherit;
+      color: inherit;
+      box-sizing: border-box;
+    }
+    & button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      text-shadow: inherit;
+      padding: 10px;
+      border-radius: 12px;
+      transition: background 0.16s;
+    }
+    & button:hover {
+      background: #ffffff20;
+    }
+    & button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    & svg {
+      width: 18px;
+      height: 18px;
+      flex: none;
+      stroke-width: 1.8;
+    }
+    & :focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 3px;
+    }
+  }
+  & main {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    padding: 44px 0 48px;
+    min-width: 0;
+  }
+  & .ad-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  & .ad-done {
+    text-decoration: line-through;
+    opacity: 0.8;
+  }
+  & .ad-header,
+  & .ad-footer {
+    display: grid;
+    gap: 18px;
+    align-items: center;
+    font-size: clamp(14px, 1.48vw, 17px);
+  }
+  & .ad-header {
+    grid-template-columns: 1fr auto;
+    & div {
+      display: flex;
+      align-items: center;
+      gap: clamp(16px, 3vw, 36px);
+    }
+    & time {
+      font-weight: 600;
+      font-size: 1.2em;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    & button {
+      margin-right: -10px;
+      max-width: 32vw;
+    }
+  }
+  & .ad-footer {
+    grid-template-columns: 1fr minmax(0, 2.8fr) 1fr;
+    & button {
+      justify-self: start;
+      margin-left: -10px;
+    }
+    & button:last-child {
+      grid-column: 3;
+      justify-self: end;
+      margin: 0 -10px 0 0;
+    }
+    & blockquote {
+      font-size: 0.87em;
+      text-align: center;
+      font-style: italic;
+      margin: 0;
+      max-height: 5.8em;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+  }
+  & .ad-priority {
+    text-align: center;
+    position: relative;
+    width: min(100%, 1100px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(21px, 3vw, 36px);
+    & .ad-over {
+      font-size: clamp(12px, 1.25vw, 15px);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.23em;
+    }
+    & h1 {
+      font-size: clamp(32px, 5.55vw, 80px);
+      line-height: 1.13;
+      letter-spacing: -0.055em;
+      font-weight: 600;
+      max-width: 100%;
+      margin: 0;
+      text-wrap: balance;
+    }
+    & h1 button {
+      display: block;
+      padding: 0;
+      letter-spacing: inherit;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+      text-wrap: balance;
+    }
+    & h1 button:hover {
+      background: none;
+    }
+    & .ad-primary {
+      background: white;
+      color: #14191a;
+      border-radius: 99px;
+      text-shadow: none;
+      font-weight: 600;
+      font-size: 16px;
+      min-height: 48px;
+      padding: 11px 26px;
+      letter-spacing: -0.02em;
+      box-shadow: 0 2px 16px #0002;
+    }
+    & .ad-primary:hover {
+      background: #e2f1eb;
+    }
+    & .ad-primary:focus-visible {
+      outline-color: white;
+    }
+    & .ad-primary svg {
+      width: 16px;
+    }
+    & .ad-actions {
+      position: absolute;
+      top: calc(100% + 4px);
+      opacity: 0.42;
+      transition: opacity 0.18s;
+    }
+    &:is(:hover, :focus-within) .ad-actions {
+      opacity: 1;
+    }
+    & .ad-mini {
+      margin: 10px 0 -22px;
+    }
+    &:has(.ad-mini) .ad-actions {
+      top: auto;
+      bottom: 15px;
+      position: relative;
+      margin-bottom: -30px;
+    }
+    & .ad-counter {
+      font-size: clamp(50px, 8vw, 120px);
+      letter-spacing: -0.055em;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    &.ad-focus {
+      gap: 16px;
+    }
+    &.ad-focus h1 {
+      font-size: clamp(28px, 4vw, 56px);
+    }
+    & .ad-editor {
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+      width: min(760px, 100%);
+    }
+    & :is(input, textarea) {
+      border: 0;
+      border-bottom: 1px solid #fffa;
+      background: #0d242744;
+      border-radius: 9px 9px 0 0;
+      text-align: center;
+      padding: 12px;
+      min-width: 0;
+      width: min(100%, 430px);
+    }
+    & textarea {
+      width: 100%;
+      resize: vertical;
+      field-sizing: content;
+      max-height: 34vh;
+      font-size: clamp(24px, 3.7vw, 52px);
+      font-weight: 550;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+    & ::placeholder {
+      color: #fffd;
+    }
+  }
+  & .ad-error {
+    background: #7f2925;
+    color: white;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    margin-top: 48px;
+  }
+  & .ad-dialog {
+    --line: #152b3426;
+    --hover: #132f360e;
+    --solid: #1d4741;
+    --on-solid: white;
+    text-shadow: none;
+    color-scheme: light dark;
+    color: #162623;
+    background: #fbfcfb;
+    width: min(450px, 94vw);
+    max-width: 94vw;
+    max-height: 90dvh;
+    border-radius: 22px;
+    border: 0;
+    padding: 0;
+    box-shadow: 0 24px 90px #0005;
+    font-size: 15px;
+    overscroll-behavior: contain;
+    &.ad-wide {
+      width: min(820px, 94vw);
+    }
+    &::backdrop {
+      background: #05161880;
+      backdrop-filter: blur(8px);
+    }
+    & > section {
+      padding: 0 clamp(16px, 2.5vw, 28px) 24px;
+      background: inherit;
+    }
+    & .ad-error {
+      margin-top: 0;
+    }
+    & .ad-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+      background: inherit;
+      z-index: 1;
+    }
+    & h2#attention-title {
+      font-size: 21px;
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+      margin: 0;
+      flex: 1;
+      outline: none;
+    }
+    & .ad-body {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: minmax(0, 1fr);
+      & form {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: minmax(0, 1fr);
+        margin: 4px 0 10px;
+      }
+      & h3,
+      & p {
+        margin: 4px 0;
+      }
+      & h3 {
+        font-size: 16px;
+        letter-spacing: -0.025em;
+      }
+      & .ad-line,
+      & .ad-entry label,
+      & .ad-toggles label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      & .ad-line > :first-child:not(button),
+      & .ad-line label {
+        flex: 1;
+      }
+      & .ad-entry {
+        border-bottom: 1px solid var(--line);
+        padding-block: 5px;
+      }
+      & a {
+        color: inherit;
+      }
+      & :is(input:not([type='checkbox']), textarea) {
+        width: 100%;
+        padding: 10px 12px;
+        background: var(--hover);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        min-width: 0;
+      }
+      & input[type='checkbox'] {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        accent-color: var(--solid);
+        cursor: pointer;
+      }
+      & textarea {
+        resize: vertical;
+        min-height: 140px;
+      }
+      & label > input:not([type='checkbox']) {
+        margin-top: 6px;
+      }
+      & .ad-toggles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        border-block: 1px solid var(--line);
+        padding: 18px 0;
+      }
+      & .ad-option {
+        width: 100%;
+        background: var(--hover);
+        justify-content: start;
+        padding: 14px;
+        gap: 12px;
+        text-align: left;
+      }
+      & .ad-option > svg:last-child {
+        margin-left: auto;
+      }
+    }
+    & :is(.ad-body, .ad-bar) button:hover {
+      background: var(--line);
+    }
+    & .ad-body button.ad-solid {
+      background: var(--solid);
+      color: var(--on-solid);
+      font-weight: 550;
+      padding-inline: 16px;
+    }
+    & .ad-solid:focus-visible {
+      outline-color: var(--solid);
+    }
+    & .ad-solid:hover {
+      filter: brightness(1.18);
+    }
+    @media (prefers-color-scheme: dark) {
+      background: #182322;
+      color: #f6f8f7;
+      --line: #ffffff35;
+      --hover: #ffffff10;
+      --solid: #b5e2ce;
+      --on-solid: #163229;
+    }
+  }
+  @media (max-width: 640px) {
+    & .ad-header div {
+      align-items: start;
+      flex-direction: column;
+      gap: 3px;
+    }
+    & .ad-footer {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    & .ad-footer blockquote {
+      grid-row: 1;
+      grid-column: 1/-1;
+    }
+    & .ad-footer button:last-child {
+      grid-column: 2;
+    }
+    & .ad-header button {
+      max-width: 42vw;
+    }
+    & .ad-dialog .ad-body meter {
+      width: 65px;
+    }
+  }
+}
