@@ -1,4 +1,5 @@
 import type { Labels, Language, Quote, Quotes } from '../core/contracts'
+import { dayKey } from '../core/state-clock'
 
 const originals: Labels[] = [
   {en:'One thing. See it through.',vi:'Một việc thôi. Làm đến cùng.'},
@@ -15,9 +16,7 @@ export function dailyQuote(language:Language, quotes:Quotes, now:number):Quote|n
   const items:Quote[] = quotes.builtIn ? originals.map(q => ({text:q[language],author:''})) : []
   for (const list of quotes.lists) if (list.enabled) items.push(...list.quotes)
   if (!items.length) return null
-  const local = new Date(now)
-  // Convert local calendar fields to a day number independent of DST.
-  const day = Date.UTC(local.getFullYear(),local.getMonth(),local.getDate()) / 86400000
+  const day = Date.parse(dayKey(now)) / 86400000
   return items[((day % items.length)+items.length)%items.length]
 }
 

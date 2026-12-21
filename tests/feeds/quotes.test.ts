@@ -2,8 +2,8 @@ import {expect,it} from 'vitest'
 import {dailyQuote,importQuotes,exportQuotes} from '../../src/feeds/quotes'
 
 it('rotates on the local date and respects enabled lists and language',()=>{
-  const start = new Date(2026,3,5,0,1).getTime()
-  const end = new Date(2026,3,5,23,59).getTime()
+  const start = new Date(2026,3,5,4,0).getTime()
+  const end = new Date(2026,3,6,3,59).getTime()
   const quotes = {builtIn:true,lists:[]}
   expect(dailyQuote('en',quotes,start)).toEqual(dailyQuote('en',quotes,end))
   expect(dailyQuote('en',quotes,start)).not.toEqual(dailyQuote('vi',quotes,start))

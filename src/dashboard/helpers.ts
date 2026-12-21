@@ -1,13 +1,14 @@
 import type { Timer, AppState, Action } from '../core/contracts'
+import { focusTotals } from '../core/state-clock'
+import { url } from '../core/state-validation'
 import type { Translate } from './labels'
 
 export type Commands = { t: Translate; run: (action: Action) => Promise<boolean> }
 
 export function safeUrl(value: string) {
-  if (!/^https?:\/\//i.test(value)) return false
   try {
-    const url = new URL(value)
-    return !url.username && !url.password && value.length <= 2048
+    url(value)
+    return true
   } catch {
     return false
   }
@@ -28,6 +29,7 @@ export function historyDays(
   now: number,
 ) {
   const date = new Date(day + 'T12:00:00')
+  const totals = focusTotals({focusMs,timer},now)
   return Array.from({ length: 7 }, (_, i) => {
     const key = [
       date.getFullYear(),
@@ -36,7 +38,7 @@ export function historyDays(
     ].join('-')
     const result = {
       date: new Date(date),
-      ms: (focusMs[key] ?? 0) + (i === 0 && timer?.phase === 'focus' ? elapsed(timer, now) : 0),
+      ms: totals[key] ?? 0,
     }
     date.setDate(date.getDate() - 1)
     return result

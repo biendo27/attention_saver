@@ -33,14 +33,24 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     ? 'position:fixed;inset:0;z-index:2147483647'
     : 'position:absolute;z-index:10'
   const root = host.attachShadow({ mode: 'closed' })
-  root.innerHTML = `<style>${style}</style><section aria-labelledby="title"><article>
-    <strong id="title"></strong><p></p><h2 dir="auto"></h2>
-    <footer><button type="button"></button><button type="button"></button></footer>
-    </article></section>`
-  const [back, watch] = root.querySelectorAll('button')
-  const title = root.querySelector('strong')!
-  const prompt = root.querySelector('p')!
-  const goal = root.querySelector('h2')!
+  const sheet = document.createElement('style')
+  sheet.textContent = style
+  const section = document.createElement('section')
+  section.setAttribute('aria-labelledby','title')
+  const article = document.createElement('article')
+  const title = document.createElement('strong')
+  title.id = 'title'
+  const prompt = document.createElement('p')
+  const goal = document.createElement('h2')
+  goal.dir = 'auto'
+  const footer = document.createElement('footer')
+  const back = document.createElement('button')
+  const watch = document.createElement('button')
+  back.type = watch.type = 'button'
+  footer.append(back,watch)
+  article.append(title,prompt,goal,footer)
+  section.append(article)
+  root.append(sheet,section)
   root.addEventListener('click', e => {
     e.stopPropagation()
     e.preventDefault()
@@ -50,7 +60,7 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   })
   function update({ language, goal: task }: VideoView) {
     const vi = language === 'vi'
-    root.querySelector('section')!.lang = language
+    section.lang = language
     title.textContent = vi ? 'Tỉnh lại.' : 'Snap out of it.'
     prompt.textContent = vi
       ? 'Mày định bỏ việc đã hứa với chính mình để xem cái clip nhảm này à?'

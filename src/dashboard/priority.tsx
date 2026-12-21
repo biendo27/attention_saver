@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CheckCircle2,
   Circle,
@@ -22,7 +22,11 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
       ? { day, expectedId: goal?.id ?? null, text: '', url: '' }
       : null,
   )
-  const [hidden, setHidden] = useState<string | null>(null)
+  const hasGoal = !!goal && !goal.done
+  const [hidden, setHidden] = useState<string | null>(() => !hasGoal ? timer?.id ?? null : null)
+  useEffect(() => {
+    if (!hasGoal && timer?.phase === 'focus') setHidden(timer.id)
+  }, [hasGoal, timer?.id, timer?.phase])
   const [pending, setPending] = useState(false)
   const [invalid, setInvalid] = useState(false)
   const expanded = timer && timer.id !== hidden && !draft

@@ -26,23 +26,27 @@ export function newTimer(state: AppState, phase: Timer['phase'], startedAt: numb
   return {phase, id: phase + '-' + (state.revision + 1), startedAt, durationMs, remainingMs: durationMs}
 }
 
-// Commit only the running segment. Paused time and breaks never enter the ledger.
+// The live chart and the persisted totals must split a session at the same local boundary.
+export function focusTotals(state: Pick<AppState, 'focusMs' | 'timer'>, now: number) {
+  const {timer} = state
+  if (timer?.phase !== 'focus' || timer.startedAt === null) return state.focusMs
+  const end = Math.min(timer.startedAt + timer.remainingMs, now)
+  const focusMs = {...state.focusMs}
+  let cursor = timer.startedAt
+  while (cursor < end) {
+    const day = dayKey(cursor)
+    const until = Math.min(end, boundary(cursor, 1).getTime())
+    focusMs[day] = (focusMs[day] ?? 0) + until - cursor
+    cursor = until
+  }
+  return focusMs
+}
+
 export function settle(state: AppState, now: number): AppState {
   const timer = state.timer
   if (!timer || timer.startedAt === null) return state
-  const end = Math.min(timer.startedAt + timer.remainingMs, Math.max(timer.startedAt, now))
-  const remainingMs = timer.remainingMs - (end - timer.startedAt)
-  const focusMs = {...state.focusMs}
-  if (timer.phase === 'focus') {
-    let cursor = timer.startedAt
-    while (cursor < end) {
-      const day = dayKey(cursor)
-      const until = Math.min(end, boundary(cursor, 1).getTime())
-      focusMs[day] = (focusMs[day] ?? 0) + until - cursor
-      cursor = until
-    }
-  }
-  return {...state, focusMs, timer: {...timer, startedAt: null, remainingMs}}
+  const remainingMs = Math.max(0,timer.remainingMs - Math.max(0,now - timer.startedAt))
+  return {...state, focusMs:focusTotals(state,now), timer: {...timer, startedAt: null, remainingMs}}
 }
 
 export function advance(state: AppState, now: number): AppState {
