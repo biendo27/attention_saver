@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import type { UiMessage } from '../../src/core/protocol'
+
+afterEach(() => vi.unstubAllGlobals())
+
+it('changes language, retries a denied grant and opens feed settings', async () => {
+  document.body.innerHTML = '<div id="root"></div>'
+  const data = { revision: 1, language: 'en', sites: { facebook: { enabled: false } } }
+  const sendMessage = vi.fn(async (message: UiMessage) => {
+    if (message.kind === 'change') {
+      data.revision++
+      const action = message.action
+      if (action.type === 'language') data.language = action.value
+      if (action.type === 'site' && action.siteId === 'facebook')
+        data.sites.facebook.enabled = !!action.patch.enabled
+    }
+    return { ok: true, data: structuredClone(data) }
+  })
+  const create = vi.fn()
+  const request = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('chrome', {
+    tabs: { create },
+    permissions: { request },
+    storage: { onChanged: { addListener: vi.fn() } },
+    runtime: { sendMessage, getURL: (path: string) => 'chrome-extension://test/' + path },
+  })
+  await act(async () => { await import('../../src/entrypoints/popup/main') })
+  const selected = () => document.querySelector<HTMLInputElement>('input:checked')?.value
+  const click = async (selector: string) =>
+    act(async () => { document.querySelector<HTMLElement>(selector)!.click() })
+  expect(selected()).toBe('en')
+  expect(request).not.toHaveBeenCalled()
+  await click('input[value=vi]')
+  expect(selected()).toBe('vi')
+  expect(document.documentElement.lang).toBe('vi')
+  expect(document.querySelector('legend')?.textContent).toBe('Ngôn ngữ')
+  await click('button')
+  expect(document.querySelector('[role=alert]')?.textContent).toContain('cho phép')
+  expect(data.sites.facebook.enabled).toBe(false)
+  await click('button')
+  expect(document.querySelector('[role=status]')?.textContent).toContain('Đã bật')
+  expect(document.querySelector('[role=alert]')).toBeNull()
+  await click('button.settings')
+  expect(create).toHaveBeenCalledWith({ url: 'chrome-extension://test/newtab.html#feeds' })
+})
