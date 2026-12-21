@@ -1,0 +1,18 @@
+# Local engineering kit
+.agentkit/
+.agents/
+.claude/
+.codex/
+.worktrees/
+# Tooling and builds
+node_modules/
+.wxt/
+.output/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.log
+*.local
+.DS_Store
