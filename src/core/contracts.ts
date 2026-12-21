@@ -1,0 +1,111 @@
+// The background owns the state. Panels submit narrow commands, not whole snapshots.
+export type Language = 'en' | 'vi'
+export type Labels = Record<Language, string>
+export type SiteTheme = 'system' | 'light' | 'dark'
+export type Goal = { id: string; text: string; url: string; done: boolean }
+export type Task = { id: string; text: string; done: boolean }
+export type QuickLink = { id: string; title: string; url: string }
+export type City = { name: string; latitude: number; longitude: number }
+export type Quote = { text: string; author: string }
+export type QuoteList = { id: string; name: string; enabled: boolean; quotes: Quote[] }
+export type Quotes = { builtIn: boolean; lists: QuoteList[] }
+
+export interface Preferences {
+  name: string
+  showClock: boolean
+  clock24: boolean
+  showGreeting: boolean
+  showWeather: boolean
+  city: City | null
+  celsius: boolean
+  showQuote: boolean
+  showPhoto: boolean
+  focusMinutes: number
+  breakMinutes: number
+}
+
+export interface Timer {
+  id: string
+  phase: 'focus' | 'break'
+  // Remaining time as of startedAt. A paused timer has startedAt === null.
+  startedAt: number | null
+  remainingMs: number
+  durationMs: number
+}
+export interface SitePreference {
+  enabled: boolean
+  theme: SiteTheme
+  regions: Record<string, boolean>
+  snoozedUntil: number
+}
+export interface AppState {
+  schemaVersion: 1
+  revision: number
+  day: string // local YYYY-MM-DD, with 04:00 as the start of a day
+  language: Language
+  goal: Goal | null
+  prefs: Preferences
+  tasks: Task[]
+  links: QuickLink[]
+  notes: string
+  timer: Timer | null
+  focusMs: Record<string, number> // accumulated time excluding current running segment
+  sites: Record<string, SitePreference>
+  quotes: Quotes
+  lastStartId?: string
+}
+export type Action =
+  | {type:'language'; value:Language}
+  | {type:'preferences'; patch:Partial<Preferences>}
+  | {type:'goal'; day:string; expectedId:string|null; text:string; url:string}
+  | {type:'goal-done'; id:string; done:boolean}
+  | {type:'goal-clear'; id:string}
+  | {type:'task-save'; task:Task}
+  | {type:'task-remove'; id:string}
+  | {type:'link-save'; link:QuickLink}
+  | {type:'link-remove'; id:string}
+  | {type:'notes'; text:string; previous:string}
+  | {type:'start'; goalId:string|null; requestId:string}
+  | {type:'pause'|'resume'|'stop'|'skip-break'; timerId:string}
+  | {type:'site'; siteId:string; patch:Partial<SitePreference>}
+  | {type:'quotes'; value:Quotes}
+export type Dispatch = (action:Action) => Promise<void>
+
+export interface DashboardProps {
+  state: AppState
+  dispatch: Dispatch
+  photoUrl: string
+  quote: Quote | null
+  feedSettings: import('react').ReactNode
+  initialPanel?: 'feeds' | 'settings'
+  // Weather helpers handle optional browser grants and requests to Open-Meteo.
+  findCities: (query:string) => Promise<City[]>
+  getWeather: (city:City) => Promise<{temperatureC:number; code:number; isDay:boolean}>
+  search: (query:string) => Promise<void>
+}
+export interface FeedSettingsProps {
+  state: AppState
+  dispatch: Dispatch
+  toggleSite: (id:string, enabled:boolean) => Promise<void>
+}
+export interface SiteInfo {
+  id:string
+  name:string
+  hosts:string[] // exact host names, without scheme
+  regions: {id:string; label:Labels; defaultOn:boolean}[]
+}
+export interface VideoView {
+  language:Language
+  goal:Pick<Goal,'text'|'done'>|null
+  returnToWork:()=>void
+}
+export interface FeedView extends VideoView {
+  siteId:string
+  preferences:SitePreference
+  quote:Quote|null
+  snooze:(minutes:number)=>void
+}
+export interface Attachment<T> {
+  update:(view:T)=>void
+  dispose:()=>void
+}
