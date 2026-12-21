@@ -15,15 +15,17 @@ const reddit = 'shreddit-feed, #siteTable'
 const notes = '[aria-label="Notes feed"], main [data-testid="notes-feed"]'
 const abc = /^\/(news(\/[a-z-]+)?)?$/i
 const article = /^\/news\/[^/]+\/.+/
-const entries = ['reel/','reels','watch'].flatMap(link =>
-  ['nav','[role="navigation"]','[role="banner"]','[role="complementary"]'].map(root =>
-    root+' a[href^="/'+link+'"], '+root+' a[href*="facebook.com/'+link+'"]'
-  )).join(', ')
+const nav = ':is(nav, [role="navigation"], [role="banner"], [role="complementary"])'
+const shortcut = nav + ' a:not(article a, [role="article"] a, [role="log"] a, [role="dialog"] a)'
+const entries = ['reel/','reels','watch/','watch?'].flatMap(link => [
+  shortcut+'[href^="/'+link+'"]',
+  shortcut+'[href*="facebook.com/'+link+'"]',
+]).concat(shortcut+'[href="/watch"]',shortcut+'[href$="facebook.com/watch"]').join(', ')
 
 export const rules: (Omit<SiteInfo,'regions'> & {regions:Region[]})[] = [
   { id:'facebook', name:'Facebook', hosts:['facebook.com','www.facebook.com','web.facebook.com','m.facebook.com'], regions:[
     area('main-feed','Home feed','Bảng tin trang chủ',fb,
-      '[role="feed"], #stream_pagelet, [data-pagelet="MainFeed"], div:has(> [data-pagelet="FeedUnit_0"]), [role="main"] div[data-dcm-id]:has([data-pagelet^="FeedUnit_"])',true),
+      '[role="feed"], #stream_pagelet, [data-pagelet="MainFeed"], div:has(> [data-pagelet="FeedUnit_0"]), [role="main"] div[data-dcm-id]:has([data-pagelet^="FeedUnit_"]), [role="main"] .x1hc1fzr.x1unhpq9.x6o7n8i, [role="main"] div[data-dcm-id]:has(> div[role="article"])',true),
     area('home-stories','Stories','Tin',fb,
       '[data-pagelet*="Stories"], [aria-label="Stories"], [aria-label="Tin"][role="region"], [role="main"] div.xgmub6v:has(a[href*="/stories/"])'),
     area('groups-feed','Groups overview','Bảng tin tổng hợp các nhóm',/^\/groups\/feed$/,'[role="feed"]',true,false),
@@ -37,7 +39,7 @@ export const rules: (Omit<SiteInfo,'regions'> & {regions:Region[]})[] = [
   ]},
   { id:'youtube', name:'YouTube', hosts:['youtube.com','www.youtube.com','m.youtube.com'], regions:[
     area('feed','Home, gaming and podcasts','Trang chủ, trò chơi và podcast',/^\/(gaming|podcasts)?$/,'ytd-browse:not([hidden]), ytm-browse:not([hidden])',true),
-    area('shorts-button','Shorts shortcut','Lối tắt Shorts',all,'ytd-guide-entry-renderer:has(a[href^="/shorts"]), ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]), ytm-pivot-bar-item-renderer:has(a[href^="/shorts"])'),
+    area('shorts-button','Shorts shortcut','Lối tắt Shorts',all,'ytd-guide-entry-renderer:has(a:is([href^="/shorts"],[title="Shorts"])), ytd-mini-guide-entry-renderer:has(a:is([href^="/shorts"],[title="Shorts"])), ytm-pivot-bar-item-renderer:has(a:is([href^="/shorts"],[title="Shorts"]))'),
     area('explore-nav','Explore menu','Trình đơn Khám phá',all,'ytd-guide-section-renderer:has(a[href^="/gaming"]), ytd-guide-section-renderer:has(a[href^="/feed/trending"])'),
     area('end-screen-suggested','End screen videos','Video gợi ý cuối màn hình',all,'.ytp-fullscreen-grid, .ytp-ce-video, .ytp-endscreen-content'),
     area('sidebar-suggested','Suggested videos','Video đề xuất',all,'ytd-watch-next-secondary-results-renderer, ytm-watch-next-secondary-results-renderer'),
