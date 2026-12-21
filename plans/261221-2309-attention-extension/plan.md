@@ -1,7 +1,7 @@
 ---
 title: "Attention for Chrome"
 description: "Put the chosen daily goal one click away and interrupt unplanned Facebook video sessions."
-status: in-progress
+status: completed
 priority: P1
 effort: 8h
 branch: main
@@ -9,6 +9,10 @@ tags: [feature, frontend]
 created: 2026-12-21
 ---
 # Attention for Chrome
+
+## Delivery
+
+All five checklists are complete. See the [verification report](../reports/attention-verification.md), [browser results](../reports/attention-test-results.txt) and [installation guide](../../docs/huong-dan.md). The phase files linked below and `ak plan status` track completion. The initial scaffolding table is a snapshot from plan creation.
 
 ## Objective
 
