@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -38,7 +39,10 @@ assert(
 )
 assert.equal(files.length, new Set(files).size)
 mkdirSync('release', { recursive: true })
+assert(lstatSync('release').isDirectory(), 'Use a local release directory')
 const stage = mkdtempSync('release/.stage-')
+const previous = join(stage, 'previous')
+let preservePrevious = false
 try {
   const next = join(stage, 'attention')
   execFileSync('unzip', ['-q', zip, '-d', next])
@@ -68,26 +72,46 @@ try {
       file,
     )
   }
+  const outputs = ['installed-files.json', name + '.zip', name + '.sha256', 'attention']
+  for (const file of outputs) {
+    const info = lstatSync(join('release', file), { throwIfNoEntry: false })
+    if (info)
+      assert(file === 'attention' ? info.isDirectory() : info.isFile(), 'Unexpected release path ' + file)
+  }
   const index = 'release/installed-files.json'
   if (existsSync(install)) {
     assert(existsSync(index), 'Choose an empty release directory for the first build')
-    // Never delete local edits. Chrome may add its own _metadata on installation.
-    const current = inventory(install)
-    for (const path of Object.keys(current)) if (path.startsWith('_metadata/')) delete current[path]
-    assert.deepEqual(current, JSON.parse(read(index)), 'Installed files changed outside this build')
-    renameSync(install, join(stage, 'previous'))
-  }
-  try {
-    renameSync(next, install)
-  } catch (error) {
-    if (existsSync(join(stage, 'previous'))) renameSync(join(stage, 'previous'), install)
-    throw error
+    assert.deepEqual(
+      inventory(install),
+      JSON.parse(read(index)),
+      'Installed files changed outside this build',
+    )
   }
   const archive = read(zip)
-  writeFileSync(index, JSON.stringify(built, null, 2) + '\n')
-  writeFileSync('release/' + name + '.zip', archive)
-  writeFileSync('release/' + name + '.sha256', checksum(archive) + '  ' + name + '.zip\n')
+  writeFileSync(join(stage, 'installed-files.json'), JSON.stringify(built, null, 2) + '\n')
+  writeFileSync(join(stage, name + '.zip'), archive)
+  writeFileSync(join(stage, name + '.sha256'), checksum(archive) + '  ' + name + '.zip\n')
+  // Finish all writes before swapping any output, and roll back renames in reverse order.
+  mkdirSync(previous)
+  const rollback = []
+  function move(from, to) {
+    renameSync(from, to)
+    rollback.push(() => renameSync(to, from))
+  }
+  try {
+    for (const file of outputs) {
+      const destination = join('release', file)
+      if (existsSync(destination)) move(destination, join(previous, file))
+      move(join(stage, file), destination)
+    }
+  } catch (error) {
+    preservePrevious = true
+    for (const undo of rollback.reverse()) undo()
+    preservePrevious = false
+    throw error
+  }
   console.log('Verified', files.length, 'files in', install, 'and', name + '.zip')
 } finally {
-  rmSync(stage, { recursive: true, force: true })
+  if (preservePrevious) console.error('Release backup retained at', previous)
+  else rmSync(stage, { recursive: true, force: true })
 }

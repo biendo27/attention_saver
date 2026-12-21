@@ -10,10 +10,14 @@ export function useAttention() {
     setUnavailable(false)
     setState((previous) => (!previous || previous.revision < next.revision ? next : previous))
   }, [])
-  const read = useCallback(() => {
-    void send({ kind: 'read' })
-      .then(accept)
-      .catch(() => setUnavailable(true))
+  const read = useCallback(async () => {
+    try {
+      accept(await send({ kind: 'read' }))
+      return true
+    } catch {
+      setUnavailable(true)
+      return false
+    }
   }, [accept])
   useEffect(() => {
     const observe = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {

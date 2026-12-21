@@ -88,9 +88,11 @@ export default defineUnlistedScript(() => {
     try {
       const snapshot = await send({ kind: 'site-view' })
       if (request === ticket) render(snapshot)
+      return true
     } catch {
       // A transient worker restart must never turn off the video lock.
       if (!chrome.runtime?.id) stop()
+      return false
     }
   }
 

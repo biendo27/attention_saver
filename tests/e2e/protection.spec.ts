@@ -72,6 +72,36 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   expect(visible).toContain(goal)
   await capture(page, 'gate-vi')
   expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain(goal)
+  const access = await tab.evaluate(async () => {
+    const [target] = await chrome.tabs.query({ url: 'https://www.facebook.com/*' })
+    const [attempt] = await chrome.scripting.executeScript({
+      target: { tabId: target.id! },
+      func: async () => {
+        let hasFullState = false
+        try {
+          hasFullState = !!(await chrome.storage.local.get('attention')).attention
+        } catch {
+          /* denied */
+        }
+        const read = await chrome.runtime.sendMessage({ kind: 'read' })
+        const view = await chrome.runtime.sendMessage({ kind: 'site-view' })
+        return { hasFullState, readable: read.ok, view: view.data }
+      },
+    })
+    return attempt.result
+  })
+  expect(access).toMatchObject({ hasFullState: false, readable: false, view: { goal: { text: goal } } })
+  expect(Object.keys(access!.view.goal).sort()).toEqual(['done', 'text'])
+  expect(Object.keys(access!.view).sort()).toEqual([
+    'goal',
+    'goalId',
+    'language',
+    'preferences',
+    'quote',
+    'revision',
+    'siteId',
+  ])
+  expect(JSON.stringify(access!.view)).not.toContain('work.example')
   await ui.click('Quay lại làm việc')
   await expect(page).toHaveURL('https://work.example/target')
   await button(tab, 'Tạm dừng').click()
