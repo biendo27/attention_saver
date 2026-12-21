@@ -26,6 +26,8 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
   const [pending, setPending] = useState(false)
   const [invalid, setInvalid] = useState(false)
   const expanded = timer && timer.id !== hidden && !draft
+  const length = goal?.text.length ?? 0
+  const size = length > 130 ? 'long' : length > 65 ? 'medium' : undefined
   function edit(source: Goal | null) {
     setInvalid(false)
     setDraft({ day, expectedId: goal?.id ?? null, text: source?.text ?? '', url: source?.url ?? '' })
@@ -47,7 +49,7 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
     return (
       <section className="ad-priority ad-focus">
         <div className="ad-over">{t(timer.phase === 'focus' ? 'focus' : 'rest')}</div>
-        {goal && timer.phase === 'focus' && <h1>{goal.text}</h1>}
+        {goal && timer.phase === 'focus' && <h1 data-length={size}>{goal.text}</h1>}
         <div className="ad-counter" role="timer">
           {clock}
         </div>
@@ -143,7 +145,7 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
         </form>
       ) : goal ? (
         <>
-          <h1 className={goal.done ? 'ad-done' : ''}>
+          <h1 data-length={size} className={goal.done ? 'ad-done' : ''}>
             <button title={t('edit')} onClick={() => edit(goal)}>
               {goal.text}
             </button>
@@ -177,7 +179,7 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
         </>
       ) : (
         <h1>
-          <button onClick={() => edit(null)}>{t('prompt')}</button>
+          <button className="ad-prompt" onClick={() => edit(null)}>{t('prompt')}</button>
         </h1>
       )}
       {timer && !draft && (

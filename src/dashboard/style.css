@@ -170,6 +170,14 @@ body {
     & h1 button:hover {
       background: none;
     }
+    & h1 .ad-prompt {
+      border-radius: 0;
+      border-bottom: 2px solid #ffffff80;
+      padding-bottom: 0.13em;
+    }
+    & h1 .ad-prompt:hover {
+      border-bottom-color: white;
+    }
     & .ad-primary {
       background: white;
       color: #14191a;
@@ -221,6 +229,14 @@ body {
     }
     &.ad-focus h1 {
       font-size: clamp(28px, 4vw, 56px);
+    }
+    & h1[data-length] {
+      font-size: clamp(24px, min(4vw, 6.5vh), 55px);
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+    }
+    & h1[data-length=long] {
+      font-size: clamp(20px, min(3vw, 5vh), 42px);
     }
     & .ad-editor {
       display: grid;

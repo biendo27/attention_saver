@@ -1,7 +1,7 @@
 :host {all:initial;display:block;width:100%;min-width:0;flex:1 1 auto}
 section {
   color-scheme:light dark;
-  font: 15px/1.55 system-ui,sans-serif; color:light-dark(#233837,#edf6f3);
+  font: 16px/1.55 "Segoe UI",Arial,sans-serif; color:light-dark(#233837,#edf6f3);
   background:light-dark(#f2f6f3,#172826);padding:clamp(20px,5vw,56px) 20px;
   border-radius:20px;max-width:640px;margin:32px auto;text-align:center;
   overflow-wrap:anywhere;box-sizing:border-box;

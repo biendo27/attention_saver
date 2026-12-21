@@ -5,17 +5,17 @@ const style = `
 * { box-sizing:border-box }
 section {
   background:#141818; color:white; height:100%; overflow:auto; text-align:center;
-  display:flex; flex-direction:column; font: 500 clamp(14px,2cqw,20px)/1.4 system-ui,sans-serif;
+  display:flex; flex-direction:column; font: 500 clamp(14px,2cqw,20px)/1.4 "Segoe UI",Arial,sans-serif;
 }
 article { margin:auto; width:min(100%,920px); padding:clamp(10px,4cqmin,38px) }
 strong { color:#ffaa71; font-size:1.23em; letter-spacing:-.035em }
 p { margin:.45em 0 1em; color:#e2e5e4; letter-spacing:-.02em; text-wrap:balance }
-h2 { font-size:clamp(21px,5.7cqw,60px); line-height:1.11; letter-spacing:-.05em;
-  overflow-wrap:anywhere; margin:0; max-height:max(2.3em,40cqh); overflow:auto; }
+h2 { font-size:clamp(21px,5.7cqw,60px); line-height:1.18; letter-spacing:-.05em;
+  overflow-wrap:anywhere; text-wrap:balance; padding:.06em 0; margin:0; max-height:max(2.5em,40cqh); overflow:auto; }
 footer { display:flex; align-items:center; flex-wrap:wrap; justify-content:center;
   gap:4px 12px; margin-top:clamp(10px,7cqmin,36px); font-size:clamp(13px,1.6cqw,16px) }
 button { border:0; background:none; color:#c2cbc8; border-radius:100px;
-  font:600 1em/1.25 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  font:600 1em/1.25 "Segoe UI",Arial,sans-serif; font-variant-numeric:tabular-nums;
   padding:.8em; cursor:pointer }
 button:first-child { color:#141818; background:white; padding:.88em 1.5em }
 button:disabled { cursor:default }

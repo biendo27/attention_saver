@@ -7,7 +7,7 @@
   color: light-dark(#192f2b, #ecf3ee);
   font: 550 14px/1.45 'Inter Variable', system-ui, sans-serif;
 }
-body { margin: 0; width: 312px; }
+body { margin: 0; width: 312px; font: inherit; color: inherit; }
 main { padding: 20px 20px 12px; }
 h1, button, .enabled { display: flex; align-items: center; gap: 8px; }
 h1 { font-size: 19px; letter-spacing: -.035em; margin: 0 0 20px; }
