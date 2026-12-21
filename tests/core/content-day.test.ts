@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest'
+import type { SiteSignal, SiteSnapshot } from '../../src/core/protocol'
+
+vi.mock('wxt/utils/define-unlisted-script', () => ({
+  defineUnlistedScript: (callback: () => void) => callback,
+}))
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  document.body.replaceChildren()
+})
+
+it('recovers when a rollover signal supersedes the first reply and the worker disconnects', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 20, 3, 59, 59))
+  const previous: SiteSnapshot = {
+    revision: 1,
+    language: 'en',
+    siteId: 'hackernews',
+    goal: { text: 'Yesterday', done: false },
+    goalId: 'old',
+    quote: null,
+    preferences: { enabled: true, regions: {}, theme: 'system', snoozedUntil: 0 },
+  }
+  const fresh = { ok: true, data: { ...previous, revision: 2, goal: null, goalId: null } }
+  let notify: (signal: SiteSignal) => void
+  const sendMessage = vi
+    .fn()
+    .mockResolvedValueOnce({ ok: true, data: previous })
+    .mockImplementationOnce(async () => {
+      notify({ kind: 'attention-refresh' })
+      return fresh
+    })
+    .mockRejectedValueOnce(new Error('Worker restarted'))
+    .mockResolvedValue(fresh)
+  vi.stubGlobal('chrome', {
+    runtime: {
+      id: 'test',
+      sendMessage,
+      onMessage: {
+        addListener: (listener: typeof notify) => {
+          notify = listener
+        },
+        removeListener: vi.fn(),
+      },
+    },
+  })
+  document.body.innerHTML = '<table class="itemlist"></table>'
+  const root = vi.spyOn(HTMLElement.prototype, 'attachShadow')
+  const { default: start } = await import('../../src/entrypoints/attention')
+  ;(start as unknown as () => void)()
+  await vi.advanceTimersByTimeAsync(0)
+  const title = (root.mock.results[0].value as ShadowRoot).querySelector('h2')!
+  expect(title.textContent).toBe('Yesterday')
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(sendMessage).toHaveBeenCalledTimes(3)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(title.textContent).toBe('Choose your priority for today')
+  notify!({ kind: 'attention-detach' })
+  expect(document.querySelector('attention-feed')).toBeNull()
+})

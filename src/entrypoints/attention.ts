@@ -87,7 +87,10 @@ export default defineUnlistedScript(() => {
     const ticket = ++request
     try {
       const snapshot = await send({ kind: 'site-view' })
-      if (request === ticket) render(snapshot)
+      // A newer request might itself lose the worker. Leave the day check pending
+      // until a response has actually been used.
+      if (request !== ticket) return false
+      render(snapshot)
       return true
     } catch {
       // A transient worker restart must never turn off the video lock.
