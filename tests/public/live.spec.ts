@@ -80,4 +80,9 @@ test('look up a sample city through the optional live weather provider', async (
   await expect.poll(async () => (await state(tab)).prefs.city).toBeTruthy()
   await button(tab, 'Close').click()
   await expect(tab.locator('header button')).toContainText(/\d+° · /, { timeout: 10_000 })
+  await expect(tab.getByRole('link', { name: 'Open-Meteo' })).toHaveAttribute(
+    'href',
+    'https://open-meteo.com/',
+  )
+  await expect(tab.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible()
 })

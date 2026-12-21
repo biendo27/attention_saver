@@ -45,6 +45,8 @@ const labels = {
   find: ['Find', 'Tìm'],
   unavailable: ['Weather unavailable', 'Chưa có dữ liệu thời tiết'],
   loading: ['Loading…', 'Đang tải…'],
+  rounded: ['Rounded temperature in your chosen unit', 'Nhiệt độ làm tròn theo đơn vị đã chọn'],
+  places: ['Locations from', 'Dữ liệu địa danh từ'],
   weatherHint: [
     'Search for a city to get weather from Open-Meteo.',
     'Tìm thành phố để xem thời tiết từ Open-Meteo.',

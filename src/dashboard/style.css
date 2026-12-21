@@ -114,6 +114,18 @@ body {
       margin-right: -10px;
       max-width: 32vw;
     }
+    & .ad-weather {
+      text-align: right;
+      & small {
+        display: block;
+        margin-top: -5px;
+        font-size: 12px;
+      }
+    }
+  }
+  & a {
+    color: inherit;
+    text-underline-offset: 0.16em;
   }
   & .ad-footer {
     grid-template-columns: 1fr minmax(0, 2.8fr) 1fr;

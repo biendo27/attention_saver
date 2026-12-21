@@ -46,14 +46,29 @@ export function Weather({
   }, [lat, lon, name, getWeather])
   const Symbol = data ? symbol(data) : Cloud
   return (
-    <button onClick={open} title={t('city')}>
-      <Symbol />
-      {!city
-        ? t('city')
-        : data
-          ? Math.round(celsius ? data.temperatureC : data.temperatureC * 1.8 + 32) + '° · ' + city.name
-          : t(data === null ? 'unavailable' : 'loading')}
-    </button>
+    <aside className="ad-weather">
+      <button onClick={open} title={city?.name || t('city')}>
+        <Symbol />
+        {!city
+          ? t('city')
+          : data
+            ? Math.round(celsius ? data.temperatureC : data.temperatureC * 1.8 + 32) +
+              '° · ' +
+              city.name.split(',')[0]
+            : t(data === null ? 'unavailable' : 'loading')}
+      </button>
+      {city && data && (
+        <small title={t('rounded')}>
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
+            Open-Meteo
+          </a>
+          {' · '}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+            CC BY 4.0
+          </a>
+        </small>
+      )}
+    </aside>
   )
 }
 
@@ -68,7 +83,13 @@ export function CityPicker({
   const [failed, setFailed] = useState(false)
   return (
     <>
-      <p>{t('weatherHint')}</p>
+      <p>
+        {t('weatherHint')} {t('places')}{' '}
+        <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">
+          GeoNames
+        </a>
+        .
+      </p>
       <form
         className="ad-line"
         onSubmit={async (e) => {
