@@ -93,3 +93,25 @@ it('requires holding and does not activate return on snooze',()=>{
   back.click()
   expect(view.returnToWork).toHaveBeenCalledOnce()
 })
+
+it.each([
+  ['threads','<div id="hit"><div data-pagelet="threads_logged_out_feed_0">Post</div></div>'],
+  ['substack','<main class="reader-nav-page"><div id="hit" class="feed-new"><div class="mosaic-new"></div></div></main>'],
+  ['bluesky','<div data-testid="customFeedPage-feed"><div><div>Tabs</div><div id="hit">List</div></div></div>'],
+  ['abc-news-au','<div id="hit" class="HomeLocalIntegrated_aside1__new">Sidebar</div><div id="topStories">News</div>'],
+])('does not move the hidden target when inserting the %s card', (siteId,markup)=>{
+  vi.useFakeTimers()
+  history.replaceState(null,'','/')
+  document.body.innerHTML = '<nav id="stay">Menu</nav>'+markup
+  attached=mountFeed({...view,siteId})
+  for (let i=0;i<4;i++){
+    vi.advanceTimersByTime(450)
+    expect(display('hit')).toBe('none')
+    expect(display('stay')).not.toBe('none')
+    const card=document.querySelector('attention-feed')!
+    expect(card).toBeTruthy()
+    expect(getComputedStyle(card).display).not.toBe('none')
+  }
+  attached.dispose()
+  expect(display('hit')).not.toBe('none')
+})

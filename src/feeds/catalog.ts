@@ -12,7 +12,7 @@ const all = /^\//
 const fb = /^\/(home\.php)?$/
 const github = /^\/(feed)?$/
 const reddit = 'shreddit-feed, #siteTable'
-const notes = '[aria-label="Notes feed"], main [data-testid="notes-feed"]'
+const notes = '[aria-label="Notes feed"], main [data-testid="notes-feed"], main.reader-nav-page div[class^="feed-"]:has(> div[class^="mosaic-"])'
 const abc = /^\/(news(\/[a-z-]+)?)?$/i
 const article = /^\/news\/[^/]+\/.+/
 const nav = ':is(nav, [role="navigation"], [role="banner"], [role="complementary"])'
@@ -69,11 +69,11 @@ export const rules: (Omit<SiteInfo,'regions'> & {regions:Region[]})[] = [
     area('news-sidebar','News sidebar','Thanh tin tức',all,'#feed-news-module, [data-view-name="news-module"]'),
   ]},
   { id:'threads', name:'Threads', hosts:['threads.com','www.threads.com','www.threads.net'], regions:[
-    area('main','Single column','Một cột',home,'#barcelona-page-layout > div > div:not(.xedcshv):not(:has(.xedcshv)):has(article, a[href*="/post/"]), main > [role="feed"]:only-of-type',true),
+    area('main','Single column','Một cột',home,'#barcelona-page-layout > div > div:not(.xedcshv):not(:has(.xedcshv)):has(article, a[href*="/post/"]), main > [role="feed"]:only-of-type, div:has(> [data-pagelet^="threads_logged_out_feed_"])',true),
     area('multi-column-view','Multiple columns','Nhiều cột',home,'.xedcshv.xw2csxc.x10wlt62, main > [role="feed"]:not(:only-of-type)',true),
   ]},
   { id:'bluesky', name:'Bluesky', hosts:['bsky.app'], regions:[
-    area('main','Home feed','Bảng tin trang chủ',home,'[data-testid="customFeedPage-feed"] > div > div:nth-child(2), [data-testid="homeScreen"] [role="feed"]',true),
+    area('main','Home feed','Bảng tin trang chủ',home,'[data-testid="customFeedPage-feed"] > div > div:nth-of-type(2), [data-testid="homeScreen"] [role="feed"]',true),
   ]},
   { id:'substack', name:'Substack', hosts:['substack.com'], regions:[
     area('main','Home feed','Bảng tin trang chủ',/^\/(home)?$/,notes,true),
@@ -87,10 +87,10 @@ export const rules: (Omit<SiteInfo,'regions'> & {regions:Region[]})[] = [
     area('main','Story and comment listings','Danh sách bài và bình luận',/^\/(news|front|newest|newcomments|ask|show)?$/,'#bigbox table, table.itemlist',true),
   ]},
   { id:'abc-news-au', name:'ABC News Australia', hosts:['abc.net.au','www.abc.net.au'], regions:[
-    area('news-home-feed','Top stories','Tin chính',abc,'#topStories, [data-component="Section"]',true),
+    area('news-home-feed','Top stories','Tin chính',abc,'#topStories, [data-component="Section"], [class*="HomeLocalIntegrated_headerTopStories__"]',true),
     area('news-home-extra','Additional home stories','Tin khác trên trang chủ',abc,
-      '#stateTopStories, #moreNews, #nationalAndWorld, #theBigPicture, #videoShorts, #aroundAustralia, #politics, #world, #business, #sport, #lifestyle, #entertainment, #editors-choice, [data-component="Recommendations"], [data-component$="Collection"], [data-component="NewsSummary"], [class*="Home_yourSayForYouGrid"], [class*="IndexPage_iviewRail"]'),
-    area('home-sidebars','Home sidebars','Thanh bên trang chủ',abc,'[class*="Home_aside"], [data-component="Sidebar"]'),
+      '[class*="HomeLocalIntegrated_spotlight__"], [class*="HomeLocalIntegrated_section5__"], #stateTopStories, #moreNews, #nationalAndWorld, #theBigPicture, #videoShorts, #aroundAustralia, #politics, #world, #business, #sport, #lifestyle, #entertainment, #editors-choice, [data-component="Recommendations"], [data-component$="Collection"], [data-component="NewsSummary"], [class*="Home_yourSayForYouGrid"], [class*="IndexPage_iviewRail"]'),
+    area('home-sidebars','Home sidebars','Thanh bên trang chủ',abc,'[class*="Home_aside"], [class*="HomeLocalIntegrated_aside"], [data-component="Sidebar"]'),
     area('article-sidebars','Article sidebars','Thanh bên bài viết',article,'[class*="Article_aside"], article aside'),
     area('article-footer-stories','Related stories','Tin liên quan',article,'[data-component="TopStories"], [data-component="LatestStories"]'),
   ]},

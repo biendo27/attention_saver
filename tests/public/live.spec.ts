@@ -1,0 +1,63 @@
+import {test, expect, permission, button, state} from '../e2e/browser'
+import {sites, rules} from '../../src/feeds/catalog'
+
+// Explicit opt-in only. No credentials, interaction with external pages, or page text in reports.
+const addresses: Record<string,string> = {
+  facebook: 'www.facebook.com/', instagram: 'www.instagram.com/', youtube: 'www.youtube.com/',
+  reddit: 'www.reddit.com/', twitter: 'x.com/home', linkedin: 'www.linkedin.com/feed/',
+  threads: 'www.threads.com/', bluesky: 'bsky.app/', substack:'substack.com/home',
+  github: 'github.com/', hackernews:'news.ycombinator.com/news', 'abc-news-au':'www.abc.net.au/news',
+}
+
+test('observe the real signed-out pages in a new throwaway profile',async ({app})=>{
+  const {tab,context} = app
+  await button(tab,'Settings').click()
+  await button(tab,'Feed filters & quotes').click()
+  for (const site of sites) {
+    const control = tab.getByRole('switch',{name:site.name,exact:true})
+    await permission(control)
+    await expect(control).toBeChecked()
+  }
+  for (const [id,address] of [...Object.entries(addresses),['facebook','www.facebook.com/watch/']]) {
+    const probe = await context.newPage()
+    try {
+      const response = await probe.goto('https://'+address,{waitUntil:'commit',timeout:10_000})
+      await probe.waitForTimeout(4100)
+      const path = new URL(probe.url()).pathname.replace(/\/+$/, '') || '/'
+      const rule = rules.find(s=>s.id===id)!
+      const regions = rule.regions.filter(region=>region.defaultOn && region.path.test(path))
+      const result = await probe.evaluate(entries=>{
+        const hidden: Record<string,number> = {}
+        for (const {id,selector} of entries) {
+          const nodes = Array.from(document.querySelectorAll(selector))
+          if (nodes.length) hidden[id] = nodes.filter(node=>getComputedStyle(node).display === 'none').length
+        }
+        return {
+          redirectToLogin:/login|signin|accounts|authwall|checkpoint/.test(location.pathname),
+          signInForm:!!document.querySelector('input[type=password]'),
+          hidden, cards:Array.from(document.querySelectorAll('attention-feed')).filter(n=>n.getBoundingClientRect().height>1).length,
+          visibleArticles:document.querySelectorAll('article').length ?
+            Array.from(document.querySelectorAll('article')).filter(n=>n.getBoundingClientRect().height>1).length:undefined,
+          guards:document.querySelectorAll('attention-video-gate').length,
+          players:document.querySelectorAll('video').length,
+          content:document.body?.innerText.length>150,
+        }
+      }, regions.map(({id,selector})=>({id,selector})))
+      console.log('Public',address,response?.status(),JSON.stringify(result))
+    } catch (error) {
+      console.log('Public',address,String(error).split('\n')[0].split(' at ')[0].slice(0,100))
+    } finally { await probe.close() }
+  }
+})
+
+test('look up a sample city through the optional live weather provider',async ({app:{tab}})=>{
+  await button(tab,'Settings').click()
+  await tab.getByRole('textbox',{name:'Choose city'}).fill('Hanoi')
+  await permission(button(tab,'Find'))
+  const city = tab.getByRole('button',{name:/Hanoi/i}).first()
+  await expect(city).toBeVisible({timeout:10_000})
+  await city.click()
+  await expect.poll(async ()=>(await state(tab)).prefs.city).toBeTruthy()
+  await button(tab,'Close').click()
+  await expect(tab.locator('header button')).toContainText(/\d+° · /,{timeout:10_000})
+})
