@@ -20,6 +20,7 @@ export function createCard() {
   const goal = document.createElement('h2')
   const quote = document.createElement('p')
   const back = document.createElement('button')
+  back.setAttribute('aria-live', 'polite')
   const hold = document.createElement('button')
   back.type = hold.type = 'button'
   section.append(title, goal, quote, back, hold)
@@ -69,7 +70,7 @@ export function createCard() {
       goal.textContent = priority?.text || copy.empty[l]
       quote.hidden = !q
       quote.textContent = q ? '“' + q.text + '”' + (q.author ? ' — ' + q.author : '') : ''
-      back.textContent = (priority && !priority.done ? copy.back : copy.open)[l]
+      back.textContent = view.retryLabel ?? (priority && !priority.done ? copy.back : copy.open)[l]
       hold.textContent = copy.hold[l]
     },
   }

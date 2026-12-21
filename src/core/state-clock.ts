@@ -16,8 +16,12 @@ export function dayKey(now: number) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+export function nextDayStart(now: number) {
+  return boundary(now, 1).getTime()
+}
+
 export function nextWake(state: AppState, now: number) {
-  let wake = boundary(now, 1).getTime()
+  let wake = nextDayStart(now)
   for (const site of Object.values(state.sites)) {
     if (site.snoozedUntil > now) wake = Math.min(wake, site.snoozedUntil)
   }
@@ -40,7 +44,7 @@ export function focusTotals(state: Pick<AppState, 'focusMs' | 'timer'>, now: num
   let cursor = timer.startedAt
   while (cursor < end) {
     const day = dayKey(cursor)
-    const until = Math.min(end, boundary(cursor, 1).getTime())
+    const until = Math.min(end, nextDayStart(cursor))
     focusMs[day] = (focusMs[day] ?? 0) + until - cursor
     cursor = until
   }

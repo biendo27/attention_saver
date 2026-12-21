@@ -141,3 +141,40 @@ test('group, profile, direct links, history, reinsertion and chat isolation', as
   await expect(page.locator('aside video')).toHaveCSS('opacity', '1')
   await expect(gate).toHaveCount(1)
 })
+
+test('a late media source starts at three minutes, and a stale goal offers a safe retry', async ({ app }) => {
+  await facebookPages(app.context)
+  await setGoal(app.tab, 'Old priority')
+  await protect(app)
+  const page = await app.open(facebook + '/reel/77')
+  const ui = await accessible(page)
+  await expectLocked(page)
+  await expect.poll(async () => (await ui.tree()).some((n) => n.name?.value === 'Old priority')).toBe(true)
+  await page.evaluate(() => {
+    const video = document.querySelector('video')!
+    video.removeAttribute('src')
+    video.poster = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+    video.load()
+  })
+  await page.waitForTimeout(2200)
+  expect(await ui.seconds()).toBe(180)
+  await page.evaluate(() => {
+    document.querySelector('video')!.src = '/fixture-media?id=3'
+  })
+  await expectLocked(page)
+  await expect.poll(ui.seconds).toBeLessThan(180)
+  // Reproduce an open page missing a change signal while its service worker was asleep.
+  const old = await state(app.tab)
+  await app.tab.evaluate((data) => chrome.storage.local.set({ attention: data }), {
+    ...old,
+    revision: old.revision + 1,
+    goal: { ...old.goal!, id: 'updated-goal', text: 'Latest priority' },
+  })
+  await ui.click('Get back to work')
+  await expect.poll(ui.names).toContain('Couldn’t open · Retry')
+  await expect.poll(async () => (await ui.tree()).some((n) => n.name?.value === 'Latest priority')).toBe(true)
+  await expectLocked(page)
+  await ui.click('Couldn’t open · Retry')
+  await expect(page.getByRole('heading', { name: 'Latest priority' })).toBeVisible()
+  await expect(page.getByRole('timer')).toBeVisible()
+})

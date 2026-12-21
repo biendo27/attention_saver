@@ -24,8 +24,10 @@ export const itemAttributes = [
 ]
 
 export function identity(video: HTMLVideoElement) {
-  const sources = Array.from(video.querySelectorAll('source'), (s) => s.src)
-  const declared = video.src || sources.find(Boolean) || ''
+  const sources = Array.from(video.querySelectorAll('source'), (s) =>
+    s.getAttribute('src')?.trim() ? s.src : '',
+  )
+  const declared = video.getAttribute('src')?.trim() ? video.src : sources.find(Boolean) || ''
   const link =
     video.closest('a[href]') ??
     video
@@ -34,6 +36,7 @@ export function identity(video: HTMLVideoElement) {
   const key = JSON.stringify([
     location.href,
     video.poster,
+    sources,
     link?.getAttribute('href'),
     ...itemAttributes.map((key) => video.closest(`[${key}]`)?.getAttribute(key)),
   ])
@@ -41,7 +44,9 @@ export function identity(video: HTMLVideoElement) {
     key,
     declared,
     current: video.currentSrc,
-    eligible: !!(declared || video.currentSrc || video.poster),
+    // Chromium can retain the previous currentSrc after load() empties a player.
+    // Neither that stale URL nor a shared thumbnail identifies the next clip.
+    eligible: !!(declared || (video.currentSrc && video.readyState >= HTMLMediaElement.HAVE_METADATA)),
   }
 }
 

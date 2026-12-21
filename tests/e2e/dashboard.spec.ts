@@ -116,13 +116,11 @@ test('CSV quotes, all site controls and an actual search through Chrome', async 
   await expect(tab.getByLabel('Built-in collection')).not.toBeChecked()
   await button(tab, 'New list').click()
   await tab.getByLabel('List name').fill('Reminders')
-  await tab
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'quotes.csv',
-      mimeType: 'text/csv',
-      buffer: Buffer.from('text,author\n"Do the work",An'),
-    })
+  await tab.locator('input[type=file]').setInputFiles({
+    name: 'quotes.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('text,author\n"Do the work",An'),
+  })
   await expect(tab.getByLabel('Quote 1', { exact: true })).toHaveValue('Do the work')
   await button(tab, 'Save list').click()
   const download = tab.waitForEvent('download')

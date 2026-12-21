@@ -127,7 +127,7 @@ export function FeedSettings({ state, dispatch, toggleSite }: FeedSettingsProps)
                       <input
                         type="checkbox"
                         checked={prefs.regions[r.id] ?? r.defaultOn}
-                        onChange={(e) => save({ regions: { ...prefs.regions, [r.id]: e.target.checked } })}
+                        onChange={(e) => save({ regions: { [r.id]: e.target.checked } })}
                       />
                       {r.label[l]}
                     </label>

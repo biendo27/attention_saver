@@ -1,6 +1,7 @@
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 import { mountFeed } from '../feeds'
 import { mountVideoGuard } from '../video'
+import { watchDay } from '../browser/day-boundary'
 import type { Attachment, FeedView, VideoView } from '../core/contracts'
 import { send, type SiteSignal, type SiteSnapshot } from '../core/protocol'
 
@@ -17,6 +18,7 @@ export default defineUnlistedScript(() => {
   let video: Attachment<VideoView> | undefined
   let disposed = false
   let starting = false
+  let failed = false
   let request = 0
   const abort = new AbortController()
   const returnToWork = async () => {
@@ -24,7 +26,11 @@ export default defineUnlistedScript(() => {
     starting = true
     try {
       await send({ kind: 'work', requestId: crypto.randomUUID(), goalId: current?.goalId ?? null })
+      failed = false
     } catch {
+      failed = true
+      if (current) render(current)
+      else video?.update({ language: 'en', goal: null, returnToWork, retryLabel: 'Couldn’t open · Retry' })
       void refresh()
     } finally {
       starting = false
@@ -41,6 +47,7 @@ export default defineUnlistedScript(() => {
     disposed = true
     abort.abort()
     clearInterval(health)
+    unwatch()
     if (chrome.runtime?.id) chrome.runtime.onMessage.removeListener(notice)
     delete local.__attentionRefresh
     video?.dispose()
@@ -54,7 +61,12 @@ export default defineUnlistedScript(() => {
     if (current && snapshot.revision < current.revision) return
     current = snapshot
     const { language, goal, preferences, quote, siteId } = snapshot
-    const videoView = { language, goal, returnToWork }
+    const retryLabel = failed
+      ? language === 'vi'
+        ? 'Không mở được · Thử lại'
+        : 'Couldn’t open · Retry'
+      : undefined
+    const videoView = { language, goal, returnToWork, retryLabel }
     video?.update(videoView)
     const view: FeedView = {
       ...videoView,
@@ -97,6 +109,7 @@ export default defineUnlistedScript(() => {
     },
     { signal: abort.signal },
   )
+  const unwatch = watchDay(refresh)
   const health = window.setInterval(() => {
     if (!chrome.runtime?.id) stop()
   }, 5000)

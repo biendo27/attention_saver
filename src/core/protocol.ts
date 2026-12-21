@@ -3,7 +3,7 @@ import type { Action, AppState, FeedView, SiteInfo } from './contracts'
 export const weatherOrigins = ['https://geocoding-api.open-meteo.com/*', 'https://api.open-meteo.com/*']
 export const originsFor = (site: SiteInfo) => site.hosts.map((host) => 'https://' + host + '/*')
 
-export type SiteSnapshot = Omit<FeedView, 'returnToWork' | 'snooze'> & {
+export type SiteSnapshot = Omit<FeedView, 'returnToWork' | 'snooze' | 'retryLabel'> & {
   goalId: string | null
   revision: number
 }

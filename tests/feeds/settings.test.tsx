@@ -41,7 +41,12 @@ it('calls grants synchronously, dispatches local changes and saves a Vietnamese 
       sites: Object.fromEntries(
         sites.map((s) => [
           s.id,
-          { enabled: language === 'vi', snoozedUntil: 0, regions: {}, theme: 'system' },
+          {
+            enabled: language === 'vi',
+            snoozedUntil: 0,
+            regions: Object.fromEntries(s.regions.map((r) => [r.id, r.defaultOn])),
+            theme: 'system',
+          },
         ]),
       ),
       quotes: { builtIn: true, lists: [] },
@@ -63,11 +68,20 @@ it('calls grants synchronously, dispatches local changes and saves a Vietnamese 
     })
     await render('vi')
     expect(mount.textContent).toContain('Trích dẫn mỗi ngày')
-    await act(async () => mount.querySelector<HTMLInputElement>('.af-regions input')!.click())
+    const regions = mount.querySelectorAll<HTMLInputElement>('.af-regions input')
+    await act(async () => {
+      regions[0].click()
+      regions[1].click()
+    })
     expect(dispatch).toHaveBeenCalledWith({
       type: 'site',
       siteId: 'facebook',
       patch: { regions: { 'main-feed': false } },
+    })
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'site',
+      siteId: 'facebook',
+      patch: { regions: { 'home-stories': false } },
     })
     await act(async () => button('Danh sách mới').click())
     await act(async () => change(mount.querySelector('section input[type=text]')!, 'Thử'))

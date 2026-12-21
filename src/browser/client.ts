@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AppState, Dispatch } from '../core/contracts'
 import { send } from '../core/protocol'
+import { watchDay } from './day-boundary'
 
 export function useAttention() {
   const [state, setState] = useState<AppState | null>(null)
@@ -21,8 +22,10 @@ export function useAttention() {
     chrome.storage.onChanged.addListener(observe)
     document.addEventListener('visibilitychange', read)
     window.addEventListener('focus', read)
+    const unwatch = watchDay(read)
     read()
     return () => {
+      unwatch()
       chrome.storage.onChanged.removeListener(observe)
       document.removeEventListener('visibilitychange', read)
       window.removeEventListener('focus', read)

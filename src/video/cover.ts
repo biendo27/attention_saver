@@ -43,6 +43,7 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   goal.dir = 'auto'
   const footer = document.createElement('footer')
   const back = document.createElement('button')
+  back.setAttribute('aria-live', 'polite')
   const watch = document.createElement('button')
   back.type = watch.type = 'button'
   footer.append(back, watch)
@@ -56,7 +57,7 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     if (e.target === back) leave()
     else if (e.target === watch) choose()
   })
-  function update({ language, goal: task }: VideoView) {
+  function update({ language, goal: task, retryLabel }: VideoView) {
     const vi = language === 'vi'
     section.lang = language
     title.textContent = vi ? 'Tỉnh lại.' : 'Snap out of it.'
@@ -72,7 +73,7 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
         ? 'Chọn mục tiêu hôm nay'
         : 'Choose today’s goal'
       : (task.done ? '✓ ' : '') + task.text
-    back.textContent = vi ? 'Quay lại làm việc' : 'Get back to work'
+    back.textContent = retryLabel ?? (vi ? 'Quay lại làm việc' : 'Get back to work')
   }
   function timer(ms: number, selected: boolean, vi: boolean) {
     const seconds = Math.ceil(ms / 1000)

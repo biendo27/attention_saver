@@ -122,7 +122,7 @@ it('resets on route, identity, source and generation changes even on the same no
 
 it('uses local covers and one wait in groups and leaves unrelated surfaces alone', async () => {
   history.pushState({}, '', '/groups/test')
-  const first = video('')
+  const first = video('/group.mp4')
   first.poster = '/poster.jpg'
   const second = video()
   const chat = document.createElement('div')
@@ -154,18 +154,35 @@ it('discards sleep gaps and never unlocks an unidentified placeholder', () => {
   vi.advanceTimersByTime(180000)
   expect(timer().textContent).toBe('03:00')
   el.poster = '/a.webp'
+  const previous = vi.spyOn(el, 'currentSrc', 'get').mockReturnValue('/previous.mp4')
   el.dispatchEvent(new Event('loadstart'))
+  vi.advanceTimersByTime(181000)
+  expect(timer().textContent).toBe('03:00')
+  previous.mockRestore()
+  el.src = '/resolved.mp4'
+  el.dispatchEvent(new Event('loadedmetadata'))
+  expect(timer().textContent).toBe('03:00')
   vi.advanceTimersByTime(3000)
   expect(timer().textContent).toBe('02:57')
   const now = performance.now()
   vi.spyOn(performance, 'now').mockReturnValue(now + 3600000)
   el.dispatchEvent(new Event('playing'))
   expect(timer().textContent).toBe('02:57')
-  el.src = '/resolved.mp4'
-  el.dispatchEvent(new Event('loadedmetadata'))
-  expect(timer().textContent).toBe('02:57')
   el.src = '/different.mp4'
   el.dispatchEvent(new Event('play'))
+  expect(timer().textContent).toBe('03:00')
+})
+
+it('pins a known URL when loading and restarts on fallback selection', () => {
+  const el = video('/primary.mp4')
+  const current = vi.spyOn(el, 'currentSrc', 'get').mockReturnValue('')
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(180000)
+  current.mockReturnValue(el.src)
+  el.dispatchEvent(new Event('loadedmetadata'))
+  expect(timer().textContent).toBe('Watch this video')
+  current.mockReturnValue('/fallback.mp4')
+  el.dispatchEvent(new Event('loadedmetadata'))
   expect(timer().textContent).toBe('03:00')
 })
 

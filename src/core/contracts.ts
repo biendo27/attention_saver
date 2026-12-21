@@ -95,6 +95,7 @@ export interface SiteInfo {
   regions: { id: string; label: Labels; defaultOn: boolean }[]
 }
 export interface VideoView {
+  retryLabel?: string
   language: Language
   goal: Pick<Goal, 'text' | 'done'> | null
   returnToWork: () => void

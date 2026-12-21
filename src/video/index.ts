@@ -26,10 +26,9 @@ function sameItem(session: Session) {
   const next = identity(session.player.video)
   const old = session.item
   if (next.key !== old.key || !next.eligible) return false
-  // A poster-only player can resolve its first source lazily. Pin each field
-  // as soon as available, including currentSrc when <source> wins selection.
-  if ((old.declared && old.declared !== next.declared) || (old.current && old.current !== next.current))
-    return false
+  if (old.declared !== next.declared) return false
+  // Loading the already-known file is safe. A different fallback starts a new wait.
+  if (old.current !== next.current && (old.current || next.current !== old.declared)) return false
   session.item = next
   return true
 }
