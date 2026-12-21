@@ -23,7 +23,7 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
       : null,
   )
   const hasGoal = !!goal && !goal.done
-  const [hidden, setHidden] = useState<string | null>(() => !hasGoal ? timer?.id ?? null : null)
+  const [hidden, setHidden] = useState<string | null>(() => (!hasGoal ? (timer?.id ?? null) : null))
   useEffect(() => {
     if (!hasGoal && timer?.phase === 'focus') setHidden(timer.id)
   }, [hasGoal, timer?.id, timer?.phase])
@@ -65,9 +65,7 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
             </button>
           )}
           <button
-            onClick={() =>
-              run({ type: timer.startedAt === null ? 'resume' : 'pause', timerId: timer.id })
-            }
+            onClick={() => run({ type: timer.startedAt === null ? 'resume' : 'pause', timerId: timer.id })}
           >
             {timer.startedAt === null ? <Play /> : <Pause />}
             {t(timer.startedAt === null ? 'resume' : 'pause')}
@@ -183,7 +181,9 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
         </>
       ) : (
         <h1>
-          <button className="ad-prompt" onClick={() => edit(null)}>{t('prompt')}</button>
+          <button className="ad-prompt" onClick={() => edit(null)}>
+            {t('prompt')}
+          </button>
         </h1>
       )}
       {timer && !draft && (

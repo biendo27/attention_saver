@@ -55,21 +55,21 @@ export interface AppState {
   lastStartId?: string
 }
 export type Action =
-  | {type:'language'; value:Language}
-  | {type:'preferences'; patch:Partial<Preferences>}
-  | {type:'goal'; day:string; expectedId:string|null; text:string; url:string}
-  | {type:'goal-done'; id:string; done:boolean}
-  | {type:'goal-clear'; id:string}
-  | {type:'task-save'; task:Task}
-  | {type:'task-remove'; id:string}
-  | {type:'link-save'; link:QuickLink}
-  | {type:'link-remove'; id:string}
-  | {type:'notes'; text:string; previous:string}
-  | {type:'start'; goalId:string|null; requestId:string}
-  | {type:'pause'|'resume'|'stop'|'skip-break'; timerId:string}
-  | {type:'site'; siteId:string; patch:Partial<SitePreference>}
-  | {type:'quotes'; value:Quotes}
-export type Dispatch = (action:Action) => Promise<void>
+  | { type: 'language'; value: Language }
+  | { type: 'preferences'; patch: Partial<Preferences> }
+  | { type: 'goal'; day: string; expectedId: string | null; text: string; url: string }
+  | { type: 'goal-done'; id: string; done: boolean }
+  | { type: 'goal-clear'; id: string }
+  | { type: 'task-save'; task: Task }
+  | { type: 'task-remove'; id: string }
+  | { type: 'link-save'; link: QuickLink }
+  | { type: 'link-remove'; id: string }
+  | { type: 'notes'; text: string; previous: string }
+  | { type: 'start'; goalId: string | null; requestId: string }
+  | { type: 'pause' | 'resume' | 'stop' | 'skip-break'; timerId: string }
+  | { type: 'site'; siteId: string; patch: Partial<SitePreference> }
+  | { type: 'quotes'; value: Quotes }
+export type Dispatch = (action: Action) => Promise<void>
 
 export interface DashboardProps {
   state: AppState
@@ -79,33 +79,33 @@ export interface DashboardProps {
   feedSettings: import('react').ReactNode
   initialPanel?: 'feeds' | 'settings'
   // Weather helpers handle optional browser grants and requests to Open-Meteo.
-  findCities: (query:string) => Promise<City[]>
-  getWeather: (city:City) => Promise<{temperatureC:number; code:number; isDay:boolean}>
-  search: (query:string) => Promise<void>
+  findCities: (query: string) => Promise<City[]>
+  getWeather: (city: City) => Promise<{ temperatureC: number; code: number; isDay: boolean }>
+  search: (query: string) => Promise<void>
 }
 export interface FeedSettingsProps {
   state: AppState
   dispatch: Dispatch
-  toggleSite: (id:string, enabled:boolean) => Promise<void>
+  toggleSite: (id: string, enabled: boolean) => Promise<void>
 }
 export interface SiteInfo {
-  id:string
-  name:string
-  hosts:string[] // exact host names, without scheme
-  regions: {id:string; label:Labels; defaultOn:boolean}[]
+  id: string
+  name: string
+  hosts: string[] // exact host names, without scheme
+  regions: { id: string; label: Labels; defaultOn: boolean }[]
 }
 export interface VideoView {
-  language:Language
-  goal:Pick<Goal,'text'|'done'>|null
-  returnToWork:()=>void
+  language: Language
+  goal: Pick<Goal, 'text' | 'done'> | null
+  returnToWork: () => void
 }
 export interface FeedView extends VideoView {
-  siteId:string
-  preferences:SitePreference
-  quote:Quote|null
-  snooze:(minutes:number)=>void
+  siteId: string
+  preferences: SitePreference
+  quote: Quote | null
+  snooze: (minutes: number) => void
 }
 export interface Attachment<T> {
-  update:(view:T)=>void
-  dispose:()=>void
+  update: (view: T) => void
+  dispose: () => void
 }

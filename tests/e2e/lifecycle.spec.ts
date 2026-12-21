@@ -1,89 +1,110 @@
-import {test, expect, button, state, setGoal, protect, accessible, nativeKeys} from './browser'
-import {facebook, facebookPages, expectLocked} from './facebook'
-import type {Page} from '@playwright/test'
+import { test, expect, button, state, setGoal, protect, accessible, nativeKeys } from './browser'
+import { facebook, facebookPages, expectLocked } from './facebook'
+import type { Page } from '@playwright/test'
 
-async function stopWorker(tab:Page, origin:string) {
+async function stopWorker(tab: Page, origin: string) {
   const session = await tab.context().newCDPSession(tab)
-  const {targetInfos} = await session.send('Target.getTargets')
-  const worker = targetInfos.find(t=>t.type==='service_worker' && t.url.startsWith(origin))
+  const { targetInfos } = await session.send('Target.getTargets')
+  const worker = targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(origin))
   expect(worker).toBeDefined()
-  await session.send('Target.closeTarget',{targetId:worker!.targetId})
+  await session.send('Target.closeTarget', { targetId: worker!.targetId })
   await session.detach()
 }
 
-test('one-minute Pomodoro, background restart, automatic break and a minute on the ledger', async ({app})=>{
+test('one-minute Pomodoro, background restart, automatic break and a minute on the ledger', async ({
+  app,
+}) => {
   test.setTimeout(85_000)
-  const {tab} = app
-  await setGoal(tab,'Record the passage of a minute')
-  await button(tab,'Settings').click()
+  const { tab } = app
+  await setGoal(tab, 'Record the passage of a minute')
+  await button(tab, 'Settings').click()
   await tab.getByLabel('Focus (min)').fill('1')
   await tab.getByLabel('Break (min)').fill('1')
-  await button(tab,'Save').click()
-  await expect(button(tab,'Saved')).toBeVisible()
-  await button(tab,'Close').click()
-  await button(tab,'Start now').click()
+  await button(tab, 'Save').click()
+  await expect(button(tab, 'Saved')).toBeVisible()
+  await button(tab, 'Close').click()
+  await button(tab, 'Start now').click()
   await expect(tab.getByRole('timer')).toBeVisible()
   const original = (await state(tab)).timer!
   expect(original.durationMs).toBe(60_000)
-  expect(await tab.evaluate(async ()=>(await chrome.alarms.get('attention'))?.scheduledTime))
-    .toBe(original.startedAt! + 60_000)
-  await stopWorker(tab,app.url)
+  expect(await tab.evaluate(async () => (await chrome.alarms.get('attention'))?.scheduledTime)).toBe(
+    original.startedAt! + 60_000,
+  )
+  await stopWorker(tab, app.url)
   await tab.reload()
   await expect(tab.getByRole('timer')).toBeVisible()
   expect((await state(tab)).timer).toEqual(original)
-  await expect(tab.getByText('Take a break',{exact:true})).toBeVisible({timeout:70_000})
+  await expect(tab.getByText('Take a break', { exact: true })).toBeVisible({ timeout: 70_000 })
   const settled = await state(tab)
   expect(settled.timer?.phase).toBe('break')
   expect(settled.focusMs[settled.day]).toBe(60_000)
-  await button(tab,'Skip break').click()
-  await expect(button(tab,'Start now')).toBeVisible()
+  await button(tab, 'Skip break').click()
+  await expect(button(tab, 'Start now')).toBeVisible()
   expect((await state(tab)).timer).toBeNull()
-  await button(tab,'Tools').click()
-  await button(tab,'Focus time').click()
+  await button(tab, 'Tools').click()
+  await button(tab, 'Focus time').click()
   await expect(tab.locator('h3')).toContainText(/Last 7 days · 1 min/)
 })
 
-test('the first read after an overnight shutdown clears only the old goal and preserves personal data',async ({app})=>{
-  const {tab} = app
-  await setGoal(tab,'Yesterday')
+test('the first read after an overnight shutdown clears only the old goal and preserves personal data', async ({
+  app,
+}) => {
+  const { tab } = app
+  await setGoal(tab, 'Yesterday')
   const old = await state(tab)
-  const date = new Date(old.day+'T12:00:00')
-  date.setDate(date.getDate()-1)
-  const yesterday = [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
-  const task = {id:'keep',text:'Vẫn còn',done:false}
-  await tab.evaluate(async data=>chrome.storage.local.set({attention:data}),
-    {...old,day:yesterday,notes:'Keep these notes',tasks:[task],revision:old.revision+1})
-  await expect(button(tab,'What matters most today?')).toBeVisible()
+  const date = new Date(old.day + 'T12:00:00')
+  date.setDate(date.getDate() - 1)
+  const yesterday = [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-')
+  const task = { id: 'keep', text: 'Vẫn còn', done: false }
+  await tab.evaluate(async (data) => chrome.storage.local.set({ attention: data }), {
+    ...old,
+    day: yesterday,
+    notes: 'Keep these notes',
+    tasks: [task],
+    revision: old.revision + 1,
+  })
+  await expect(button(tab, 'What matters most today?')).toBeVisible()
   const restored = await state(tab)
-  expect(restored).toMatchObject({day:old.day,goal:null,notes:'Keep these notes',tasks:[task]})
-  const when = await tab.evaluate(async ()=>(await chrome.alarms.get('attention'))!.scheduledTime)
+  expect(restored).toMatchObject({ day: old.day, goal: null, notes: 'Keep these notes', tasks: [task] })
+  const when = await tab.evaluate(async () => (await chrome.alarms.get('attention'))!.scheduledTime)
   expect(new Date(when).getHours()).toBe(4)
   expect(new Date(when).getMinutes()).toBe(0)
-  const stale = await tab.evaluate(async old=>chrome.runtime.sendMessage({kind:'change',
-    action:{type:'goal',day:old.day,expectedId:old.goal?.id,text:'Old overwritten',url:''}}),
-    {...old, day:yesterday})
+  const stale = await tab.evaluate(
+    async (old) =>
+      chrome.runtime.sendMessage({
+        kind: 'change',
+        action: { type: 'goal', day: old.day, expectedId: old.goal?.id, text: 'Old overwritten', url: '' },
+      }),
+    { ...old, day: yesterday },
+  )
   expect(stale.ok).toBe(false)
   expect((await state(tab)).goal).toBeNull()
 })
 
-test('two tabs cannot wait together, losing focus or restarting the worker never unlocks a video', async ({app})=>{
+test('two tabs cannot wait together, losing focus or restarting the worker never unlocks a video', async ({
+  app,
+}) => {
   await facebookPages(app.context)
   await protect(app)
-  const first = await app.open(facebook+'/reel/11')
+  const first = await app.open(facebook + '/reel/11')
   const one = await accessible(first)
-  await one.session.send('Emulation.setFocusEmulationEnabled',{enabled:false})
+  await one.session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
   await expectLocked(first)
   await expect.poll(one.seconds).toBeLessThanOrEqual(178)
-  const second = await app.open(facebook+'/watch/?v=22')
+  const second = await app.open(facebook + '/watch/?v=22')
   const two = await accessible(second)
-  await two.session.send('Emulation.setFocusEmulationEnabled',{enabled:false})
+  await two.session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
   await expectLocked(second)
-  await expect.poll(()=>first.evaluate(()=>document.hasFocus())).toBe(false)
+  await expect.poll(() => first.evaluate(() => document.hasFocus())).toBe(false)
   const earlier = await one.seconds()
   await expect.poll(two.seconds).toBeLessThanOrEqual(178)
   expect(await one.seconds()).toBe(earlier)
   nativeKeys('ctrl+l')
-  await expect.poll(()=>second.evaluate(()=>document.hasFocus())).toBe(false)
+  await expect.poll(() => second.evaluate(() => document.hasFocus())).toBe(false)
   const later = await two.seconds()
   await second.waitForTimeout(1750)
   expect(await two.seconds()).toBe(later)
@@ -91,9 +112,9 @@ test('two tabs cannot wait together, losing focus or restarting the worker never
   nativeKeys('Escape')
   await first.bringToFront()
   // Escape can return focus to the player before Chrome finishes switching.
-  await expect.poll(()=>second.evaluate(()=>document.hasFocus())).toBe(false)
+  await expect.poll(() => second.evaluate(() => document.hasFocus())).toBe(false)
   const afterSwitch = await two.seconds()
-  await stopWorker(app.tab,app.url)
+  await stopWorker(app.tab, app.url)
   await expect.poll(one.seconds).toBeLessThan(earlier!)
   await first.waitForTimeout(2100)
   expect((await state(app.tab)).sites.facebook.enabled).toBe(true)

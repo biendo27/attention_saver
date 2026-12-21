@@ -2,17 +2,17 @@ import type { FeedView, Labels } from '../core/contracts'
 import css from './card.css?inline'
 
 const copy = {
-  goal:{en:'The One Thing',vi:'Việc quan trọng nhất'},
-  empty:{en:'Choose your priority for today',vi:'Chọn việc quan trọng nhất hôm nay'},
-  done:{en:'Completed',vi:'Đã hoàn thành'},
-  back:{en:'Back to work',vi:'Quay lại làm việc'},
-  open:{en:'Open Attention',vi:'Mở Attention'},
-  hold:{en:'Hold to snooze · 5 min',vi:'Nhấn giữ để tạm dừng · 5 phút'},
-} satisfies Record<string,Labels>
+  goal: { en: 'The One Thing', vi: 'Việc quan trọng nhất' },
+  empty: { en: 'Choose your priority for today', vi: 'Chọn việc quan trọng nhất hôm nay' },
+  done: { en: 'Completed', vi: 'Đã hoàn thành' },
+  back: { en: 'Back to work', vi: 'Quay lại làm việc' },
+  open: { en: 'Open Attention', vi: 'Mở Attention' },
+  hold: { en: 'Hold to snooze · 5 min', vi: 'Nhấn giữ để tạm dừng · 5 phút' },
+} satisfies Record<string, Labels>
 
 export function createCard() {
   const host = document.createElement('attention-feed')
-  const root = host.attachShadow({mode:'closed'})
+  const root = host.attachShadow({ mode: 'closed' })
   const style = document.createElement('style')
   style.textContent = css
   const section = document.createElement('section')
@@ -22,8 +22,8 @@ export function createCard() {
   const back = document.createElement('button')
   const hold = document.createElement('button')
   back.type = hold.type = 'button'
-  section.append(title,goal,quote,back,hold)
-  root.append(style,section)
+  section.append(title, goal, quote, back, hold)
+  root.append(style, section)
 
   let view: FeedView
   let timer = 0
@@ -31,19 +31,21 @@ export function createCard() {
     window.clearTimeout(timer)
     timer = 0
     hold.classList.remove('holding')
-    window.removeEventListener('blur',cancel)
+    window.removeEventListener('blur', cancel)
   }
   function begin() {
     if (timer) return
     hold.classList.add('holding')
-    window.addEventListener('blur',cancel)
+    window.addEventListener('blur', cancel)
     timer = window.setTimeout(() => {
       cancel()
       if (host.isConnected) view.snooze(5)
-    },1200)
+    }, 1200)
   }
-  hold.onpointerdown = e => { if (e.isPrimary && e.button === 0) begin() }
-  hold.onkeydown = e => {
+  hold.onpointerdown = (e) => {
+    if (e.isPrimary && e.button === 0) begin()
+  }
+  hold.onkeydown = (e) => {
     if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) {
       e.preventDefault()
       begin()
@@ -54,16 +56,19 @@ export function createCard() {
 
   return {
     host,
-    remove() { cancel(); host.remove() },
-    render(next:FeedView) {
+    remove() {
+      cancel()
+      host.remove()
+    },
+    render(next: FeedView) {
       view = next
-      const {language:l,preferences,goal:priority,quote:q} = view
+      const { language: l, preferences, goal: priority, quote: q } = view
       section.lang = l
       section.className = preferences.theme
       title.textContent = (priority?.done ? copy.done : copy.goal)[l]
       goal.textContent = priority?.text || copy.empty[l]
       quote.hidden = !q
-      quote.textContent = q ? '“'+q.text+'”'+(q.author ? ' — '+q.author : '') : ''
+      quote.textContent = q ? '“' + q.text + '”' + (q.author ? ' — ' + q.author : '') : ''
       back.textContent = (priority && !priority.done ? copy.back : copy.open)[l]
       hold.textContent = copy.hold[l]
     },

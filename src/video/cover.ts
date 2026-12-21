@@ -29,14 +29,12 @@ button:focus-visible { outline:3px solid #ffaa71; outline-offset:2px }
 
 export function createCover(full: boolean, leave: () => void, choose: () => void) {
   const host = document.createElement('attention-video-gate')
-  host.style.cssText = full
-    ? 'position:fixed;inset:0;z-index:2147483647'
-    : 'position:absolute;z-index:10'
+  host.style.cssText = full ? 'position:fixed;inset:0;z-index:2147483647' : 'position:absolute;z-index:10'
   const root = host.attachShadow({ mode: 'closed' })
   const sheet = document.createElement('style')
   sheet.textContent = style
   const section = document.createElement('section')
-  section.setAttribute('aria-labelledby','title')
+  section.setAttribute('aria-labelledby', 'title')
   const article = document.createElement('article')
   const title = document.createElement('strong')
   title.id = 'title'
@@ -47,11 +45,11 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   const back = document.createElement('button')
   const watch = document.createElement('button')
   back.type = watch.type = 'button'
-  footer.append(back,watch)
-  article.append(title,prompt,goal,footer)
+  footer.append(back, watch)
+  article.append(title, prompt, goal, footer)
   section.append(article)
-  root.append(sheet,section)
-  root.addEventListener('click', e => {
+  root.append(sheet, section)
+  root.addEventListener('click', (e) => {
     e.stopPropagation()
     e.preventDefault()
     if (!e.isTrusted) return
@@ -65,17 +63,24 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     prompt.textContent = vi
       ? 'Mày định bỏ việc đã hứa với chính mình để xem cái clip nhảm này à?'
       : 'Are you really ditching a promise to yourself for this damn clip?'
-    if (!task || task.done) prompt.textContent = vi
-      ? 'Mày thật sự muốn dành thời gian cho cái clip này à?'
-      : 'Do you really want to spend your time on this clip?'
-    goal.textContent = !task ? (vi ? 'Chọn mục tiêu hôm nay' : 'Choose today’s goal')
+    if (!task || task.done)
+      prompt.textContent = vi
+        ? 'Mày thật sự muốn dành thời gian cho cái clip này à?'
+        : 'Do you really want to spend your time on this clip?'
+    goal.textContent = !task
+      ? vi
+        ? 'Chọn mục tiêu hôm nay'
+        : 'Choose today’s goal'
       : (task.done ? '✓ ' : '') + task.text
     back.textContent = vi ? 'Quay lại làm việc' : 'Get back to work'
   }
   function timer(ms: number, selected: boolean, vi: boolean) {
     const seconds = Math.ceil(ms / 1000)
-    const text = seconds ? `0${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-      : vi ? 'Vẫn muốn xem' : 'Watch this video'
+    const text = seconds
+      ? `0${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+      : vi
+        ? 'Vẫn muốn xem'
+        : 'Watch this video'
     if (watch.textContent !== text) watch.textContent = text
     watch.disabled = !!seconds && selected
     watch.ariaLabel = !selected ? (vi ? 'Chọn video này' : 'Select this video') : text

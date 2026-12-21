@@ -13,7 +13,8 @@ export default defineConfig({
     optional_host_permissions: [...sites.flatMap(originsFor), ...weatherOrigins],
     action: { default_title: 'Attention' },
     content_security_policy: {
-      extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com",
+      extension_pages:
+        "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com",
     },
   },
 })

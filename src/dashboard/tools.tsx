@@ -38,12 +38,7 @@ export function SearchForm({ t, search }: Pick<Commands, 't'> & Pick<DashboardPr
   )
 }
 
-export function Collection({
-  t,
-  run,
-  links,
-  tasks,
-}: Commands & { links?: QuickLink[]; tasks?: Task[] }) {
+export function Collection({ t, run, links, tasks }: Commands & { links?: QuickLink[]; tasks?: Task[] }) {
   const [editing, setEditing] = useState<Task | QuickLink | null>(null)
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)

@@ -71,8 +71,7 @@ export function Dashboard({
     if (!panel || !node) return
     node.showModal()
     node.scrollTop = 0
-    const target =
-      node.querySelector<HTMLElement>('[data-initial]') ?? node.querySelector<HTMLElement>('h2')
+    const target = node.querySelector<HTMLElement>('[data-initial]') ?? node.querySelector<HTMLElement>('h2')
     target?.focus()
     return () => node.close()
   }, [panel])

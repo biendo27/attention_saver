@@ -1,4 +1,11 @@
-import { chromium, expect, test as base, type BrowserContext, type Page, type Locator } from '@playwright/test'
+import {
+  chromium,
+  expect,
+  test as base,
+  type BrowserContext,
+  type Page,
+  type Locator,
+} from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -16,29 +23,36 @@ interface Extension {
 
 export const test = base.extend<{ app: Extension }>({
   app: async ({}, use) => {
-    if (process.env.ATTENTION_TEST_DISPLAY !== 'isolated') throw Error('Run pnpm e2e on a private Xvfb display')
-    if (!existsSync(resolve(bundle, 'manifest.json'))) throw Error('Build the extension first with pnpm build')
+    if (process.env.ATTENTION_TEST_DISPLAY !== 'isolated')
+      throw Error('Run pnpm e2e on a private Xvfb display')
+    if (!existsSync(resolve(bundle, 'manifest.json')))
+      throw Error('Build the extension first with pnpm build')
     const context = await chromium.launchPersistentContext('', {
       executablePath: process.env.CHROMIUM_PATH,
       headless: false,
       locale: 'en-US',
       viewport: { width: 1440, height: 900 },
       args: [
-        '--disable-extensions-except=' + bundle, '--load-extension=' + bundle,
-        '--ozone-platform=x11', '--no-first-run', '--autoplay-policy=no-user-gesture-required',
+        '--disable-extensions-except=' + bundle,
+        '--load-extension=' + bundle,
+        '--ozone-platform=x11',
+        '--no-first-run',
+        '--autoplay-policy=no-user-gesture-required',
       ],
     })
     const errors: string[] = []
     function watch(page: Page) {
-      page.on('pageerror', e => {
-        if (e.stack?.includes('chrome-extension://') || /^(chrome|chrome-extension):/.test(page.url())) errors.push(e.message)
+      page.on('pageerror', (e) => {
+        if (e.stack?.includes('chrome-extension://') || /^(chrome|chrome-extension):/.test(page.url()))
+          errors.push(e.message)
       })
     }
     context.on('page', watch)
     try {
-      const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', {timeout: 10_000})
+      const worker =
+        context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker', { timeout: 10_000 }))
       const url = new URL(worker.url()).protocol + '//' + new URL(worker.url()).host + '/'
-      const tab = context.pages()[0] ?? await context.newPage()
+      const tab = context.pages()[0] ?? (await context.newPage())
       watch(tab)
       await tab.goto('chrome://newtab/')
       await expect(tab.locator('.attention-dashboard')).toBeVisible()
@@ -56,7 +70,7 @@ export const test = base.extend<{ app: Extension }>({
 })
 
 export async function state(page: Page): Promise<AppState> {
-  return page.evaluate(async () => (await chrome.runtime.sendMessage({kind:'read'})).data)
+  return page.evaluate(async () => (await chrome.runtime.sendMessage({ kind: 'read' })).data)
 }
 
 export function button(page: Page, name: string) {
@@ -72,7 +86,11 @@ export async function setGoal(page: Page, text: string, url?: string) {
 }
 
 export function nativeKeys(...keys: string[]) {
-  if (process.env.ATTENTION_TEST_DISPLAY !== 'isolated' || !process.env.DISPLAY || process.env.WAYLAND_DISPLAY) {
+  if (
+    process.env.ATTENTION_TEST_DISPLAY !== 'isolated' ||
+    !process.env.DISPLAY ||
+    process.env.WAYLAND_DISPLAY
+  ) {
     throw Error('Permission prompts require the isolated test display')
   }
   execFileSync('xdotool', ['key', '--delay', '90', ...keys], { timeout: 2500 })
@@ -97,20 +115,21 @@ export async function protect(app: Extension) {
 export async function accessible(page: Page) {
   const session = await page.context().newCDPSession(page)
   const tree = async () => (await session.send('Accessibility.getFullAXTree')).nodes
-  const names = async () => (await tree()).filter(node => node.role?.value === 'button').map(node => String(node.name?.value))
+  const names = async () =>
+    (await tree()).filter((node) => node.role?.value === 'button').map((node) => String(node.name?.value))
   async function point(name: string) {
-    const node = (await tree()).find(n => n.role?.value === 'button' && n.name?.value === name)
+    const node = (await tree()).find((n) => n.role?.value === 'button' && n.name?.value === name)
     if (!node?.backendDOMNodeId) throw Error('Missing button ' + name)
     const { model } = await session.send('DOM.getBoxModel', { backendNodeId: node.backendDOMNodeId })
-    return { x: (model.border[0]+model.border[4])/2, y: (model.border[1]+model.border[5])/2 }
+    return { x: (model.border[0] + model.border[4]) / 2, y: (model.border[1] + model.border[5]) / 2 }
   }
   const click = async (name: string, delay = 0) => {
-    const {x,y} = await point(name)
+    const { x, y } = await point(name)
     await page.mouse.click(x, y, { delay })
   }
   const seconds = async () => {
-    const timer = (await names()).find(name => /^\d\d:\d\d$/.test(name))
-    return timer ? Number(timer.slice(0,2))*60+Number(timer.slice(3)) : null
+    const timer = (await names()).find((name) => /^\d\d:\d\d$/.test(name))
+    return timer ? Number(timer.slice(0, 2)) * 60 + Number(timer.slice(3)) : null
   }
   return { tree, names, click, seconds, session }
 }
@@ -120,5 +139,5 @@ export async function capture(page: Page, name: string) {
   const directory = resolve(process.env.ATTENTION_SCREENSHOTS)
   mkdirSync(directory, { recursive: true })
   await page.evaluate(() => document.fonts.ready.then(() => true))
-  await page.screenshot({path:resolve(directory, name+'.png'), animations:'disabled'})
+  await page.screenshot({ path: resolve(directory, name + '.png'), animations: 'disabled' })
 }

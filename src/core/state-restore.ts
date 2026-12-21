@@ -1,35 +1,49 @@
-import type {AppState, Goal, Timer, QuickLink, Task} from './contracts'
-import {sites} from '../feeds/catalog'
-import {dayKey} from './state-clock'
-import {check, integer, link, preferences, quotes, record, site, string, task, url} from './state-validation'
+import type { AppState, Goal, Timer, QuickLink, Task } from './contracts'
+import { sites } from '../feeds/catalog'
+import { dayKey } from './state-clock'
+import {
+  check,
+  integer,
+  link,
+  preferences,
+  quotes,
+  record,
+  site,
+  string,
+  task,
+  url,
+} from './state-validation'
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/
 
 function restoreTimer(value: unknown): Timer | null {
   if (value == null) return null
   check(record(value))
-  const {id, phase, startedAt, durationMs, remainingMs} = value
+  const { id, phase, startedAt, durationMs, remainingMs } = value
   string(id, 128)
   check(phase === 'focus' || phase === 'break')
   check(startedAt === null || integer(startedAt, 0, 8.64e15 - 180 * 60000))
   check(integer(durationMs, 1, (phase === 'focus' ? 180 : 60) * 60000))
   check(integer(remainingMs, 1, durationMs))
-  return {id, phase, startedAt, durationMs, remainingMs}
+  return { id, phase, startedAt, durationMs, remainingMs }
 }
 
 function restoreGoal(value: unknown, revision: number): Goal | null {
   if (value == null) return null
-  const source = typeof value === 'string' ? {text:value} : value
+  const source = typeof value === 'string' ? { text: value } : value
   check(record(source))
-  const {id = 'goal-' + revision, text, url: destination = '', done = false} = source
+  const { id = 'goal-' + revision, text, url: destination = '', done = false } = source
   string(id, 128)
   string(text, 200)
   url(destination, true)
   check(typeof done === 'boolean')
-  return {id, text, url:destination, done}
+  return { id, text, url: destination, done }
 }
 
-function collection<T extends Task | QuickLink>(value: unknown, validate: (row:unknown) => asserts row is T): T[] {
+function collection<T extends Task | QuickLink>(
+  value: unknown,
+  validate: (row: unknown) => asserts row is T,
+): T[] {
   if (value === undefined) return []
   check(Array.isArray(value))
   const ids = new Set<string>()
@@ -46,24 +60,44 @@ function collection<T extends Task | QuickLink>(value: unknown, validate: (row:u
 export function restoreState(raw: unknown, now: number): AppState {
   const data = raw ?? {}
   check(record(data), 'Invalid stored state')
-  check(data.schemaVersion === undefined || data.schemaVersion === 0 || data.schemaVersion === 1,
-    'Unsupported state version')
-  const {revision = 0, day = dayKey(now), language = 'en', notes = '', lastStartId} = data
+  check(
+    data.schemaVersion === undefined || data.schemaVersion === 0 || data.schemaVersion === 1,
+    'Unsupported state version',
+  )
+  const { revision = 0, day = dayKey(now), language = 'en', notes = '', lastStartId } = data
   check(integer(revision))
   check(typeof day === 'string' && dayPattern.test(day))
   check(language === 'en' || language === 'vi')
   string(notes, 50000, true)
   const result: AppState = {
-    schemaVersion: 1, revision, day, language, notes,
-    prefs: preferences({
-      name:'', showClock:true, clock24:true, showGreeting:true, showWeather:false,
-      city:null, celsius:true, showQuote:true, showPhoto:true, focusMinutes:25, breakMinutes:5,
-    }, data.prefs ?? {}),
+    schemaVersion: 1,
+    revision,
+    day,
+    language,
+    notes,
+    prefs: preferences(
+      {
+        name: '',
+        showClock: true,
+        clock24: true,
+        showGreeting: true,
+        showWeather: false,
+        city: null,
+        celsius: true,
+        showQuote: true,
+        showPhoto: true,
+        focusMinutes: 25,
+        breakMinutes: 5,
+      },
+      data.prefs ?? {},
+    ),
     goal: restoreGoal(data.goal, revision),
     tasks: collection(data.tasks, task),
     links: collection(data.links, link),
     timer: restoreTimer(data.timer),
-    sites: {}, focusMs: {}, quotes:{builtIn:true, lists:[]},
+    sites: {},
+    focusMs: {},
+    quotes: { builtIn: true, lists: [] },
   }
   if (lastStartId !== undefined) {
     string(lastStartId, 128)
@@ -71,7 +105,7 @@ export function restoreState(raw: unknown, now: number): AppState {
   }
   if (data.quotes !== undefined) {
     check(record(data.quotes))
-    const restored = {...result.quotes, ...data.quotes}
+    const restored = { ...result.quotes, ...data.quotes }
     quotes(restored)
     result.quotes = restored
   }
@@ -83,11 +117,16 @@ export function restoreState(raw: unknown, now: number): AppState {
   }
   const saved = data.sites ?? {}
   check(record(saved))
-  for (const {id, regions} of sites) {
-    result.sites[id] = site({
-      enabled:false, theme:'system', snoozedUntil:0,
-      regions:Object.fromEntries(regions.map(region => [region.id, region.defaultOn])),
-    }, saved[id] ?? {})
+  for (const { id, regions } of sites) {
+    result.sites[id] = site(
+      {
+        enabled: false,
+        theme: 'system',
+        snoozedUntil: 0,
+        regions: Object.fromEntries(regions.map((region) => [region.id, region.defaultOn])),
+      },
+      saved[id] ?? {},
+    )
   }
   return result
 }

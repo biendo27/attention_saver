@@ -1,27 +1,140 @@
-.af-settings {font:inherit;color:inherit;line-height:1.5;overflow-wrap:anywhere}
-.af-settings p {opacity:.8;font-size:.92em;margin:.6em 0}
-.af-settings section {margin-top:24px}
-.af-settings .af-site {position:relative;border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}
-.af-settings summary {cursor:pointer;font-weight:550;padding:13px 60px 13px 0}
-.af-settings fieldset {border:none;padding:6px 0 16px;margin:0;min-width:0}
-.af-settings legend {opacity:.75;padding:0}
-.af-settings label,.af-row {display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-.af-settings .af-row {gap:12px;margin-top:14px}
-.af-settings .af-row label {margin-right:auto}
-.af-regions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px 14px}
-.af-regions label {padding:5px 0;flex-wrap:nowrap;cursor:pointer}
-.af-settings :is(button,select,input,textarea) {font:inherit;color:inherit;max-width:100%;box-sizing:border-box;accent-color:#357e70}
-.af-settings :is(button,select,input[type=text],textarea) {background:transparent;border:1px solid color-mix(in srgb,currentColor 25%,transparent);padding:7px 12px;border-radius:10px}
-.af-settings :is(button,select,input[type=checkbox]) {cursor:pointer}
-.af-settings option {color:CanvasText;background:Canvas}
-.af-settings button:hover {background:color-mix(in srgb,currentColor 8%,transparent)}
-.af-settings input[type=checkbox] {flex:none;margin:0;width:18px;height:18px}
-.af-settings input[role=switch] {appearance:none;position:absolute;right:0;top:13px;width:42px;height:24px;border:1px solid currentColor;border-radius:20px;color:inherit;background:transparent}
-.af-settings input[role=switch]::before {content:'';display:block;background:currentColor;width:16px;height:16px;border-radius:50%;margin:3px}
-.af-settings input[role=switch]:checked {background:#327569;color:white;border-color:#327569}
-.af-settings input[role=switch]:checked::before {transform:translateX(18px)}
-.af-settings .af-items {overflow:auto;max-height:36vh;padding:4px 4px 12px}
-.af-items textarea {resize:vertical;flex:2 1 230px}
-.af-items input {flex:1 1 140px}
-.af-settings button.af-holding {background:linear-gradient(#398b7944,#398b7944) no-repeat;animation:af-hold 1.2s linear}
-@keyframes af-hold {from {background-size:0% 100%} to {background-size:100% 100%}}
+.af-settings {
+  font: inherit;
+  color: inherit;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.af-settings p {
+  opacity: 0.8;
+  font-size: 0.92em;
+  margin: 0.6em 0;
+}
+.af-settings section {
+  margin-top: 24px;
+}
+.af-settings .af-site {
+  position: relative;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.af-settings summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding: 13px 60px 13px 0;
+}
+.af-settings fieldset {
+  border: none;
+  padding: 6px 0 16px;
+  margin: 0;
+  min-width: 0;
+}
+.af-settings legend {
+  opacity: 0.75;
+  padding: 0;
+}
+.af-settings label,
+.af-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.af-settings .af-row {
+  gap: 12px;
+  margin-top: 14px;
+}
+.af-settings .af-row label {
+  margin-right: auto;
+}
+.af-regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 6px 14px;
+}
+.af-regions label {
+  padding: 5px 0;
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+.af-settings :is(button, select, input, textarea) {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+  box-sizing: border-box;
+  accent-color: #357e70;
+}
+.af-settings :is(button, select, input[type='text'], textarea) {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding: 7px 12px;
+  border-radius: 10px;
+}
+.af-settings :is(button, select, input[type='checkbox']) {
+  cursor: pointer;
+}
+.af-settings option {
+  color: CanvasText;
+  background: Canvas;
+}
+.af-settings button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.af-settings input[type='checkbox'] {
+  flex: none;
+  margin: 0;
+  width: 18px;
+  height: 18px;
+}
+.af-settings input[role='switch'] {
+  appearance: none;
+  position: absolute;
+  right: 0;
+  top: 13px;
+  width: 42px;
+  height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 20px;
+  color: inherit;
+  background: transparent;
+}
+.af-settings input[role='switch']::before {
+  content: '';
+  display: block;
+  background: currentColor;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  margin: 3px;
+}
+.af-settings input[role='switch']:checked {
+  background: #327569;
+  color: white;
+  border-color: #327569;
+}
+.af-settings input[role='switch']:checked::before {
+  transform: translateX(18px);
+}
+.af-settings .af-items {
+  overflow: auto;
+  max-height: 36vh;
+  padding: 4px 4px 12px;
+}
+.af-items textarea {
+  resize: vertical;
+  flex: 2 1 230px;
+}
+.af-items input {
+  flex: 1 1 140px;
+}
+.af-settings button.af-holding {
+  background: linear-gradient(#398b7944, #398b7944) no-repeat;
+  animation: af-hold 1.2s linear;
+}
+@keyframes af-hold {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}

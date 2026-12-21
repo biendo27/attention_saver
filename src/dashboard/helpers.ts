@@ -29,7 +29,7 @@ export function historyDays(
   now: number,
 ) {
   const date = new Date(day + 'T12:00:00')
-  const totals = focusTotals({focusMs,timer},now)
+  const totals = focusTotals({ focusMs, timer }, now)
   return Array.from({ length: 7 }, (_, i) => {
     const key = [
       date.getFullYear(),

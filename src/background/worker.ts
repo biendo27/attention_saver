@@ -8,39 +8,39 @@ import { granted, syncScripts } from './scripts'
 
 const alarmName = 'attention'
 
-async function navigate(state:AppState, tabId?:number) {
+async function navigate(state: AppState, tabId?: number) {
   const goal = state.goal && !state.goal.done ? state.goal : null
   if (goal?.url) validateUrl(goal.url)
   if (tabId !== undefined) {
     const url = goal?.url || chrome.runtime.getURL(goal ? 'newtab.html' : 'newtab.html#goal')
-    await chrome.tabs.update(tabId,{url})
+    await chrome.tabs.update(tabId, { url })
   } else if (goal?.url) {
-    await chrome.tabs.create({url:goal.url})
+    await chrome.tabs.create({ url: goal.url })
   }
 }
 
 type Event =
-  | {message:UiMessage | SiteMessage, sender:chrome.runtime.MessageSender}
-  | {wake:'boot'|'alarm'|'permissions'|'install'}
+  | { message: UiMessage | SiteMessage; sender: chrome.runtime.MessageSender }
+  | { wake: 'boot' | 'alarm' | 'permissions' | 'install' }
 
-async function transaction(event:Event) {
+async function transaction(event: Event) {
   const local = chrome.storage.local
-  await local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'})
-  const {attention} = await local.get('attention')
+  await local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+  const { attention } = await local.get('attention')
   const now = Date.now()
-  const before = restoreState(attention,now)
-  let state = advance(before,now)
-  const request:Request = 'message' in event ? authorize(event.message,event.sender,now) : {}
-  const {siteId,tabId,action} = request
+  const before = restoreState(attention, now)
+  let state = advance(before, now)
+  const request: Request = 'message' in event ? authorize(event.message, event.sender, now) : {}
+  const { siteId, tabId, action } = request
   const requested = action?.type === 'site' && action.patch.enabled ? action.siteId : undefined
-  const checks = sites.filter(site => state.sites[site.id].enabled || site.id === requested)
+  const checks = sites.filter((site) => state.sites[site.id].enabled || site.id === requested)
   const grants = await Promise.all(checks.map(granted))
   let denied = false
-  for (const [i,site] of checks.entries()) {
+  for (const [i, site] of checks.entries()) {
     if (grants[i]) continue
     if (site.id === requested) denied = true
     if (state.sites[site.id].enabled) {
-      state = applyAction(state,{type:'site',siteId:site.id,patch:{enabled:false}},now)
+      state = applyAction(state, { type: 'site', siteId: site.id, patch: { enabled: false } }, now)
     }
   }
 
@@ -48,7 +48,7 @@ async function transaction(event:Event) {
   const start = action?.type === 'start' && action.requestId !== state.lastStartId
   if (action && !inactive && !denied) {
     try {
-      state = applyAction(state,action,now)
+      state = applyAction(state, action, now)
     } catch {
       // A stale edit must not roll back a day transition or revoked access.
       denied = true
@@ -59,68 +59,78 @@ async function transaction(event:Event) {
   // observes lastStartId and cannot issue the same navigation twice.
   const stored = attention as Partial<AppState> | undefined
   if (stored?.schemaVersion !== state.schemaVersion || stored.revision !== state.revision) {
-    await local.set({attention:state})
+    await local.set({ attention: state })
   }
-  const when = nextWake(state,now)
+  const when = nextWake(state, now)
   if ((await chrome.alarms.get(alarmName))?.scheduledTime !== when) {
-    await chrome.alarms.create(alarmName,{when})
+    await chrome.alarms.create(alarmName, { when })
   }
-  const refresh = before.goal !== state.goal || before.day !== state.day || before.language !== state.language ||
-    before.quotes !== state.quotes || before.sites !== state.sites
-  await syncScripts(state,refresh,'wake' in event && event.wake === 'install')
+  const refresh =
+    before.goal !== state.goal ||
+    before.day !== state.day ||
+    before.language !== state.language ||
+    before.quotes !== state.quotes ||
+    before.sites !== state.sites
+  await syncScripts(state, refresh, 'wake' in event && event.wake === 'install')
   if (denied) throw Error()
   if (inactive) return null
   if (action?.type === 'site' && action.patch.enabled === false) {
-    const site = sites.find(entry => entry.id === action.siteId)!
-    await chrome.permissions.remove({origins:originsFor(site)})
+    const site = sites.find((entry) => entry.id === action.siteId)!
+    await chrome.permissions.remove({ origins: originsFor(site) })
   }
-  if (start) await navigate(state,tabId)
-  return siteId ? snapshot(state,siteId,now) : state
+  if (start) await navigate(state, tabId)
+  return siteId ? snapshot(state, siteId, now) : state
 }
 
 export function installWorker() {
   let queue = Promise.resolve()
-  function enqueue(event:Event) {
+  function enqueue(event: Event) {
     const result = queue.then(() => transaction(event))
-    queue = result.then(() => {}, () => {})
+    queue = result.then(
+      () => {},
+      () => {},
+    )
     return result
   }
-  function wake(reason:'boot'|'alarm'|'permissions'|'install') {
-    void enqueue({wake:reason}).catch(() => console.error('Attention could not synchronize local settings'))
+  function wake(reason: 'boot' | 'alarm' | 'permissions' | 'install') {
+    void enqueue({ wake: reason }).catch(() =>
+      console.error('Attention could not synchronize local settings'),
+    )
   }
 
-  async function receive(message: UiMessage | SiteMessage, sender:chrome.runtime.MessageSender) {
+  async function receive(message: UiMessage | SiteMessage, sender: chrome.runtime.MessageSender) {
     // The native popup closes when Chrome shows a permission prompt. Start the
     // prompt here while the click is active and keep its continuation in the worker.
-    if (message.kind === 'change' && message.action.type === 'site' && message.action.patch.enabled === true) {
+    if (
+      message.kind === 'change' &&
+      message.action.type === 'site' &&
+      message.action.patch.enabled === true
+    ) {
       authorize(message, sender, Date.now())
-      const {siteId} = message.action
-      const site = sites.find(entry => entry.id === siteId)
+      const { siteId } = message.action
+      const site = sites.find((entry) => entry.id === siteId)
       if (!site) throw Error()
       const origins = originsFor(site)
-      if (!await chrome.permissions.request({origins})) return {ok:false,error:'Permission denied'}
+      if (!(await chrome.permissions.request({ origins }))) return { ok: false, error: 'Permission denied' }
       try {
-        return {ok:true,data:await enqueue({message,sender})}
+        return { ok: true, data: await enqueue({ message, sender }) }
       } catch (error) {
-        await chrome.permissions.remove({origins})
+        await chrome.permissions.remove({ origins })
         throw error
       }
     }
-    return {ok:true,data:await enqueue({message,sender})}
+    return { ok: true, data: await enqueue({ message, sender }) }
   }
 
-  chrome.runtime.onMessage.addListener((message,sender,reply) => {
-    void receive(message,sender).then(
-      reply,
-      () => reply({ok:false,error:'Unavailable'}),
-    )
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    void receive(message, sender).then(reply, () => reply({ ok: false, error: 'Unavailable' }))
     return true
   })
   chrome.runtime.onInstalled.addListener(() => wake('install'))
   chrome.runtime.onStartup.addListener(() => wake('boot'))
   chrome.permissions.onAdded.addListener(() => wake('permissions'))
   chrome.permissions.onRemoved.addListener(() => wake('permissions'))
-  chrome.alarms.onAlarm.addListener(alarm => {
+  chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === alarmName) wake('alarm')
   })
   wake('boot')

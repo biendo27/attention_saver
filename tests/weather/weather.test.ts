@@ -26,9 +26,14 @@ afterEach(() => {
 })
 
 it('asks for both hosts on submission and sends only the city query', async () => {
-  network.mockResolvedValue(Response.json({ results: [
-    { ...city, admin1: 'Hanoi', country: 'Vietnam' }, { ...city, longitude: 190 },
-  ] }))
+  network.mockResolvedValue(
+    Response.json({
+      results: [
+        { ...city, admin1: 'Hanoi', country: 'Vietnam' },
+        { ...city, longitude: 190 },
+      ],
+    }),
+  )
   const pending = findCities(' Hà Nội & City ')
   expect(permissions.request).toHaveBeenCalledWith({ origins: weatherOrigins })
   expect(await pending).toEqual([{ ...city, name: 'Hanoi, Vietnam' }])
@@ -54,7 +59,9 @@ it('expires each city independently and respects revocation even on cache hits',
   const url = network.mock.calls[0][0]
   expect(url.origin + url.pathname).toBe('https://api.open-meteo.com/v1/forecast')
   expect(Object.fromEntries(url.searchParams)).toEqual({
-    latitude: '21', longitude: '105', current: 'temperature_2m,weather_code,is_day',
+    latitude: '21',
+    longitude: '105',
+    current: 'temperature_2m,weather_code,is_day',
   })
   vi.advanceTimersByTime(19 * 60_000)
   await getWeather(city)
@@ -70,7 +77,8 @@ it('expires each city independently and respects revocation even on cache hits',
 })
 
 it('allows retry after an HTTP error or malformed data', async () => {
-  network.mockResolvedValueOnce(new Response(null, { status: 503 }))
+  network
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
     .mockResolvedValueOnce(Response.json({ current: { temperature_2m: null } }))
     .mockResolvedValueOnce(Response.json(conditions))
   await expect(getWeather(city)).rejects.toThrow()

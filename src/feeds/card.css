@@ -1,18 +1,82 @@
-:host {all:initial;display:block;width:100%;min-width:0;flex:1 1 auto}
-section {
-  color-scheme:light dark;
-  font: 16px/1.55 "Segoe UI",Arial,sans-serif; color:light-dark(#233837,#edf6f3);
-  background:light-dark(#f2f6f3,#172826);padding:clamp(20px,5vw,56px) 20px;
-  border-radius:20px;max-width:640px;margin:32px auto;text-align:center;
-  overflow-wrap:anywhere;box-sizing:border-box;
+:host {
+  all: initial;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
 }
-.light {color-scheme:light}
-.dark {color-scheme:dark}
-small {font-weight:650;letter-spacing:.08em;text-transform:uppercase}
-h2 {font-size:clamp(24px,3vw,34px);line-height:1.25;margin:12px auto 18px}
-p {max-width:52ch;margin:0 auto;opacity:.83}
-button {display:block;font:inherit;margin:24px auto 0;padding:11px 24px;color:white;background:#174c41;cursor:pointer;border:none;border-radius:32px}
-button:focus-visible {outline:3px solid light-dark(#207465,#70d3bc);outline-offset:3px}
-button:last-child {background:transparent;color:inherit;font-size:13px;margin-top:10px;user-select:none;touch-action:none;position:relative}
-.holding::after {content:'';position:absolute;inset:auto 0 0;height:3px;background:currentColor;animation:progress 1.2s linear;transform-origin:left}
-@keyframes progress {from {transform:scaleX(0)}}
+section {
+  color-scheme: light dark;
+  font:
+    16px/1.55 'Segoe UI',
+    Arial,
+    sans-serif;
+  color: light-dark(#233837, #edf6f3);
+  background: light-dark(#f2f6f3, #172826);
+  padding: clamp(20px, 5vw, 56px) 20px;
+  border-radius: 20px;
+  max-width: 640px;
+  margin: 32px auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+.light {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+small {
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+h2 {
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.25;
+  margin: 12px auto 18px;
+}
+p {
+  max-width: 52ch;
+  margin: 0 auto;
+  opacity: 0.83;
+}
+button {
+  display: block;
+  font: inherit;
+  margin: 24px auto 0;
+  padding: 11px 24px;
+  color: white;
+  background: #174c41;
+  cursor: pointer;
+  border: none;
+  border-radius: 32px;
+}
+button:focus-visible {
+  outline: 3px solid light-dark(#207465, #70d3bc);
+  outline-offset: 3px;
+}
+button:last-child {
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  margin-top: 10px;
+  user-select: none;
+  touch-action: none;
+  position: relative;
+}
+.holding::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: currentColor;
+  animation: progress 1.2s linear;
+  transform-origin: left;
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+}

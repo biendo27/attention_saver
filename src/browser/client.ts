@@ -5,15 +5,17 @@ import { send } from '../core/protocol'
 export function useAttention() {
   const [state, setState] = useState<AppState | null>(null)
   const [unavailable, setUnavailable] = useState(false)
-  const accept = useCallback((next:AppState) => {
+  const accept = useCallback((next: AppState) => {
     setUnavailable(false)
-    setState(previous => !previous || previous.revision < next.revision ? next : previous)
+    setState((previous) => (!previous || previous.revision < next.revision ? next : previous))
   }, [])
   const read = useCallback(() => {
-    void send({kind:'read'}).then(accept).catch(() => setUnavailable(true))
+    void send({ kind: 'read' })
+      .then(accept)
+      .catch(() => setUnavailable(true))
   }, [accept])
   useEffect(() => {
-    const observe = (changes:Record<string,chrome.storage.StorageChange>, area:string) => {
+    const observe = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area === 'local' && changes.attention?.newValue) read()
     }
     chrome.storage.onChanged.addListener(observe)
@@ -26,10 +28,15 @@ export function useAttention() {
       window.removeEventListener('focus', read)
     }
   }, [read])
-  const dispatch = useCallback<Dispatch>(async (action) => {
-    accept(await send({kind:'change', action}))
-  }, [accept])
-  const toggleSite = useCallback((siteId:string, enabled:boolean) =>
-    dispatch({type:'site', siteId, patch:{enabled}}), [dispatch])
+  const dispatch = useCallback<Dispatch>(
+    async (action) => {
+      accept(await send({ kind: 'change', action }))
+    },
+    [accept],
+  )
+  const toggleSite = useCallback(
+    (siteId: string, enabled: boolean) => dispatch({ type: 'site', siteId, patch: { enabled } }),
+    [dispatch],
+  )
   return { state, unavailable, dispatch, toggleSite, read }
 }

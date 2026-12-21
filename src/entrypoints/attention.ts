@@ -23,7 +23,7 @@ export default defineUnlistedScript(() => {
     if (disposed || starting) return
     starting = true
     try {
-      await send({kind:'work', requestId:crypto.randomUUID(), goalId:current?.goalId ?? null})
+      await send({ kind: 'work', requestId: crypto.randomUUID(), goalId: current?.goalId ?? null })
     } catch {
       void refresh()
     } finally {
@@ -33,7 +33,7 @@ export default defineUnlistedScript(() => {
 
   // Hide and silence Facebook media before the service worker has even woken.
   if (/(^|\.)facebook\.com$/.test(location.hostname)) {
-    video = mountVideoGuard({language:'en', goal:null, returnToWork})
+    video = mountVideoGuard({ language: 'en', goal: null, returnToWork })
   }
 
   function stop() {
@@ -48,7 +48,7 @@ export default defineUnlistedScript(() => {
     current = null
   }
 
-  function render(snapshot:SiteSnapshot | null) {
+  function render(snapshot: SiteSnapshot | null) {
     if (disposed) return
     if (!snapshot) return stop()
     if (current && snapshot.revision < current.revision) return
@@ -56,9 +56,15 @@ export default defineUnlistedScript(() => {
     const { language, goal, preferences, quote, siteId } = snapshot
     const videoView = { language, goal, returnToWork }
     video?.update(videoView)
-    const view:FeedView = { ...videoView, preferences, quote, siteId,
+    const view: FeedView = {
+      ...videoView,
+      preferences,
+      quote,
+      siteId,
       snooze(minutes) {
-        void send({kind:'snooze', minutes}).then(render).catch(() => void refresh())
+        void send({ kind: 'snooze', minutes })
+          .then(render)
+          .catch(() => void refresh())
       },
     }
     if (feed) feed.update(view)
@@ -68,7 +74,7 @@ export default defineUnlistedScript(() => {
   async function refresh() {
     const ticket = ++request
     try {
-      const snapshot = await send({kind:'site-view'})
+      const snapshot = await send({ kind: 'site-view' })
       if (request === ticket) render(snapshot)
     } catch {
       // A transient worker restart must never turn off the video lock.
@@ -76,17 +82,21 @@ export default defineUnlistedScript(() => {
     }
   }
 
-  function notice(signal:SiteSignal) {
+  function notice(signal: SiteSignal) {
     if (signal.kind === 'attention-detach') stop()
     if (signal.kind === 'attention-refresh') void refresh()
   }
 
   local.__attentionRefresh = refresh
   chrome.runtime.onMessage.addListener(notice)
-  window.addEventListener('pageshow', refresh, {signal:abort.signal})
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void refresh()
-  }, {signal:abort.signal})
+  window.addEventListener('pageshow', refresh, { signal: abort.signal })
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.visibilityState === 'visible') void refresh()
+    },
+    { signal: abort.signal },
+  )
   const health = window.setInterval(() => {
     if (!chrome.runtime?.id) stop()
   }, 5000)

@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mountVideoGuard } from '../../src/video'
 
-const roots = new WeakMap<Element,ShadowRoot>()
+const roots = new WeakMap<Element, ShadowRoot>()
 const gates = () => Array.from(document.querySelectorAll('attention-video-gate'))
 const shadow = (index = 0) => roots.get(gates()[index])!
 const timer = (index = 0) => shadow(index).querySelectorAll('button')[1]
-const view = { language:'en', goal:null, returnToWork:vi.fn() } as const
+const view = { language: 'en', goal: null, returnToWork: vi.fn() } as const
 let guard: ReturnType<typeof mountVideoGuard>
 let focused = true
 let visibility: DocumentVisibilityState = 'visible'
@@ -24,12 +24,12 @@ beforeEach(() => {
   history.replaceState(null, '', '/reel/1')
   focused = true
   visibility = 'visible'
-  vi.spyOn(document,'hasFocus').mockImplementation(() => focused)
-  vi.spyOn(document,'visibilityState','get').mockImplementation(() => visibility)
+  vi.spyOn(document, 'hasFocus').mockImplementation(() => focused)
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
   const attach = Element.prototype.attachShadow
-  vi.spyOn(Element.prototype,'attachShadow').mockImplementation(function(this:Element, options) {
+  vi.spyOn(Element.prototype, 'attachShadow').mockImplementation(function (this: Element, options) {
     const root = attach.call(this, options)
-    roots.set(this,root)
+    roots.set(this, root)
     return root
   })
 })
@@ -45,9 +45,9 @@ it('covers a direct link before a player exists, mutes autoplay and rejects an u
   expect(gates()[0].shadowRoot).toBeNull()
   vi.advanceTimersByTime(1500)
   const el = video()
-  const pause = vi.spyOn(el,'pause').mockImplementation(() => {})
-  vi.spyOn(el,'paused','get').mockReturnValue(false)
-  const play = vi.spyOn(el,'play')
+  const pause = vi.spyOn(el, 'pause').mockImplementation(() => {})
+  vi.spyOn(el, 'paused', 'get').mockReturnValue(false)
+  const play = vi.spyOn(el, 'play')
   el.dispatchEvent(new Event('play'))
   expect(el.muted).toBe(true)
   expect(pause).toHaveBeenCalled()
@@ -85,7 +85,7 @@ it('counts focused intervals only, preserves time across translations and keeps 
   vi.advanceTimersByTime(2000)
   window.dispatchEvent(new Event('pageshow'))
   expect(timer().textContent).toBe('02:20')
-  guard.update({...view,language:'vi',goal:{text:'<b>private</b>',done:false}})
+  guard.update({ ...view, language: 'vi', goal: { text: '<b>private</b>', done: false } })
   expect(shadow().querySelector('h2')!.textContent).toBe('<b>private</b>')
   expect(shadow().querySelector('b')).toBeNull()
   expect(document.documentElement.outerHTML).not.toContain('private')
@@ -97,13 +97,19 @@ it('resets on route, identity, source and generation changes even on the same no
   const el = video()
   guard = mountVideoGuard(view)
   for (const mutate of [
-    () => history.pushState({},'', '/watch/?v=2'),
-    () => el.dataset.videoId = '42',
-    () => el.src = '/second.mp4',
-    () => { el.src = '/third.mp4'; el.src = '/second.mp4' },
+    () => history.pushState({}, '', '/watch/?v=2'),
+    () => (el.dataset.videoId = '42'),
+    () => (el.src = '/second.mp4'),
+    () => {
+      el.src = '/third.mp4'
+      el.src = '/second.mp4'
+    },
     () => document.body.append(el),
     () => el.dispatchEvent(new Event('emptied')),
-    () => { el.remove(); video('/second.mp4') },
+    () => {
+      el.remove()
+      video('/second.mp4')
+    },
   ]) {
     vi.advanceTimersByTime(3000)
     expect(timer().textContent).toBe('02:57')
@@ -115,7 +121,7 @@ it('resets on route, identity, source and generation changes even on the same no
 })
 
 it('uses local covers and one wait in groups and leaves unrelated surfaces alone', async () => {
-  history.pushState({},'', '/groups/test')
+  history.pushState({}, '', '/groups/test')
   const first = video('')
   first.poster = '/poster.jpg'
   const second = video()
@@ -134,8 +140,8 @@ it('uses local covers and one wait in groups and leaves unrelated surfaces alone
   await Promise.resolve()
   vi.advanceTimersByTime(4000)
   expect(timer(1).textContent).toBe('02:56')
-  for (const path of ['/messages/t/1','/search/videos','/calls']) {
-    history.pushState({},'',path)
+  for (const path of ['/messages/t/1', '/search/videos', '/calls']) {
+    history.pushState({}, '', path)
     window.dispatchEvent(new PopStateEvent('popstate'))
     expect(gates()).toHaveLength(0)
     expect(second.muted).toBe(false)
@@ -170,7 +176,7 @@ it('does not transfer a ready state to another visible Reel on scroll', () => {
   vi.advanceTimersByTime(180000)
   expect(timer().textContent).toBe('Watch this video')
   expect(gates()).toHaveLength(1)
-  vi.mocked(first.getBoundingClientRect).mockReturnValue(new DOMRect(0,-240,300,250))
+  vi.mocked(first.getBoundingClientRect).mockReturnValue(new DOMRect(0, -240, 300, 250))
   timer().click()
   vi.advanceTimersByTime(250)
   expect(timer().textContent).toBe('03:00')

@@ -1,20 +1,22 @@
-import {test, expect, protect, setGoal, button, accessible, capture, state, permission} from './browser'
-import {facebook, facebookPages, expectLocked, player} from './facebook'
-import {originsFor} from '../../src/core/protocol'
-import {sites} from '../../src/feeds/catalog'
+import { test, expect, protect, setGoal, button, accessible, capture, state, permission } from './browser'
+import { facebook, facebookPages, expectLocked, player } from './facebook'
+import { originsFor } from '../../src/core/protocol'
+import { sites } from '../../src/feeds/catalog'
 
-test('Facebook requires a grant, updates an open tab and detaches after external revocation', async ({app}) => {
-  const {tab, context, open} = app
+test('Facebook requires a grant, updates an open tab and detaches after external revocation', async ({
+  app,
+}) => {
+  const { tab, context, open } = app
   await facebookPages(context)
-  const page = await open(facebook+'/')
+  const page = await open(facebook + '/')
   await expect(page.getByRole('feed')).toBeVisible()
   await expect(page.locator('attention-feed')).toHaveCount(0)
   const popup = await open('popup.html')
-  await permission(button(popup,'Enable Facebook protection'),false)
+  await permission(button(popup, 'Enable Facebook protection'), false)
   await expect(popup.getByRole('alert')).toContainText('Allow access')
   expect((await state(tab)).sites.facebook.enabled).toBe(false)
   await expect(page.locator('attention-feed')).toHaveCount(0)
-  await permission(button(popup,'Enable Facebook protection'))
+  await permission(button(popup, 'Enable Facebook protection'))
   await expect(popup.getByRole('status')).toContainText('Facebook protection on')
   await popup.close()
   await page.bringToFront()
@@ -25,55 +27,57 @@ test('Facebook requires a grant, updates an open tab and detaches after external
   await expect(page.getByText('Messenger')).toBeVisible()
   await expect(page.locator('attention-feed')).toBeVisible()
   await expect.poll(ui.names).toContain('Open Attention')
-  await capture(page,'feed')
-  await ui.click('Hold to snooze · 5 min',450)
+  await capture(page, 'feed')
+  await ui.click('Hold to snooze · 5 min', 450)
   expect((await state(tab)).sites.facebook.snoozedUntil).toBe(0)
-  await ui.click('Hold to snooze · 5 min',1370)
+  await ui.click('Hold to snooze · 5 min', 1370)
   await expect(page.getByRole('feed')).toBeVisible()
   expect((await state(tab)).sites.facebook.snoozedUntil).toBeGreaterThan(Date.now())
-  await page.goto(facebook+'/watch/?v=17')
+  await page.goto(facebook + '/watch/?v=17')
   await expectLocked(page)
   await ui.click('Get back to work')
-  await expect(page.getByRole('textbox',{name:'What matters most today?'})).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'What matters most today?' })).toBeFocused()
   expect((await state(tab)).timer).toBeNull()
-  await page.goto(facebook+'/reel/25')
+  await page.goto(facebook + '/reel/25')
   await expectLocked(page)
-  const origins = originsFor(sites.find(s=>s.id==='facebook')!)
-  await tab.evaluate(origins=>chrome.permissions.remove({origins}),origins)
-  await expect.poll(async ()=>(await state(tab)).sites.facebook.enabled).toBe(false)
+  const origins = originsFor(sites.find((s) => s.id === 'facebook')!)
+  await tab.evaluate((origins) => chrome.permissions.remove({ origins }), origins)
+  await expect.poll(async () => (await state(tab)).sites.facebook.enabled).toBe(false)
   await expect(page.locator('attention-video-gate')).toHaveCount(0)
-  await expect.poll(() => tab.evaluate(()=>chrome.scripting.getRegisteredContentScripts())).toEqual([])
+  await expect.poll(() => tab.evaluate(() => chrome.scripting.getRegisteredContentScripts())).toEqual([])
   await page.reload()
   await expect(page.locator('attention-video-gate')).toHaveCount(0)
 })
 
-test('Vietnamese warning names the goal, preserves private fields and resumes the same session in one click', async ({app}) => {
-  const {tab,context,open} = app
+test('Vietnamese warning names the goal, preserves private fields and resumes the same session in one click', async ({
+  app,
+}) => {
+  const { tab, context, open } = app
   await facebookPages(context)
-  await context.route('https://work.example/**', route=>route.fulfill({body:'Work document'}))
+  await context.route('https://work.example/**', (route) => route.fulfill({ body: 'Work document' }))
   const goal = 'Viết xong bản đề xuất'
-  await setGoal(tab,goal,'https://work.example/target')
+  await setGoal(tab, goal, 'https://work.example/target')
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('radio',{name:'Tiếng Việt'}).click()
-  await expect(button(tab,'Làm ngay')).toBeVisible()
+  await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+  await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
-  const page = await open(facebook+'/reels/88')
+  const page = await open(facebook + '/reels/88')
   await expectLocked(page)
   const ui = await accessible(page)
   await expect.poll(ui.names).toContain('Quay lại làm việc')
-  const visible = (await ui.tree()).filter(n=>n.role?.value==='StaticText').map(n=>n.name?.value)
+  const visible = (await ui.tree()).filter((n) => n.role?.value === 'StaticText').map((n) => n.name?.value)
   expect(visible).toContain('Tỉnh lại.')
   expect(visible).toContain('Mày định bỏ việc đã hứa với chính mình để xem cái clip nhảm này à?')
   expect(visible).toContain(goal)
-  await capture(page,'gate-vi')
-  expect(await page.evaluate(()=>document.documentElement.outerHTML)).not.toContain(goal)
+  await capture(page, 'gate-vi')
+  expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain(goal)
   await ui.click('Quay lại làm việc')
   await expect(page).toHaveURL('https://work.example/target')
-  await button(tab,'Tạm dừng').click()
+  await button(tab, 'Tạm dừng').click()
   const previous = (await state(tab)).timer!
   expect(previous.startedAt).toBeNull()
-  await page.goto(facebook+'/watch/?v=21')
+  await page.goto(facebook + '/watch/?v=21')
   await page.bringToFront()
   await expect.poll(ui.names).toContain('Quay lại làm việc')
   await ui.click('Quay lại làm việc')
@@ -84,49 +88,56 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   expect(resumed.startedAt).not.toBeNull()
 })
 
-test('group, profile, direct links, history, reinsertion and chat isolation', async ({app})=>{
+test('group, profile, direct links, history, reinsertion and chat isolation', async ({ app }) => {
   await facebookPages(app.context)
   await protect(app)
-  const page = await app.open(facebook+'/groups/study')
+  const page = await app.open(facebook + '/groups/study')
   const ui = await accessible(page)
   await expectLocked(page)
   await expect(page.locator('main')).toBeVisible()
   const gate = page.locator('attention-video-gate')
   expect(await gate.boundingBox()).toEqual(await page.locator('video').boundingBox())
-  await capture(page,'inline-video')
-  const go = (path:string) => page.evaluate(path=>history.pushState({},'',path),path)
-  for (const path of ['/profile.php?id=42','/someone/posts/9482']) {
+  await capture(page, 'inline-video')
+  const go = (path: string) => page.evaluate((path) => history.pushState({}, '', path), path)
+  for (const path of ['/profile.php?id=42', '/someone/posts/9482']) {
     await go(path)
     await expectLocked(page)
-    await expect(gate).toHaveCSS('position','absolute')
+    await expect(gate).toHaveCSS('position', 'absolute')
   }
-  for (const path of ['/reel/10','/reels/','/watch/?v=12','/video.php?v=74','/person/videos/38','/share/v/abc/']) {
+  for (const path of [
+    '/reel/10',
+    '/reels/',
+    '/watch/?v=12',
+    '/video.php?v=74',
+    '/person/videos/38',
+    '/share/v/abc/',
+  ]) {
     await go(path)
     await expectLocked(page)
-    await expect(gate).toHaveCSS('position','fixed')
+    await expect(gate).toHaveCSS('position', 'fixed')
     await expect.poll(ui.seconds).toBeGreaterThanOrEqual(179)
   }
-  await page.evaluate(()=>document.querySelector('video')!.remove())
+  await page.evaluate(() => document.querySelector('video')!.remove())
   await expect(gate).toBeVisible()
-  await page.evaluate(markup=>document.body.insertAdjacentHTML('beforeend',markup),player)
+  await page.evaluate((markup) => document.body.insertAdjacentHTML('beforeend', markup), player)
   await expectLocked(page)
-  await page.evaluate(()=>document.querySelector('attention-video-gate')!.remove())
+  await page.evaluate(() => document.querySelector('attention-video-gate')!.remove())
   await expectLocked(page)
-  for (const path of ['/messages/t/12','/calls/21','/search/posts/?q=abc']) {
+  for (const path of ['/messages/t/12', '/calls/21', '/search/posts/?q=abc']) {
     await go(path)
     await expect(gate).toHaveCount(0)
-    await expect(page.locator('video')).toHaveCSS('opacity','1')
-    await expect(page.locator('video')).toHaveJSProperty('muted',false)
+    await expect(page.locator('video')).toHaveCSS('opacity', '1')
+    await expect(page.locator('video')).toHaveJSProperty('muted', false)
   }
-  await page.evaluate(()=>history.go(-3))
+  await page.evaluate(() => history.go(-3))
   await expectLocked(page)
   await go('/groups/study')
-  await page.evaluate(markup=>{
+  await page.evaluate((markup) => {
     const chat = document.createElement('aside')
-    chat.dataset.pagelet='ChatTab'
-    chat.innerHTML=markup
+    chat.dataset.pagelet = 'ChatTab'
+    chat.innerHTML = markup
     document.body.append(chat)
-  },player)
-  await expect(page.locator('aside video')).toHaveCSS('opacity','1')
+  }, player)
+  await expect(page.locator('aside video')).toHaveCSS('opacity', '1')
   await expect(gate).toHaveCount(1)
 })

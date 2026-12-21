@@ -109,9 +109,7 @@ export function CityPicker({
       {city && (
         <div className="ad-line">
           <span>{city.name}</span>
-          <button onClick={() => run({ type: 'preferences', patch: { city: null } })}>
-            {t('remove')}
-          </button>
+          <button onClick={() => run({ type: 'preferences', patch: { city: null } })}>{t('remove')}</button>
         </div>
       )}
     </>

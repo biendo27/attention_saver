@@ -14,7 +14,7 @@ it('changes language, retries a denied grant and opens feed settings', async () 
       const action = message.action
       if (action.type === 'language') data.language = action.value
       if (action.type === 'site' && action.siteId === 'facebook') {
-        if (!await request()) return {ok:false,error:'Permission denied'}
+        if (!(await request())) return { ok: false, error: 'Permission denied' }
         data.sites.facebook.enabled = !!action.patch.enabled
       }
     }
@@ -28,10 +28,14 @@ it('changes language, retries a denied grant and opens feed settings', async () 
     storage: { onChanged: { addListener: vi.fn() } },
     runtime: { sendMessage, getURL: (path: string) => 'chrome-extension://test/' + path },
   })
-  await act(async () => { await import('../../src/entrypoints/popup/main') })
+  await act(async () => {
+    await import('../../src/entrypoints/popup/main')
+  })
   const selected = () => document.querySelector<HTMLInputElement>('input:checked')?.value
   const click = async (selector: string) =>
-    act(async () => { document.querySelector<HTMLElement>(selector)!.click() })
+    act(async () => {
+      document.querySelector<HTMLElement>(selector)!.click()
+    })
   expect(selected()).toBe('en')
   expect(request).not.toHaveBeenCalled()
   await click('input[value=vi]')
