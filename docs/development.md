@@ -6,7 +6,7 @@ Attention connects the goal on a new tab to the reminder on a filtered feed. The
 
 ## Set up and build
 
-Use the pnpm version in [package.json](../package.json). The verified Linux environment uses Node.js 26.15.1 and pnpm 12.30.1. The [WXT configuration](../wxt.config.ts) defines Chrome compatibility, Manifest V3 permissions and the extension page security policy.
+Use the pnpm version in [package.json](../package.json). Use the [Node.js version tested in CI](../.node-version) on Linux. The [WXT configuration](../wxt.config.ts) defines Chrome compatibility, Manifest V3 permissions and the extension page security policy.
 
 Run the commands below from the repository root. In an AgentKit workspace, prefix installation, build and test commands with `ak host gate --`, for example `ak host gate -- pnpm build`.
 
@@ -19,6 +19,26 @@ pnpm build
 ```
 
 Use `pnpm dev` for interactive changes. Use the production output in `.output/chrome-mv3` for acceptance checks. Keep `pnpm-lock.yaml` in sync with dependency changes.
+
+## Branches and releases
+
+Branch from current `main` for each change. Use `feat/`, `fix/`, `chore/` or `release/` and a short description. Hotfixes follow the same pull request path. Reserve `gh-pages` for the [public site](#publish-the-privacy-policy). Keep private plans, profile data and credentials out of commits.
+
+Open a draft pull request against `main` with a Conventional Commit title. Include checks run and explain changes to permissions, storage or data sharing. Review the diff and resolve conversations before squash merging. Check [Actions](https://github.com/biendo27/attention_saver/actions/workflows/ci.yml) for **Verify extension** on the latest revision. The [workflow](../.github/workflows/ci.yml) tests the extracted ZIP. To check external sites, choose **Run workflow**, select the candidate ref and enable the live option. Inspect the [public site results](#test-the-right-build) manually.
+
+For a release, bump [package.json](../package.json) in the PR. After merge and green checks, a maintainer with write access can tag the reviewed commit from a clean, up-to-date main checkout.
+
+```sh
+git switch main
+git pull --ff-only origin main
+tag="v$(node -p "require('./package.json').version")"
+git tag -a "$tag" -m "Attention $tag"
+git push origin "refs/tags/$tag"
+```
+
+Check the tag run and [draft release](https://github.com/biendo27/attention_saver/releases). Download all four assets into an empty directory and run `sha256sum -c *.sha256`. Review notes, permissions and migration steps. Publish the ZIP and corresponding source together. Link the matching public release from the Store listing and submit only the verified ZIP through the [Store process](#prepare-a-chrome-web-store-candidate). Publishing a tag does not submit to Google or change Pages.
+
+If validation fails, keep the draft unpublished. Rerun transient failures on the same commit. For a code defect, fix or revert through a PR and release a higher version. Never move a published tag or downgrade a profile with a newer storage schema.
 
 ## Package a local installation
 

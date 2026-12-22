@@ -2,6 +2,8 @@
 
 [User guide](./README.md) · [Privacy policy](./privacy.md) · [Development](./development.md)
 
+The [GPL-3.0-or-later license](../LICENSE) covers original Attention code. Third-party works retain their respective terms. See the [packaged notice](../public/license.txt) for the source download route.
+
 ## Background photography
 
 The daily backgrounds ship with Attention under the [Unsplash license](https://unsplash.com/license). You can view them offline. Selecting a photo credit opens the photographer’s page for that image. The [bundled credits](../public/photo-credits.txt) travel with the extension.
