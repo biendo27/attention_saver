@@ -1,4 +1,5 @@
 import type { SiteInfo } from '../core/contracts'
+import { shortcuts, hideShortcut } from './facebook-navigation'
 
 type Region = SiteInfo['regions'][number] & { path: RegExp; selector: string; replace: boolean }
 
@@ -24,12 +25,6 @@ const notes =
   '[aria-label="Notes feed"], main [data-testid="notes-feed"], main.reader-nav-page div[class^="feed-"]:has(> div[class^="mosaic-"])'
 const abc = /^\/(news(\/[a-z-]+)?)?$/i
 const article = /^\/news\/[^/]+\/.+/
-const nav = ':is(nav, [role="navigation"], [role="banner"], [role="complementary"])'
-const shortcut = nav + ' a:not(article a, [role="article"] a, [role="log"] a, [role="dialog"] a)'
-const entries = ['reel/', 'reels', 'watch/', 'watch?']
-  .flatMap((link) => [shortcut + '[href^="/' + link + '"]', shortcut + '[href*="facebook.com/' + link + '"]'])
-  .concat(shortcut + '[href="/watch"]', shortcut + '[href$="facebook.com/watch"]')
-  .join(', ')
 
 export const rules: (Omit<SiteInfo, 'regions'> & { regions: Region[] })[] = [
   {
@@ -61,7 +56,21 @@ export const rules: (Omit<SiteInfo, 'regions'> & { regions: Region[] })[] = [
         true,
         false,
       ),
-      area('reels', 'Reels and Watch shortcuts', 'Lối tắt Reels và Watch', all, entries),
+      area(
+        'reels',
+        'Reels and Watch shortcuts',
+        'Lối tắt Reels và Watch',
+        all,
+        hideShortcut(shortcuts.reels),
+      ),
+      area(
+        'marketplace',
+        'Marketplace shortcut',
+        'Lối tắt Marketplace',
+        all,
+        hideShortcut(shortcuts.marketplace),
+      ),
+      area('gaming', 'Gaming shortcut', 'Lối tắt Trò chơi', all, hideShortcut(shortcuts.gaming)),
     ],
   },
   {

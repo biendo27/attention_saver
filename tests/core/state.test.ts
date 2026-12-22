@@ -47,7 +47,12 @@ describe('storage', () => {
       language: 'vi',
       notes: ' saved ',
       prefs: { name: 'An', focusMinutes: 25, breakMinutes: 5 },
-      sites: { facebook: { enabled: true, regions: { reels: false, 'main-feed': true } } },
+      sites: {
+        facebook: {
+          enabled: true,
+          regions: { reels: false, 'main-feed': true, marketplace: true, gaming: true },
+        },
+      },
     })
     expect(restoreState(JSON.parse(JSON.stringify(running)), now)).toEqual(running)
     expect(() => restoreState({ ...running, schemaVersion: 2 }, now)).toThrow(/version/)

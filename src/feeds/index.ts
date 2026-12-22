@@ -1,5 +1,6 @@
 import type { Attachment, FeedView } from '../core/contracts'
 import { rules } from './catalog'
+import { centerShortcuts } from './facebook-navigation'
 import { createCard } from './card'
 
 let current: Attachment<FeedView> | undefined
@@ -47,7 +48,8 @@ export function mountFeed(view: FeedView): Attachment<FeedView> {
       .filter((r) => r.replace)
       .map((r) => r.selector)
       .join(', ')
-    const css = active.map((r) => r.selector + ' { display:none !important; }').join('\n')
+    let css = active.map((r) => r.selector + ' { display:none !important; }').join('\n')
+    if (view.siteId === 'facebook') css += centerShortcuts(active)
     if (!css) sheet.remove()
     if (css !== sheet.textContent) sheet.textContent = css
     if (target) card.render(view)

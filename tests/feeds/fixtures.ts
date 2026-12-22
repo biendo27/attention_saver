@@ -7,6 +7,14 @@ export const fixtures: Record<string, Record<string, [string, string]>> = {
       '<section aria-label="Stories" id="hit"></section><section aria-label="Composer" id="keep"></section>',
     ],
     'groups-feed': ['/groups/feed/', '<div role="feed" id="hit"></div><nav id="keep"></nav>'],
+    marketplace: [
+      '/',
+      '<nav><a href="/marketplace/?ref=nav" id="hit"></a><a href="/groups/" id="keep"></a></nav>',
+    ],
+    gaming: [
+      '/groups/books/',
+      '<div role="banner"><a href="https://web.facebook.com/gaming/play/" id="hit"></a><a href="/" id="keep"></a></div>',
+    ],
     reels: [
       '/messages/',
       '<nav><a href="/reels/" id="hit"></a></nav><aside role="complementary"><div role="log"><a href="/reels/" id="keep"></a></div></aside>',

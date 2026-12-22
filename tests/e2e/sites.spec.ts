@@ -3,7 +3,7 @@ import { sites } from '../../src/feeds/catalog'
 import { originsFor } from '../../src/core/protocol'
 import { fixtures } from '../feeds/fixtures'
 
-test('12 optional grants register only the chosen sites, each of 44 regions hides and restores independently', async ({
+test('12 optional grants register only the chosen sites, each of 46 regions hides and restores independently', async ({
   app,
 }) => {
   test.setTimeout(115_000)
@@ -60,7 +60,7 @@ test('12 optional grants register only the chosen sites, each of 44 regions hide
       count++
     }
   }
-  expect(count).toBe(44)
+  expect(count).toBe(46)
   const permissions = await tab.evaluate(() => chrome.permissions.getAll())
   expect(permissions.origins?.sort()).toEqual(sites.flatMap(originsFor).sort())
   await tab.bringToFront()

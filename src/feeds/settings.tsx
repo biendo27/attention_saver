@@ -44,7 +44,8 @@ function Pause({
       <span>
         {m.until[l]} {new Date(until).toLocaleTimeString(l, { hour: '2-digit', minute: '2-digit' })}
       </span>
-      <button type="button" onClick={() => save({ snoozedUntil: 0 })}>
+      {/* The pointer-up from a long hold must not click the replacement button. */}
+      <button key="resume" type="button" onClick={() => save({ snoozedUntil: 0 })}>
         {m.resume[l]}
       </button>
     </>
