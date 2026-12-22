@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import {
   SlidersHorizontal,
   LayoutGrid,
@@ -18,6 +18,8 @@ import { Weather } from './weather'
 import { Collection, Stats, Settings, SearchForm } from './tools'
 import { useNotes } from './notes'
 import './style.css'
+import './priority.css'
+import './dialog.css'
 
 const tools = { links: Link2, tasks: ListChecks, notes: NotebookPen, stats: ChartColumn }
 type Panel = 'settings' | 'tools' | 'feeds' | keyof typeof tools
@@ -38,6 +40,7 @@ export function Dashboard({
   const [now, setNow] = useState(Date.now)
   const [panel, setPanel] = useState<Panel | null>(initialPanel ?? null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
   const [error, setError] = useState(false)
   const notes = useNotes(state.notes, dispatch, t)
   async function run(action: Action) {
@@ -51,6 +54,8 @@ export function Dashboard({
     }
   }
   function show(next: Panel | null) {
+    if (!panel && next && document.activeElement instanceof HTMLElement)
+      opener.current = document.activeElement
     if (panel === 'notes') notes.flush()
     setError(false)
     setPanel(next)
@@ -66,12 +71,18 @@ export function Dashboard({
       document.removeEventListener('visibilitychange', update)
     }
   }, [state.timer?.id])
-  useEffect(() => {
+  // An autofocus input may mount before showModal can remember the opener.
+  useLayoutEffect(() => {
     const node = dialog.current
-    if (!panel || !node) return
+    if (!panel || !node) {
+      opener.current?.focus({ preventScroll: true })
+      opener.current = null
+      return
+    }
     node.showModal()
     node.scrollTop = 0
-    const target = node.querySelector<HTMLElement>('[data-initial]') ?? node.querySelector<HTMLElement>('h2')
+    const initial = opener.current?.closest('.ad-weather') ? '[name="query"]' : '[data-initial]'
+    const target = node.querySelector<HTMLElement>(initial) ?? node.querySelector<HTMLElement>('h2')
     target?.focus()
     return () => node.close()
   }, [panel])
@@ -126,7 +137,7 @@ export function Dashboard({
         {!panel && failure}
       </main>
       <footer className="ad-footer">
-        <button onClick={() => show('settings')}>
+        <button aria-haspopup="dialog" onClick={() => show('settings')}>
           <SlidersHorizontal />
           {t('settings')}
         </button>
@@ -135,7 +146,7 @@ export function Dashboard({
             “{quote.text}”{quote.author && <cite> — {quote.author}</cite>}
           </blockquote>
         )}
-        <button onClick={() => show('tools')}>
+        <button aria-haspopup="dialog" onClick={() => show('tools')}>
           <LayoutGrid />
           {t('tools')}
           {notes.failed && ' !'}
@@ -157,14 +168,14 @@ export function Dashboard({
           <section>
             <div className="ad-bar">
               {parent && (
-                <button aria-label={t('back')} onClick={() => show(parent)}>
+                <button title={t('back')} aria-label={t('back')} onClick={() => show(parent)}>
                   <ArrowLeft />
                 </button>
               )}
               <h2 tabIndex={-1} id="attention-title">
                 {t(panel)}
               </h2>
-              <button aria-label={t('close')} onClick={() => show(null)}>
+              <button title={t('close')} aria-label={t('close')} onClick={() => show(null)}>
                 <X />
               </button>
             </div>

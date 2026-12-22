@@ -43,7 +43,11 @@ test('one-minute Pomodoro, background restart, automatic break and a minute on t
   expect((await state(tab)).timer).toBeNull()
   await button(tab, 'Tools').click()
   await button(tab, 'Focus time').click()
-  await expect(tab.locator('h3')).toContainText(/Last 7 days · 1 min/)
+  await expect(tab.getByRole('heading', { name: 'Last 7 days 1 min', exact: true })).toBeVisible()
+  const meters = tab.getByRole('meter')
+  await expect(meters).toHaveCount(7)
+  await expect(meters.first()).toHaveJSProperty('value', 60_000)
+  await expect(meters.nth(1)).toHaveJSProperty('value', 0)
 })
 
 test('the first read after an overnight shutdown clears only the old goal and preserves personal data', async ({

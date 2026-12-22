@@ -125,6 +125,7 @@ export function Collections({
           <div className="af-row">
             <button
               type="button"
+              className="ad-solid"
               disabled={
                 !draft.name.trim() || !draft.quotes.length || draft.quotes.some((q) => !q.text.trim())
               }
@@ -210,7 +211,7 @@ export function Collections({
             >
               {m.newList[l]}
             </button>
-            <p>{m.limit[l]}</p>
+            {(quotes.lists.length >= 50 || available < 1) && <p>{m.limit[l]}</p>}
           </div>
         </>
       )}

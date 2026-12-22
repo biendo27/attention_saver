@@ -94,7 +94,7 @@ export function mountFeed(view: FeedView): Attachment<FeedView> {
       window.clearTimeout(pending)
       window.removeEventListener('popstate', check)
       window.removeEventListener('pageshow', refresh)
-      card.remove()
+      card.dispose()
       sheet.remove()
       if (current === attachment) current = undefined
       disposed = true

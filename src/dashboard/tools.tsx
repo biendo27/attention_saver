@@ -132,6 +132,7 @@ export function Collection({ t, run, links, tasks }: Commands & { links?: QuickL
             </label>
           )}
           <button
+            title={t('edit')}
             aria-label={t('edit')}
             onClick={() => {
               setEditing(item)
@@ -141,6 +142,8 @@ export function Collection({ t, run, links, tasks }: Commands & { links?: QuickL
             <Pencil />
           </button>
           <button
+            title={t('remove')}
+            className="ad-clear"
             aria-label={t('remove')}
             onClick={async () => {
               if (
@@ -166,17 +169,20 @@ export function Stats({ state, now, t }: { state: AppState; now: number } & Pick
     day: 'numeric',
   })
   const format = new Intl.NumberFormat(state.language, { style: 'unit', unit: 'minute' })
+  const duration = (ms: number) =>
+    ms > 0 && ms < 60_000 ? '< ' + format.format(1) : format.format(Math.floor(ms / 60_000))
   const total = days.reduce((sum, d) => sum + d.ms, 0)
+  const scale = Math.max(60_000, ...days.map((d) => d.ms))
   return (
     <>
-      <h3>
-        {t('week')} · {format.format(Math.floor(total / 60000))}
+      <h3 className="ad-total">
+        {t('week')} <strong>{duration(total)}</strong>
       </h3>
       {days.map(({ date: day, ms }, i) => (
-        <div className="ad-line ad-entry" key={day.getTime()}>
+        <div className="ad-line ad-entry ad-stat" key={day.getTime()}>
           <span>{i === 0 ? t('today') : date.format(day)}</span>
-          <meter aria-label={date.format(day)} max={Math.max(1, ...days.map((d) => d.ms))} value={ms} />
-          <span>{format.format(Math.floor(ms / 60000))}</span>
+          <meter aria-label={date.format(day)} aria-valuetext={duration(ms)} max={scale} value={ms} />
+          <span>{duration(ms)}</span>
         </div>
       ))}
     </>
@@ -228,29 +234,35 @@ export function Settings({
         <button className="ad-solid">{t(saved ? 'saved' : 'save')}</button>
       </form>
       <div className="ad-toggles">
-        {(
-          [
-            'showClock',
-            'clock24',
-            'showGreeting',
-            'showPhoto',
-            'showQuote',
-            'showWeather',
-            'celsius',
-          ] as const
-        ).map((key) => (
-          <label key={key}>
-            <input
-              type="checkbox"
-              checked={prefs[key]}
-              onChange={() => run({ type: 'preferences', patch: { [key]: !prefs[key] } })}
-            />
-            {t(key)}
-          </label>
-        ))}
+        {(['showClock', 'clock24', 'showGreeting', 'showPhoto', 'showQuote', 'showWeather'] as const).map(
+          (key) => (
+            <label key={key}>
+              <input
+                type="checkbox"
+                checked={prefs[key]}
+                onChange={() => run({ type: 'preferences', patch: { [key]: !prefs[key] } })}
+              />
+              {t(key)}
+            </label>
+          ),
+        )}
       </div>
-      <h3>{t('showWeather')}</h3>
-      <CityPicker {...{ t, run, findCities, city: prefs.city }} />
+      {(prefs.showWeather || prefs.city) && (
+        <>
+          <div className="ad-line ad-units">
+            <h3>{t('showWeather')}</h3>
+            <select
+              aria-label={t('temperatureUnit')}
+              value={prefs.celsius ? 'C' : 'F'}
+              onChange={(e) => run({ type: 'preferences', patch: { celsius: e.target.value === 'C' } })}
+            >
+              <option value="C">°C</option>
+              <option value="F">°F</option>
+            </select>
+          </div>
+          <CityPicker {...{ t, run, findCities, city: prefs.city }} />
+        </>
+      )}
     </>
   )
 }

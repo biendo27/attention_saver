@@ -37,7 +37,7 @@ const labels = {
   showWeather: ['Weather', 'Thời tiết'],
   showPhoto: ['Daily photo', 'Ảnh mỗi ngày'],
   showQuote: ['Daily quote', 'Trích dẫn mỗi ngày'],
-  celsius: ['Celsius (°C)', 'Độ C (°C)'],
+  temperatureUnit: ['Temperature unit', 'Đơn vị nhiệt độ'],
   focusMinutes: ['Focus (min)', 'Tập trung (phút)'],
   breakMinutes: ['Break (min)', 'Nghỉ (phút)'],
   timer: ['Pomodoro', 'Pomodoro'],

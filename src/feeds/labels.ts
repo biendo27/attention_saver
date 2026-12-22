@@ -2,10 +2,10 @@ import type { Labels } from '../core/contracts'
 
 export const messages = {
   help: {
-    en: 'Turn on a site to grant access. Expand its name to choose what to hide.',
-    vi: 'Bật một trang để cấp quyền truy cập. Mở tên trang để chọn nội dung cần ẩn.',
+    en: 'Switch on a site to grant access.',
+    vi: 'Bật từng trang để cấp quyền truy cập.',
   },
-  hide: { en: 'Hide on this site', vi: 'Ẩn trên trang này' },
+  hide: { en: 'Hide on', vi: 'Ẩn trên' },
   theme: { en: 'Card theme', vi: 'Giao diện thẻ' },
   system: { en: 'System', vi: 'Theo hệ thống' },
   light: { en: 'Light', vi: 'Sáng' },

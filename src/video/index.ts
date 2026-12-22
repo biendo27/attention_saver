@@ -86,10 +86,10 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
   function render(full: boolean) {
     if (full && !active?.unlocked && document.documentElement) {
       fullCover ??= makeCover()
-      if (!fullCover.host.isConnected) document.documentElement.append(fullCover.host)
+      fullCover.showFull()
       fullCover.timer(active?.remaining ?? duration, true, view.language === 'vi')
     } else {
-      fullCover?.host.remove()
+      fullCover?.remove()
       fullCover = undefined
     }
     for (const player of players.values()) {
@@ -272,7 +272,7 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
       sheet.remove()
       document.documentElement?.removeAttribute('data-attention-guard')
       window.clearInterval(interval)
-      fullCover?.host.remove()
+      fullCover?.remove()
       for (const player of players.values()) {
         player.cover?.host.remove()
         player.video.removeAttribute(visible)

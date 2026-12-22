@@ -1,4 +1,5 @@
 import type { FeedView, Labels } from '../core/contracts'
+import { landscape } from '../ui/landscape'
 import css from './card.css?inline'
 
 const copy = {
@@ -23,9 +24,20 @@ export function createCard() {
   back.setAttribute('aria-live', 'polite')
   const hold = document.createElement('button')
   back.type = hold.type = 'button'
-  section.append(title, goal, quote, back, hold)
+  const footer = document.createElement('footer')
+  title.className = 'mark'
+  back.className = 'primary'
+  goal.dir = quote.dir = 'auto'
+  hold.className = 'hold'
+  footer.append(back, hold)
+  section.append(landscape(), title, goal, quote, footer)
   root.append(style, section)
 
+  const dark = window.matchMedia?.('(prefers-color-scheme: dark)')
+  function theme() {
+    const preference = view.preferences.theme
+    section.className = preference === 'system' ? (dark?.matches ? 'dark' : 'light') : preference
+  }
   let view: FeedView
   let timer = 0
   function cancel() {
@@ -61,13 +73,20 @@ export function createCard() {
       cancel()
       host.remove()
     },
+    dispose() {
+      dark?.removeEventListener('change', theme)
+      this.remove()
+    },
     render(next: FeedView) {
       view = next
       const { language: l, preferences, goal: priority, quote: q } = view
       section.lang = l
-      section.className = preferences.theme
+      if (preferences.theme === 'system') dark?.addEventListener('change', theme)
+      else dark?.removeEventListener('change', theme)
+      theme()
       title.textContent = (priority?.done ? copy.done : copy.goal)[l]
       goal.textContent = priority?.text || copy.empty[l]
+      goal.classList.toggle('long', goal.textContent.length > 64)
       quote.hidden = !q
       quote.textContent = q ? '“' + q.text + '”' + (q.author ? ' — ' + q.author : '') : ''
       back.textContent = view.retryLabel ?? (priority && !priority.done ? copy.back : copy.open)[l]

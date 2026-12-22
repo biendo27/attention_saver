@@ -1,0 +1,300 @@
+body:has(.ad-dialog[open]) {
+  overflow: hidden;
+}
+.ad-dialog {
+  --panel-edge: var(--ui-gutter);
+  color-scheme: light dark;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  width: min(474px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(90dvh, 900px);
+  border-radius: 22px;
+  border: 0;
+  padding: 0;
+  box-shadow: 0 24px 88px #021a1545;
+  text-shadow: none;
+  font-size: var(--ui-body);
+  line-height: 1.5;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-control) transparent;
+  scroll-padding-block: 84px 20px;
+}
+.ad-dialog[open] {
+  animation: reveal-panel 180ms ease-out;
+}
+@keyframes reveal-panel {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.ad-dialog.ad-wide {
+  width: min(872px, calc(100vw - 28px));
+}
+.ad-dialog::backdrop {
+  background: #061b1882;
+  backdrop-filter: blur(9px);
+}
+.ad-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px var(--panel-edge);
+  position: sticky;
+  top: 0;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-line);
+  z-index: 2;
+}
+.ad-bar h2 {
+  font-size: var(--ui-title);
+  font-weight: 660;
+  line-height: 1.2;
+  letter-spacing: -0.034em;
+  margin: 0;
+  flex: 1;
+  outline: none;
+}
+.ad-dialog button:hover:enabled {
+  background-color: var(--ui-hover);
+}
+.ad-dialog button[aria-label] {
+  padding: 0;
+}
+.ad-bar button {
+  border-radius: 50%;
+  color: var(--ui-muted);
+}
+.ad-bar button:first-child {
+  margin-left: -12px;
+}
+.ad-bar button:last-child {
+  margin-right: -12px;
+}
+.ad-bar svg {
+  height: 20px;
+  width: 20px;
+}
+.ad-dialog :is([role='alert'], .ad-clear:hover:enabled) {
+  color: var(--ui-danger);
+}
+.ad-dialog .ad-error {
+  margin: 0;
+  background: var(--ui-subtle);
+  border-radius: 0;
+}
+.ad-body {
+  display: grid;
+  gap: 12px;
+  padding: 22px var(--panel-edge) var(--panel-edge);
+  grid-template-columns: minmax(0, 1fr);
+}
+.ad-body form {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 0 8px;
+}
+.ad-dialog :is(h3, p) {
+  margin: 0;
+}
+.ad-dialog h3,
+.af-detail legend {
+  font-size: 17px;
+  font-weight: 660;
+  letter-spacing: -0.028em;
+}
+.ad-body :is(a, h3) {
+  color: var(--ui-text);
+}
+.ad-dialog :is(p, small, [role='status']) {
+  color: var(--ui-muted);
+  font-size: var(--ui-small);
+}
+.ad-dialog :is(.ad-line, .ad-entry label, .ad-toggles label) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ad-line > :first-child:not(button),
+.ad-line label {
+  flex: 1;
+}
+.ad-line:has([role='alert']) {
+  flex-wrap: wrap;
+}
+.ad-line [role='alert'] {
+  flex: 0 0 100%;
+}
+.ad-entry {
+  border-top: 1px solid var(--ui-line);
+  padding-top: var(--ui-space);
+}
+.ad-dialog :is(input:not([type='checkbox'], [type='file']), select, textarea) {
+  width: 100%;
+  min-height: var(--ui-touch);
+  min-width: 0;
+  background-color: var(--ui-subtle);
+  padding: 10px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+}
+.ad-dialog ::placeholder {
+  color: var(--ui-muted);
+}
+.ad-dialog label > input:not([type='checkbox'], [type='file']) {
+  margin-top: 6px;
+}
+.ad-dialog textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+.ad-body textarea {
+  min-height: 160px;
+}
+.ad-dialog label:has(input[type='checkbox']) {
+  min-height: var(--ui-touch);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.ad-dialog input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  margin: 0;
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  background: var(--ui-surface);
+  border: 1.5px solid var(--ui-control);
+  display: grid;
+  place-content: center;
+  transition:
+    border-color var(--ui-press),
+    background-color var(--ui-press);
+}
+.ad-dialog input[type='checkbox']:checked {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+}
+.ad-dialog input[type='checkbox']:checked::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  transform: translateY(-1px) rotate(45deg);
+  border: solid var(--ui-on-accent);
+  border-width: 0 2px 2px 0;
+}
+.ad-dialog label:hover input[type='checkbox'] {
+  border-color: var(--ui-accent);
+}
+.ad-toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 0 16px;
+  border-top: 1px solid var(--ui-line);
+  padding-top: 12px;
+}
+.ad-units {
+  border-top: 1px solid var(--ui-line);
+  padding-top: 12px;
+}
+.ad-dialog .ad-units select {
+  width: 76px;
+}
+.ad-option {
+  width: 100%;
+  min-height: 52px;
+  background: var(--ui-subtle);
+  justify-content: start;
+  padding-inline: 16px;
+  gap: 12px;
+  text-align: left;
+}
+.ad-option > svg:first-child {
+  color: var(--ui-accent);
+}
+.ad-option > svg:last-child {
+  margin-left: auto;
+  width: 16px;
+  color: var(--ui-muted);
+}
+.ad-option + form {
+  margin-top: 8px;
+}
+.ad-dialog button.ad-solid {
+  background-color: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: 600;
+  padding-inline: 18px;
+}
+.ad-dialog button.ad-solid:hover:enabled {
+  background-color: color-mix(in srgb, var(--ui-accent) 86%, var(--ui-on-accent));
+}
+.ad-dialog .ad-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 6px;
+}
+.ad-total strong {
+  font-size: 24px;
+  color: var(--ui-accent);
+  letter-spacing: -0.04em;
+}
+.ad-stat span {
+  font-variant-numeric: tabular-nums;
+}
+.ad-stat span:last-child {
+  text-align: end;
+  min-width: 72px;
+  font-weight: 550;
+}
+.ad-stat meter {
+  width: 33%;
+  height: 14px;
+  max-width: 144px;
+  appearance: none;
+}
+.ad-stat meter::-webkit-meter-bar {
+  background: var(--ui-subtle);
+  border: 0;
+}
+.ad-stat meter::-webkit-meter-optimum-value {
+  background: var(--ui-accent);
+  border-radius: 20px;
+}
+@media (max-width: 540px) {
+  .ad-dialog {
+    max-height: calc(100dvh - 28px);
+    border-radius: 18px;
+  }
+  .ad-bar {
+    padding-block: 10px;
+    gap: 6px;
+  }
+  .ad-bar h2 {
+    font-size: 18px;
+  }
+  .ad-dialog .ad-line {
+    gap: 6px;
+  }
+  .ad-dialog .ad-entry {
+    gap: 0;
+  }
+  .ad-stat meter {
+    width: 26%;
+  }
+}
+@media (forced-colors: active) {
+  .ad-dialog input[type='checkbox'] {
+    appearance: auto;
+  }
+  .ad-dialog input[type='checkbox']::after {
+    display: none;
+  }
+}

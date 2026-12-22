@@ -72,6 +72,7 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
 
 test('look up a sample city through the optional live weather provider', async ({ app: { tab } }) => {
   await button(tab, 'Settings').click()
+  await tab.getByRole('checkbox', { name: 'Weather' }).click()
   await tab.getByRole('textbox', { name: 'Choose city' }).fill('Hanoi')
   await permission(button(tab, 'Find'))
   const city = tab.getByRole('button', { name: /Hanoi/i }).first()

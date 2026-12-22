@@ -1,140 +1,280 @@
 .af-settings {
-  font: inherit;
-  color: inherit;
-  line-height: 1.5;
+  display: grid;
+  grid-template-columns: minmax(232px, 31%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   overflow-wrap: anywhere;
 }
-.af-settings p {
-  opacity: 0.8;
-  font-size: 0.92em;
-  margin: 0.6em 0;
-}
-.af-settings section {
-  margin-top: 24px;
-}
-.af-settings .af-site {
-  position: relative;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-}
-.af-settings summary {
-  cursor: pointer;
-  font-weight: 550;
-  padding: 13px 60px 13px 0;
-}
 .af-settings fieldset {
-  border: none;
-  padding: 6px 0 16px;
   margin: 0;
   min-width: 0;
+  padding: 0;
+  border: none;
 }
-.af-settings legend {
-  opacity: 0.75;
+.af-settings .af-catalog {
+  grid-area: 1 / 1 / 3 / 2;
+  border-inline-end: 1px solid var(--ui-line);
+  background: var(--ui-subtle);
+  padding: 20px 14px;
+}
+.af-catalog > p {
+  margin: 0 10px 12px;
+  text-wrap: pretty;
+}
+.af-site {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 54px;
+  min-height: 46px;
+  border-radius: var(--ui-radius);
+}
+.af-site:has([aria-pressed='true']) {
+  background-color: var(--ui-active);
+  color: var(--ui-accent);
+}
+.af-site button {
+  justify-content: space-between;
+  padding: 10px;
+  text-align: start;
+  gap: 4px;
+  line-height: 1.25;
+}
+.af-site button[aria-pressed='true'] {
+  font-weight: 680;
+}
+.af-site svg {
+  opacity: 0;
+  width: 15px;
+  height: 15px;
+}
+.af-site :is(button:hover, button:focus-visible, [aria-pressed='true']) svg {
+  opacity: 1;
+}
+.af-site p {
+  grid-column: 1/-1;
+  padding: 0 10px 10px;
+}
+.ad-dialog .af-site input[role='switch'] {
+  position: relative;
+  background: transparent;
+  width: 50px;
+  height: var(--ui-touch);
+  border: 0;
+  border-radius: 8px;
+  justify-self: center;
+}
+.af-site input[role='switch']::before {
+  content: '';
+  width: 38px;
+  height: 22px;
+  background: var(--ui-control);
+  border-radius: 100px;
+  transition: background-color var(--ui-press);
+}
+.ad-dialog .af-site input[role='switch']::after {
+  position: absolute;
+  content: '';
+  width: 16px;
+  height: 16px;
+  inset: 14px auto auto 9px;
+  border: none;
+  border-radius: 50%;
+  background: var(--ui-surface);
+  transform: translateX(0);
+  transition: transform var(--ui-press);
+}
+.af-site input[role='switch']:checked::before {
+  background: var(--ui-accent);
+}
+.ad-dialog .af-site input[role='switch']:checked::after {
+  background: var(--ui-on-accent);
+  transform: translateX(16px);
+}
+.af-settings .af-detail {
+  grid-area: 1 / 2 / 2 / 3;
+  margin: var(--ui-gutter);
   padding: 0;
 }
-.af-settings label,
-.af-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-.af-settings .af-row {
-  gap: 12px;
-  margin-top: 14px;
-}
-.af-settings .af-row label {
-  margin-right: auto;
+.af-detail legend {
+  padding: 0;
+  margin-bottom: 10px;
 }
 .af-regions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 6px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 4px 16px;
+  padding-bottom: 18px;
 }
 .af-regions label {
-  padding: 5px 0;
-  flex-wrap: nowrap;
-  cursor: pointer;
+  min-width: 0;
+  border-radius: 8px;
+  font-size: var(--ui-body);
+  letter-spacing: -0.012em;
 }
-.af-settings :is(button, select, input, textarea) {
-  font: inherit;
-  color: inherit;
+.af-regions label:hover {
+  color: var(--ui-accent);
+}
+.af-settings .af-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.af-settings .af-theme {
+  border-top: 1px solid var(--ui-line);
+  margin: 0;
+  padding-top: 16px;
+}
+.af-theme label {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  font-weight: 550;
+}
+.ad-dialog .af-settings select {
+  width: auto;
   max-width: 100%;
-  box-sizing: border-box;
-  accent-color: #357e70;
-}
-.af-settings :is(button, select, input[type='text'], textarea) {
-  background: transparent;
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  padding: 7px 12px;
-  border-radius: 10px;
-}
-.af-settings :is(button, select, input[type='checkbox']) {
-  cursor: pointer;
+  appearance: none;
+  padding-right: 38px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ui-muted) 50%),
+    linear-gradient(135deg, var(--ui-muted) 50%, transparent 50%);
+  background-position:
+    right 18px center,
+    right 13px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 .af-settings option {
-  color: CanvasText;
-  background: Canvas;
+  color: var(--ui-text);
+  background: var(--ui-surface);
 }
-.af-settings button:hover {
-  background: color-mix(in srgb, currentColor 8%, transparent);
+.af-settings button:not(.af-site button, .ad-solid) {
+  border: 1px solid var(--ui-line);
+  color: var(--ui-accent);
 }
-.af-settings input[type='checkbox'] {
-  flex: none;
-  margin: 0;
-  width: 18px;
-  height: 18px;
+.af-pause button {
+  margin-inline-start: auto;
 }
-.af-settings input[role='switch'] {
-  appearance: none;
-  position: absolute;
-  right: 0;
-  top: 13px;
-  width: 42px;
-  height: 24px;
-  border: 1px solid currentColor;
-  border-radius: 20px;
-  color: inherit;
-  background: transparent;
+.af-pause span {
+  color: var(--ui-muted);
 }
-.af-settings input[role='switch']::before {
-  content: '';
-  display: block;
-  background: currentColor;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  margin: 3px;
+.af-settings .af-note {
+  display: flex;
+  gap: var(--ui-space);
+  align-items: baseline;
+  margin-top: 18px;
+  font-size: var(--ui-small);
 }
-.af-settings input[role='switch']:checked {
-  background: #327569;
-  color: white;
-  border-color: #327569;
+.af-note svg {
+  width: 14px;
+  height: 14px;
+  align-self: start;
+  margin-top: 2px;
 }
-.af-settings input[role='switch']:checked::before {
-  transform: translateX(18px);
+.af-settings section {
+  grid-area: 2 / 2 / 3 / 3;
+  margin: 0 var(--ui-gutter) var(--ui-gutter);
+  border-top: 1px solid var(--ui-line);
+  padding-top: 22px;
+  min-width: 0;
+}
+.af-settings section h3 {
+  margin-bottom: 8px;
+}
+.af-settings section .af-row label {
+  margin-inline-end: auto;
+}
+.af-settings input[type='file'] {
+  max-width: 100%;
+  margin-top: 8px;
+  font-size: var(--ui-small);
+}
+.af-settings input::file-selector-button {
+  color: var(--ui-text);
+  padding: 10px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-subtle);
+  cursor: pointer;
+  min-height: var(--ui-touch);
+}
+.af-settings section p {
+  margin-block: 10px;
 }
 .af-settings .af-items {
   overflow: auto;
   max-height: 36vh;
-  padding: 4px 4px 12px;
+  padding: 6px;
+  margin-inline: -6px;
 }
 .af-items textarea {
   resize: vertical;
-  flex: 2 1 230px;
+  flex: 2 1 190px;
 }
 .af-items input {
-  flex: 1 1 140px;
+  flex: 1 1 130px;
 }
 .af-settings button.af-holding {
-  background: linear-gradient(#398b7944, #398b7944) no-repeat;
+  background: linear-gradient(var(--ui-active), var(--ui-active)) no-repeat;
   animation: af-hold 1.2s linear;
 }
 @keyframes af-hold {
   from {
-    background-size: 0% 100%;
+    background-size: 0 100%;
   }
   to {
     background-size: 100% 100%;
+  }
+}
+@media (max-width: 700px) {
+  .af-settings {
+    display: flex;
+    flex-direction: column;
+    padding: 16px var(--ui-gutter);
+  }
+  .af-settings .af-catalog {
+    display: contents;
+  }
+  .af-catalog > p {
+    margin: 0 0 12px;
+  }
+  .af-site button[aria-pressed='true'] svg {
+    transform: rotate(90deg);
+  }
+  .af-settings .af-detail {
+    margin: 0;
+    padding: 16px 6px 20px;
+    border-bottom: 1px solid var(--ui-line);
+  }
+  .af-detail legend {
+    float: left;
+    width: 100%;
+    font-size: 15px;
+  }
+  .af-regions {
+    clear: both;
+    gap: 0;
+  }
+  .af-settings section {
+    order: 99;
+    margin: 16px 0 0;
+  }
+}
+@media (forced-colors: active) {
+  .ad-dialog .af-site input[role='switch'] {
+    appearance: auto;
+    width: 24px;
+    height: 24px;
+  }
+  .af-site input[role='switch']::before,
+  .af-site input[role='switch']::after {
+    display: none;
+  }
+  .af-site button[aria-pressed='true'] {
+    text-decoration: underline;
   }
 }

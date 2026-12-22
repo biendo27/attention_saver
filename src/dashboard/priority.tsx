@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   CheckCircle2,
   Circle,
@@ -9,9 +9,12 @@ import {
   SkipForward,
   Trash2,
   ArrowUpRight,
+  ArrowRight,
+  Link2,
+  ChevronDown,
 } from 'lucide-react'
 import type { AppState, Goal } from '../core/contracts'
-import { countdown, safeUrl, type Commands } from './helpers'
+import { countdown, elapsed, safeUrl, type Commands } from './helpers'
 
 type Draft = { day: string; expectedId: string | null; text: string; url: string }
 type Props = Commands & { state: AppState; now: number }
@@ -23,6 +26,13 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
       : null,
   )
   const hasGoal = !!goal && !goal.done
+  const primary = useRef<HTMLButtonElement>(null)
+  const editing = !!draft
+  const returning = useRef(false)
+  useEffect(() => {
+    if (!editing && returning.current) primary.current?.focus({ preventScroll: true })
+    returning.current = editing
+  }, [editing])
   const [hidden, setHidden] = useState<string | null>(() => (!hasGoal ? (timer?.id ?? null) : null))
   useEffect(() => {
     if (!hasGoal && timer?.phase === 'focus') setHidden(timer.id)
@@ -43,13 +53,14 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
     setPending(false)
   }
   const startButton = (
-    <button className="ad-primary" disabled={pending} onClick={start}>
-      <Play size={16} fill="currentColor" />
+    <button ref={primary} className="ad-primary" disabled={pending} onClick={start}>
       {t(timer?.phase === 'focus' ? 'work' : 'start')}
+      <ArrowRight />
     </button>
   )
   const clock = timer && countdown(timer, now)
-  if (expanded)
+  if (expanded) {
+    const progress = 1 - (timer.remainingMs - elapsed(timer, now)) / timer.durationMs
     return (
       <section className="ad-priority ad-focus">
         <div className="ad-over">{t(timer.phase === 'focus' ? 'focus' : 'rest')}</div>
@@ -57,7 +68,10 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
         <div className="ad-counter" role="timer">
           {clock}
         </div>
-        <div className="ad-row">
+        <div className="ad-track" aria-hidden="true">
+          <span style={{ transform: 'scaleX(' + progress + ')' }} />
+        </div>
+        <div className="ad-row ad-controls">
           {timer.phase === 'focus' && goal?.url && !goal.done && (
             <button className="ad-primary" disabled={pending} onClick={start}>
               <ArrowUpRight />
@@ -65,6 +79,7 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
             </button>
           )}
           <button
+            className={timer.phase === 'focus' && goal?.url && !goal.done ? undefined : 'ad-primary'}
             onClick={() => run({ type: timer.startedAt === null ? 'resume' : 'pause', timerId: timer.id })}
           >
             {timer.startedAt === null ? <Play /> : <Pause />}
@@ -82,9 +97,13 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
             </button>
           )}
         </div>
-        <button onClick={() => setHidden(timer.id)}>{t('minimize')}</button>
+        <button className="ad-minimize" onClick={() => setHidden(timer.id)}>
+          <ChevronDown />
+          {t('minimize')}
+        </button>
       </section>
     )
+  }
   const stale = draft && (draft.day !== day || draft.expectedId !== (goal?.id ?? null))
   return (
     <section className="ad-priority">
@@ -124,18 +143,25 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
             }}
             onChange={(e) => setDraft({ ...draft, text: e.target.value })}
           />
-          <input
-            type="url"
-            maxLength={2048}
-            aria-label={t('url')}
-            placeholder={t('url')}
-            value={draft.url}
-            onChange={(e) => {
-              setDraft({ ...draft, url: e.target.value })
-              setInvalid(false)
-            }}
-          />
-          <small role="status">{t(stale ? 'expired' : invalid ? 'invalid' : 'reset')}</small>
+          <div className="ad-url">
+            <Link2 />
+            <input
+              type="url"
+              aria-describedby="ad-goal-hint"
+              aria-invalid={invalid}
+              maxLength={2048}
+              aria-label={t('url')}
+              placeholder={t('url')}
+              value={draft.url}
+              onChange={(e) => {
+                setDraft({ ...draft, url: e.target.value })
+                setInvalid(false)
+              }}
+            />
+          </div>
+          <small id="ad-goal-hint" role="status" className={stale || invalid ? 'ad-warning' : undefined}>
+            {t(stale ? 'expired' : invalid ? 'invalid' : 'reset')}
+          </small>
           <div className="ad-row">
             <button type="button" onClick={() => setDraft(null)} disabled={pending}>
               {t('cancel')}
@@ -153,7 +179,7 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
             </button>
           </h1>
           {goal.done ? (
-            <button className="ad-primary" onClick={() => edit(null)}>
+            <button ref={primary} className="ad-primary" onClick={() => edit(null)}>
               {t('replace')}
             </button>
           ) : (
@@ -171,6 +197,7 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
               <Pencil />
             </button>
             <button
+              className="ad-clear"
               title={t('clear')}
               aria-label={t('clear')}
               onClick={() => run({ type: 'goal-clear', id: goal.id })}
@@ -180,9 +207,12 @@ export function Priority({ state: { timer, goal, day }, now, t, run }: Props) {
           </div>
         </>
       ) : (
-        <h1>
-          <button className="ad-prompt" onClick={() => edit(null)}>
+        <h1 className="ad-empty">
+          <button ref={primary} className="ad-prompt" onClick={() => edit(null)}>
             {t('prompt')}
+            <span aria-hidden="true">
+              <Pencil />
+            </span>
           </button>
         </h1>
       )}

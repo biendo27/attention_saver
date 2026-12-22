@@ -43,8 +43,17 @@ test('new tab, focus, a work destination and the language chosen only from the t
   await expect(button(tab, 'Set another goal')).toBeVisible()
   await button(tab, 'Mark incomplete').click()
   const popup = await open('popup.html')
-  await popup.setViewportSize({ width: 312, height: 268 })
+  await popup.setViewportSize({ width: 312, height: 320 })
   await expect(popup.getByRole('radio', { name: 'English' })).toBeChecked()
+  await expect
+    .poll(() =>
+      popup.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          document.documentElement.scrollHeight <= innerHeight,
+      ),
+    )
+    .toBe(true)
   await capture(popup, 'popup')
   await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
   await expect(button(tab, 'Làm ngay')).toBeVisible()

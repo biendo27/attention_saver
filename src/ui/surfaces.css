@@ -1,0 +1,111 @@
+/* Local extension pages only. Content-script prompts live in closed shadow roots. */
+:root {
+  --ui-font: 'Inter Variable', 'Segoe UI', Arial, sans-serif;
+  --ui-surface: #fcfdfb;
+  --ui-subtle: #f1f5f1;
+  --ui-text: #142924;
+  --ui-muted: #51645e;
+  --ui-line: #dce5e0;
+  --ui-control: #738680;
+  --ui-accent: #145548;
+  --ui-on-accent: #fcfefb;
+  --ui-active: #e1efe8;
+  --ui-hover: #eaf0ed;
+  --ui-danger: #a63226;
+  --ui-ring: #20766b;
+  --ui-radius: 12px;
+  --ui-press: 160ms ease;
+  --ui-touch: 44px;
+  --ui-small: 13px;
+  --ui-body: 14px;
+  --ui-title: 21px;
+  --ui-space: 8px;
+  --ui-gutter: clamp(18px, 3vw, 28px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ui-surface: #142421;
+    --ui-subtle: #1c302b;
+    --ui-text: #f4f9f4;
+    --ui-muted: #b4c6bf;
+    --ui-line: #344942;
+    --ui-control: #89a299;
+    --ui-accent: #a8e7cd;
+    --ui-on-accent: #0c362b;
+    --ui-active: #244438;
+    --ui-hover: #283b36;
+    --ui-danger: #ffab9c;
+    --ui-ring: #95e2cd;
+  }
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: var(--ui-font);
+}
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+button,
+select,
+input[type='checkbox'],
+input[type='radio'] {
+  cursor: pointer;
+}
+button {
+  display: inline-flex;
+  min-height: var(--ui-touch);
+  min-width: var(--ui-touch);
+  justify-content: center;
+  align-items: center;
+  gap: var(--ui-space);
+  text-align: center;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: transparent;
+  text-shadow: inherit;
+  font-weight: 550;
+  transition:
+    background-color var(--ui-press),
+    color var(--ui-press),
+    transform var(--ui-press);
+}
+button:active:enabled {
+  transform: scale(0.98);
+}
+button:disabled,
+input:disabled,
+select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+svg {
+  height: 18px;
+  width: 18px;
+  flex: none;
+  stroke-width: 1.8;
+}
+:focus-visible {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  button:active:enabled {
+    transform: none;
+  }
+}
