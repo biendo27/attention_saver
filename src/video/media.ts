@@ -28,6 +28,8 @@ export function identity(video: HTMLVideoElement) {
     s.getAttribute('src')?.trim() ? s.src : '',
   )
   const declared = video.getAttribute('src')?.trim() ? video.src : sources.find(Boolean) || ''
+  const provider = video.srcObject
+  const loaded = video.readyState >= HTMLMediaElement.HAVE_METADATA
   const link =
     video.closest('a[href]') ??
     video
@@ -42,11 +44,16 @@ export function identity(video: HTMLVideoElement) {
   ])
   return {
     key,
+    // Worker-backed Reels have no URL. Compare the handle by reference, outside
+    // the JSON key, so two different videos cannot both serialize to {}.
+    provider,
     declared,
     current: video.currentSrc,
     // Chromium can retain the previous currentSrc after load() empties a player.
     // Neither that stale URL nor a shared thumbnail identifies the next clip.
-    eligible: !!(declared || (video.currentSrc && video.readyState >= HTMLMediaElement.HAVE_METADATA)),
+    eligible: provider
+      ? loaded && typeof MediaSourceHandle !== 'undefined' && provider instanceof MediaSourceHandle
+      : !!(declared || (video.currentSrc && loaded)),
   }
 }
 

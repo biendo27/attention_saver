@@ -1,4 +1,20 @@
-import type { VideoView } from '../core/contracts'
+import type { Labels, VideoView } from '../core/contracts'
+
+const warning = {
+  title: { vi: 'Tỉnh con mẹ mày lại!', en: 'Wake the fuck up!' },
+  active: {
+    vi: 'Mày có 3 phút đứng chờ xem rác mà đéo có 3 phút bắt tay vào việc này à?',
+    en: 'You can wait 3 minutes for this shit but can’t give this task 3 fucking minutes?',
+  },
+  empty: {
+    vi: 'Việc hôm nay còn đéo chọn nổi mà mày đã sẵn sàng chờ 3 phút để xem rác à?',
+    en: 'You’ve got 3 minutes for this crap but haven’t picked one damn thing to do today?',
+  },
+  done: {
+    vi: 'Xong một việc là mày đem cả buổi còn lại cúng mẹ cho thuật toán à?',
+    en: 'One task done. Now you’re handing the rest of your day to a fucking algorithm?',
+  },
+} satisfies Record<string, Labels>
 
 const style = `
 :host { all: initial; display:block; container-type:size; isolation:isolate; color-scheme:dark }
@@ -60,14 +76,8 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   function update({ language, goal: task, retryLabel }: VideoView) {
     const vi = language === 'vi'
     section.lang = language
-    title.textContent = vi ? 'Tỉnh lại.' : 'Snap out of it.'
-    prompt.textContent = vi
-      ? 'Mày định bỏ việc đã hứa với chính mình để xem cái clip nhảm này à?'
-      : 'Are you really ditching a promise to yourself for this damn clip?'
-    if (!task || task.done)
-      prompt.textContent = vi
-        ? 'Mày thật sự muốn dành thời gian cho cái clip này à?'
-        : 'Do you really want to spend your time on this clip?'
+    title.textContent = warning.title[language]
+    prompt.textContent = warning[!task ? 'empty' : task.done ? 'done' : 'active'][language]
     goal.textContent = !task
       ? vi
         ? 'Chọn mục tiêu hôm nay'

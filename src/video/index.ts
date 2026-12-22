@@ -26,7 +26,7 @@ function sameItem(session: Session) {
   const next = identity(session.player.video)
   const old = session.item
   if (next.key !== old.key || !next.eligible) return false
-  if (old.declared !== next.declared) return false
+  if (old.provider !== next.provider || old.declared !== next.declared) return false
   // Loading the already-known file is safe. A different fallback starts a new wait.
   if (old.current !== next.current && (old.current || next.current !== old.declared)) return false
   session.item = next

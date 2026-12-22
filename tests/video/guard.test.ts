@@ -36,6 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   guard.dispose()
   document.body.replaceChildren()
+  vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
@@ -65,6 +66,37 @@ it('covers a direct link before a player exists, mutes autoplay and rejects an u
   expect(el.muted).toBe(false)
   expect(gates()).toHaveLength(0)
   expect(document.documentElement.hasAttribute('data-attention-guard')).toBe(false)
+})
+
+it('challenges the actual decision before, during and after a goal in both languages', () => {
+  video()
+  guard = mountVideoGuard(view)
+  const copy = () => ['strong', 'p', 'h2'].map((tag) => shadow().querySelector(tag)!.textContent)
+  expect(copy()).toEqual([
+    'Wake the fuck up!',
+    'You’ve got 3 minutes for this crap but haven’t picked one damn thing to do today?',
+    'Choose today’s goal',
+  ])
+  const text = 'Finish section one'
+  guard.update({ ...view, goal: { text, done: false } })
+  expect(copy()[1]).toBe('You can wait 3 minutes for this shit but can’t give this task 3 fucking minutes?')
+  guard.update({ ...view, goal: { text, done: true } })
+  expect(copy().slice(1)).toEqual([
+    'One task done. Now you’re handing the rest of your day to a fucking algorithm?',
+    '✓ ' + text,
+  ])
+  guard.update({ ...view, language: 'vi' })
+  expect(copy()).toEqual([
+    'Tỉnh con mẹ mày lại!',
+    'Việc hôm nay còn đéo chọn nổi mà mày đã sẵn sàng chờ 3 phút để xem rác à?',
+    'Chọn mục tiêu hôm nay',
+  ])
+  guard.update({ ...view, language: 'vi', goal: { text, done: true } })
+  expect(copy().slice(1)).toEqual([
+    'Xong một việc là mày đem cả buổi còn lại cúng mẹ cho thuật toán à?',
+    '✓ ' + text,
+  ])
+  expect(timer().textContent).toBe('03:00')
 })
 
 it('counts focused intervals only, preserves time across translations and keeps text private', () => {
@@ -183,6 +215,30 @@ it('pins a known URL when loading and restarts on fallback selection', () => {
   expect(timer().textContent).toBe('Watch this video')
   current.mockReturnValue('/fallback.mp4')
   el.dispatchEvent(new Event('loadedmetadata'))
+  expect(timer().textContent).toBe('03:00')
+})
+
+it('requires metadata and binds an earned wait to the exact worker handle even before an emptied event', () => {
+  class WorkerHandle {}
+  vi.stubGlobal('MediaSourceHandle', WorkerHandle)
+  const el = video('')
+  let handle: WorkerHandle | null = new WorkerHandle()
+  Object.defineProperty(el, 'srcObject', { get: () => handle })
+  const ready = vi.spyOn(el, 'readyState', 'get').mockReturnValue(el.HAVE_NOTHING)
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(3000)
+  expect(timer().textContent).toBe('03:00')
+  ready.mockReturnValue(el.HAVE_METADATA)
+  el.dispatchEvent(new Event('loadedmetadata'))
+  vi.advanceTimersByTime(180000)
+  expect(timer().textContent).toBe('Watch this video')
+  handle = new WorkerHandle()
+  vi.advanceTimersByTime(250)
+  expect(timer().textContent).toBe('03:00')
+  vi.advanceTimersByTime(2000)
+  expect(timer().textContent).toBe('02:58')
+  handle = null
+  vi.advanceTimersByTime(3000)
   expect(timer().textContent).toBe('03:00')
 })
 

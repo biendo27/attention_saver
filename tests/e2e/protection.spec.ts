@@ -2,6 +2,52 @@ import { test, expect, protect, setGoal, button, accessible, capture, state, per
 import { facebook, facebookPages, expectLocked, player } from './facebook'
 import { originsFor } from '../../src/core/protocol'
 import { sites } from '../../src/feeds/catalog'
+import { dailyQuote } from '../../src/feeds/quotes'
+
+test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows the Facebook prompt', async ({
+  app,
+}) => {
+  const { tab, context, open } = app
+  // Minimum structure observed on the signed-in desktop home page. No account content.
+  await context.route('https://web.facebook.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html><body>
+        <div role="navigation"><a href="/reel/?source=nav">Reels</a></div>
+        <div role="complementary"><a href="https://web.facebook.com/reel/?source=menu">Reels</a></div>
+        <button>Messenger</button>
+        <div role="main" style="width:680px;margin:auto">
+          <button>Create a post</button>
+          <div class="xgmub6v"><div role="region" aria-label="Stories"><a href="/stories/1">Stories</a></div></div>
+          <div class="x1hc1fzr x1unhpq9 x6o7n8i">Feed posts</div>
+        </div>
+      </body></html>`,
+    }),
+  )
+  const task = 'Viết xong bản đề xuất'
+  await setGoal(tab, task)
+  const page = await open('https://web.facebook.com/')
+  await expect(page.getByRole('link', { name: 'Reels' })).toHaveCount(2)
+  await protect(app)
+  const popup = await open('popup.html')
+  await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+  await expect(button(tab, 'Làm ngay')).toBeVisible()
+  await popup.close()
+  await page.bringToFront()
+  await expect(page.getByRole('link', { name: 'Reels' })).toHaveCount(0)
+  await expect(page.getByText('Stories')).toBeHidden()
+  await expect(page.getByText('Feed posts')).toBeHidden()
+  await expect(button(page, 'Create a post')).toBeVisible()
+  await expect(button(page, 'Messenger')).toBeVisible()
+  await expect(page.locator('attention-feed')).toHaveCount(1)
+  const ui = await accessible(page)
+  await expect.poll(ui.names).toContain('Quay lại làm việc')
+  const copy = (await ui.tree()).filter((n) => n.role?.value === 'StaticText').map((n) => n.name?.value)
+  const quote = dailyQuote('vi', (await state(tab)).quotes, Date.now(), 'facebook')!
+  expect(copy).toContain('“' + quote.text + '”')
+  expect(copy).toContain(task)
+  await capture(page, 'facebook-feed-vi')
+})
 
 test('Facebook requires a grant, updates an open tab and detaches after external revocation', async ({
   app,
@@ -67,8 +113,8 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   const ui = await accessible(page)
   await expect.poll(ui.names).toContain('Quay lại làm việc')
   const visible = (await ui.tree()).filter((n) => n.role?.value === 'StaticText').map((n) => n.name?.value)
-  expect(visible).toContain('Tỉnh lại.')
-  expect(visible).toContain('Mày định bỏ việc đã hứa với chính mình để xem cái clip nhảm này à?')
+  expect(visible).toContain('Tỉnh con mẹ mày lại!')
+  expect(visible).toContain('Mày có 3 phút đứng chờ xem rác mà đéo có 3 phút bắt tay vào việc này à?')
   expect(visible).toContain(goal)
   await capture(page, 'gate-vi')
   expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain(goal)
@@ -170,6 +216,34 @@ test('group, profile, direct links, history, reinsertion and chat isolation', as
   }, player)
   await expect(page.locator('aside video')).toHaveCSS('opacity', '1')
   await expect(gate).toHaveCount(1)
+})
+
+test('a live call stays uncovered beside a locked group video without camera access', async ({ app }) => {
+  await facebookPages(app.context)
+  await protect(app)
+  const page = await app.open(facebook + '/groups/study')
+  await expectLocked(page)
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    const video = document.createElement('video')
+    video.id = 'conference'
+    video.srcObject = canvas.captureStream(1)
+    document.body.append(video)
+    canvas.getContext('2d')!.fillRect(0, 0, 80, 80)
+    await video.play()
+  })
+  const call = page.locator('#conference')
+  await expect(call).toHaveJSProperty('paused', false)
+  await expect(call).toHaveJSProperty('muted', false)
+  await expect(call).toHaveCSS('opacity', '1')
+  expect(
+    await call.evaluate((video) => {
+      const { x, y, width, height } = video.getBoundingClientRect()
+      return document.elementFromPoint(x + width / 2, y + height / 2) === video
+    }),
+  ).toBe(true)
+  await expect(page.locator('attention-video-gate')).toHaveCount(1)
+  await expectLocked(page)
 })
 
 test('a late media source starts at three minutes, and a stale goal offers a safe retry', async ({ app }) => {

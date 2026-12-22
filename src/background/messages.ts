@@ -50,7 +50,7 @@ export function authorize(
 
 export function snapshot(state: AppState, siteId: string, now: number): SiteSnapshot {
   const { goal, language, revision } = state
-  const quote = dailyQuote(language, state.quotes, now)
+  const quote = dailyQuote(language, state.quotes, now, siteId)
   return {
     revision,
     language,
