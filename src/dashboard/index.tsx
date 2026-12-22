@@ -15,6 +15,7 @@ import { QuoteLine } from './quote-line'
 import { Collections, useQuoteEditor } from '../feeds/collections'
 import type { DashboardProps, Action } from '../core/contracts'
 import { translate } from './labels'
+import { FocusStage } from './focus-stage'
 import { Priority, useSession } from './priority'
 import { goalDraft } from './goal-editor'
 import { Weather } from './weather'
@@ -170,7 +171,7 @@ export function Dashboard({
       data-tone={prefs.showPhoto ? photo.tone : undefined}
       style={prefs.showPhoto ? { backgroundImage: 'url("' + photo.url + '")' } : undefined}
     >
-      <header className="ad-header" inert={hasPanel}>
+      <header className="ad-header" inert={hasPanel || !!session.expanded}>
         <nav className="ad-launchers">
           <button aria-label={t('links')} title={t('links')} onClick={() => show('links')}>
             <span>{t('linksLabel')}</span>
@@ -225,13 +226,13 @@ export function Dashboard({
           )}
         </div>
       </header>
-      <main>
+      <FocusStage expanded={!!session.expanded}>
         {!session.expanded && (prefs.showClock || prefs.showGreeting) && (
           <div className="ad-welcome">{clock}</div>
         )}
         <Priority {...commands} state={state} now={now} draft={draft} setDraft={setDraft} session={session} />
         {!hasPanel && failure}
-      </main>
+      </FocusStage>
       <footer className="ad-footer" inert={hasPanel}>
         <div className="ad-credit">
           <button
