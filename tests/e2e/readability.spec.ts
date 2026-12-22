@@ -18,7 +18,11 @@ async function contrast(tab: Page, photo: string) {
     },
     { name: photo, tone: photoTone(photo.replace(/\.webp$/, '')) },
   )
-  const pixels = await tab.screenshot({ style: '.attention-dashboard > * { visibility: hidden !important }' })
+  // The header now fades out. Stop that transition for this background-only
+  // capture so white foreground glyphs cannot be sampled as the backing color.
+  const pixels = await tab.screenshot({
+    style: '.attention-dashboard > * { transition: none !important; opacity: 0 !important }',
+  })
   return tab.evaluate(async (data) => {
     const image = new Image()
     image.src = 'data:image/png;base64,' + data
@@ -52,6 +56,7 @@ async function contrast(tab: Page, photo: string) {
       'h1 button',
       'blockquote button>span',
       '.ad-credit span',
+      '.ad-credit small',
       '.ad-footer .ad-organize span',
       '.ad-footer :is(.ad-credit,.ad-organize) button svg',
     ]
@@ -123,7 +128,7 @@ for (const screen of ['question', 'priority'])
           )
           if (width >= 1366)
             expect(selectors).toEqual(
-              expect.arrayContaining(['.ad-credit span', '.ad-footer .ad-organize span']),
+              expect.arrayContaining(['.ad-credit span', '.ad-credit small', '.ad-footer .ad-organize span']),
             )
           for (const { selector, ratio, minimum } of readings) {
             expect(ratio, [photo, width, selector].join(' ')).toBeGreaterThanOrEqual(minimum)

@@ -73,3 +73,32 @@ test('the goal menu starts the same session and the clock menu closes without sh
   await expect(tab.getByRole('timer')).toBeVisible()
   expect((await state(tab)).timer?.id).toBe(id)
 })
+
+test('photo attribution reveals on hover or keyboard without moving the quote or loading a remote photo', async ({
+  app: { tab },
+}) => {
+  const credit = tab.locator('.ad-credit a')
+  const caption = credit.locator('span')
+  const photographer = credit.locator('small')
+  const quote = tab.locator('.ad-quote')
+  const original = await quote.boundingBox()
+  await expect(credit).toHaveAttribute('href', /^https:\/\/unsplash\.com\/photos\/[a-zA-Z0-9_-]{11}$/)
+  await expect(credit).toHaveAttribute('rel', /noreferrer/)
+  await expect(caption).toBeVisible()
+  await expect(photographer).toHaveCSS('opacity', '0')
+  await caption.hover()
+  await expect(photographer).toHaveCSS('opacity', '1')
+  await expect(photographer).toBeInViewport({ ratio: 1 })
+  await tab.mouse.move(550, 120)
+  await expect(photographer).toHaveCSS('opacity', '0')
+  await credit.focus()
+  await expect(photographer).toHaveCSS('opacity', '1')
+  expect(await quote.boundingBox()).toEqual(original)
+  expect(
+    await tab.evaluate(() =>
+      performance.getEntriesByType('resource').some((e) => e.name.includes('unsplash.com')),
+    ),
+  ).toBe(false)
+  await tab.setViewportSize({ width: 768, height: 640 })
+  await expect(credit).toBeHidden()
+})

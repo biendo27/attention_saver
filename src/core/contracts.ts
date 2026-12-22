@@ -78,7 +78,7 @@ export type Dispatch = (action: Action) => Promise<void>
 export interface DashboardProps {
   state: AppState
   dispatch: Dispatch
-  photo: { url: string; credit: string; tone: 'low-light' | 'daylight' }
+  photo: { url: string; credit: string; caption: Labels; source: string; tone: 'low-light' | 'daylight' }
   quote: DisplayQuote | null
   hiddenQuotes: number
   changeQuote: (command: QuoteChoice | 'restore') => Promise<void>

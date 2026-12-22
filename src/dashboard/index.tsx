@@ -231,7 +231,17 @@ export function Dashboard({
           >
             <Gear />
           </button>
-          {prefs.showPhoto && <span title={t('photoBy') + ' ' + photo.credit}>{photo.credit}</span>}
+          {prefs.showPhoto && (
+            <a
+              href={photo.source}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={photo.caption[language] + ' · ' + t('photoBy') + ' ' + photo.credit}
+            >
+              <span>{photo.caption[language]}</span>
+              <small>{photo.credit}</small>
+            </a>
+          )}
         </div>
         {prefs.showQuote && quote && (
           <QuoteLine quote={quote} language={language} change={changeQuote} settings={() => show('quotes')} />
