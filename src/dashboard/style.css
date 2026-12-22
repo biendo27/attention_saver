@@ -99,6 +99,10 @@ body {
   text-align: center;
   pointer-events: none;
 }
+.ad-exit-title {
+  align-content: center;
+  text-wrap: balance;
+}
 .ad-header,
 .ad-quote {
   transition:

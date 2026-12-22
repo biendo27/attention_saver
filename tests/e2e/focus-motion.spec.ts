@@ -120,3 +120,36 @@ test('a fast stop cannot be submitted twice or leave a fading header in the tab 
     expect((await state(tab)).timer).toBeNull()
   }
 })
+
+test('a goal that changes line count keeps its old line breaks for the first frame in both directions', async ({
+  app: { tab },
+}) => {
+  await tab.setViewportSize({ width: 1280, height: 800 })
+  const text = 'Write the opening paragraph'
+  await setGoal(tab, text)
+  await tab.evaluate(async () => {
+    await document.fonts.ready
+    new MutationObserver(() => {
+      for (const motion of document.getAnimations()) if (motion.id !== 'focus-progress') motion.pause()
+    }).observe(document.querySelector('main')!, { childList: true })
+  })
+  const heading = tab.getByRole('heading', { name: text })
+  for (const buttonName of ['Start now', 'Back to new tab']) {
+    const before = await heading.boundingBox()
+    await button(tab, buttonName).click()
+    const old = tab.locator('.ad-exit .ad-exit-title')
+    await expect(old).toHaveText(text)
+    await expect(heading).toHaveCount(1)
+    await expect(heading).toHaveCSS('opacity', '0')
+    const initial = await old.boundingBox()
+    expect(Math.abs(initial!.width - before!.width)).toBeLessThan(1)
+    expect(Math.abs(initial!.y - before!.y)).toBeLessThan(1)
+    await tab.evaluate(() => {
+      for (const motion of document.getAnimations()) if (motion.id !== 'focus-progress') motion.finish()
+    })
+    await expect(old).toHaveCount(0)
+    await expect(heading).toHaveCSS('opacity', '1')
+    const after = await heading.boundingBox()
+    expect(Math.abs(after!.height - before!.height)).toBeGreaterThan(24)
+  }
+})

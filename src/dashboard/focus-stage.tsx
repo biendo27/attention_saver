@@ -7,12 +7,36 @@ interface Props {
 
 const faces = '.ad-welcome, .ad-clock-face, .ad-phase, .ad-over, .ad-controls, .ad-mini'
 
+function lineCount(heading: HTMLElement) {
+  const text = (heading.querySelector('button') ?? heading).firstChild
+  if (!text) return 0
+  const range = document.createRange()
+  range.selectNodeContents(text)
+  return range.getClientRects().length
+}
+
+function captureTitle(heading: HTMLElement) {
+  const { fontSize, lineHeight, letterSpacing, fontWeight, opacity } = getComputedStyle(heading)
+  const copy = document.createElement('div')
+  copy.className = 'ad-exit-title'
+  copy.textContent = heading.textContent
+  const button = heading.querySelector('button')
+  const paddingInline = button ? getComputedStyle(button).paddingInline : '0px'
+  Object.assign(copy.style, { fontSize, lineHeight, letterSpacing, fontWeight, paddingInline })
+  return {
+    box: heading.getBoundingClientRect(),
+    height: heading.offsetHeight,
+    lines: lineCount(heading),
+    font: parseFloat(fontSize),
+    copy,
+    opacity,
+  }
+}
+
 function capture(main: HTMLElement) {
   const title = main.querySelector('h1')
   return {
-    title: title?.getBoundingClientRect(),
-    font: title ? parseFloat(getComputedStyle(title).fontSize) : 0,
-    height: title?.offsetHeight,
+    title: title && captureTitle(title),
     layers: Array.from(main.querySelectorAll<HTMLElement>(faces), (el) => ({
       copy: el.cloneNode(true) as HTMLElement,
       box: el.getBoundingClientRect(),
@@ -47,13 +71,22 @@ export class FocusStage extends Component<Props> {
 
     const main = this.main.current!
     const title = main.querySelector('h1')
-    const from = snapshot.title
-    if (from && title && snapshot.height) {
+    if (snapshot.title?.height && title) {
+      const { box: from, height, lines } = snapshot.title
       const to = title.getBoundingClientRect()
+      // A transform alone replaces all line breaks on frame one. Fade
+      // between the two real layouts while the heading moves into place.
+      if (!interrupted && lines !== lineCount(title)) {
+        snapshot.layers.push(snapshot.title)
+        title.animate([{ opacity: 0 }, { opacity: 0, offset: 0.32 }, { opacity: 1 }], {
+          duration: 250,
+          easing: 'ease-in-out',
+        })
+      }
       const dx = from.x + from.width / 2 - (to.x + to.width / 2)
       const dy = from.y + from.height / 2 - (to.y + to.height / 2)
       // Include any in-flight scale, without stretching text when a long goal wraps.
-      const font = snapshot.font * (from.height / snapshot.height)
+      const font = snapshot.title.font * (from.height / height)
       const scale = Math.min(font / parseFloat(getComputedStyle(title).fontSize), main.clientWidth / to.width)
       title.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }], {
         duration: 430,
