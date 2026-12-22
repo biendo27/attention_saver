@@ -1,9 +1,20 @@
 @import '../../ui/surfaces.css';
+
+/* Chrome paints the toolbar popup on its own opaque window. */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+  --ui-surface: #202124;
+  --ui-text: #fff;
+  --ui-muted: #ffffffbf;
+  --ui-hover: #ffffff17;
+  --ui-active: #ffffff24;
+  --ui-line: #ffffff20;
+  --ui-danger: #ffb9ac;
+  --ui-ring: #fff;
+  --ui-radius: 7px;
   background: var(--ui-surface);
   color: var(--ui-text);
-  font: 540 var(--ui-body)/1.45 var(--ui-font);
+  font: 470 var(--ui-body)/1.45 var(--ui-font);
 }
 body {
   width: 312px;
@@ -11,31 +22,30 @@ body {
   color: inherit;
 }
 main {
-  padding: 18px 18px 10px;
+  padding: 12px;
+  background: linear-gradient(145deg, #ffffff09, transparent);
 }
 h1,
 .enabled {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 h1 {
-  font-size: 19px;
-  font-weight: 670;
-  letter-spacing: -0.042em;
-  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 560;
+  letter-spacing: -0.025em;
+  margin: 4px 8px 16px;
 }
 fieldset {
   border: 0;
-  margin: 0 0 12px;
-  padding: 0;
+  padding: 0 0 12px;
+  margin: 0 0 4px;
+  border-bottom: 1px solid var(--ui-line);
 }
 .choices {
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 13px;
-  background: var(--ui-subtle);
+  gap: 4px;
 }
 label {
   position: relative;
@@ -44,8 +54,8 @@ label {
   justify-content: center;
   flex: 1;
   min-height: var(--ui-touch);
-  border-radius: 10px;
-  cursor: pointer;
+  color: var(--ui-muted);
+  border-radius: var(--ui-radius);
   transition: background-color var(--ui-press);
 }
 input {
@@ -57,72 +67,49 @@ input {
   opacity: 0;
 }
 label:has(:checked) {
-  background: var(--ui-surface);
-  color: var(--ui-accent);
-  font-weight: 650;
-  box-shadow: 0 1px 4px #061f1721;
+  background: var(--ui-active);
+  color: var(--ui-text);
+  font-weight: 600;
 }
 label:has(:focus-visible) {
   outline: 2px solid var(--ui-ring);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
-label:not(:has(:checked)):hover {
+label:not(:has(:checked)):hover,
+button:hover:enabled {
   background: var(--ui-hover);
 }
 button,
 .enabled {
   width: 100%;
-  min-height: 46px;
-  padding: 10px 14px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  border-radius: var(--ui-radius);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: var(--ui-touch);
+  padding: 10px 12px;
+  font-weight: 490;
+  text-align: start;
 }
-button:hover:enabled {
-  background: color-mix(in srgb, var(--ui-accent) 86%, var(--ui-on-accent));
+svg {
+  color: var(--ui-muted);
 }
-.enabled {
-  background: transparent;
-  color: var(--ui-accent);
-  font-weight: 560;
-  padding-inline: 10px;
+.enabled svg {
+  color: #a8e7cd;
 }
 .enabled small {
   display: block;
-  font-size: 12px;
-  font-weight: 500;
-}
-.settings {
-  color: var(--ui-text);
-  background: transparent;
-  margin-top: 4px;
-  padding-inline: 10px;
-  font-weight: 510;
-  justify-content: flex-start;
-  gap: 10px;
-}
-.enabled + .settings {
-  border-top: 1px solid var(--ui-line);
-  border-radius: 0;
-}
-.settings svg {
   color: var(--ui-muted);
+  font-size: var(--ui-small);
 }
 .settings svg:last-child {
   margin-left: auto;
-}
-.settings:hover:enabled {
-  background: var(--ui-subtle);
+  width: 16px;
 }
 [role='alert'] {
   color: var(--ui-danger);
-  margin-block: 8px;
+  margin: var(--ui-space) 12px;
 }
 @media (forced-colors: active) {
   label:has(:checked) {
-    box-shadow: none;
     text-decoration: underline;
   }
 }

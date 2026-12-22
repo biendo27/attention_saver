@@ -86,18 +86,20 @@ export function FeedSettings({ state, dispatch, toggleSite }: FeedSettingsProps)
               {site.name}
               <ChevronRight aria-hidden />
             </button>
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label={site.name}
-              checked={state.sites[site.id].enabled}
-              disabled={busy === site.id}
-              onChange={(e) => {
-                const on = e.target.checked
-                select(site)
-                void apply(site.id, () => toggleSite(site.id, on))
-              }}
-            />
+            <label className="ad-switch">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label={site.name}
+                checked={state.sites[site.id].enabled}
+                disabled={busy === site.id}
+                onChange={(e) => {
+                  const on = e.target.checked
+                  select(site)
+                  void apply(site.id, () => toggleSite(site.id, on))
+                }}
+              />
+            </label>
             {failed === site.id && <p role="alert">{m.error[l]}</p>}
           </div>
         ))}

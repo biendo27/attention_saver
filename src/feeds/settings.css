@@ -1,6 +1,27 @@
+/* Share the dashboard glass. Keep the feed card's own theme independent. */
+.ad-dialog.ad-wide {
+  --panel-edge: var(--ui-gutter);
+  --ui-radius: 7px;
+  font-weight: 450;
+}
+.ad-dialog.ad-wide::backdrop {
+  background: #0003;
+  backdrop-filter: blur(4px);
+}
+.ad-wide .ad-bar {
+  padding-block: var(--ui-space);
+  background: rgb(23 23 25 / 48%);
+  backdrop-filter: var(--panel-blur, blur(24px));
+}
+.ad-wide .ad-bar button {
+  color: var(--ui-muted);
+}
+.ad-wide .ad-bar button:hover {
+  color: var(--ui-text);
+}
 .af-settings {
   display: grid;
-  grid-template-columns: minmax(232px, 31%) minmax(0, 1fr);
+  grid-template-columns: minmax(256px, 29%) minmax(0, 1fr);
   overflow-wrap: anywhere;
 }
 .af-settings fieldset {
@@ -12,9 +33,9 @@
 .af-settings .af-catalog {
   grid-area: 1 / 1 / 2 / 2;
   border-inline-end: 1px solid var(--ui-line);
-  background: var(--ui-subtle);
+  background: #0001;
   padding: 12px;
-  max-height: calc(90dvh - 74px);
+  max-height: min(calc(90dvh - 62px), 836px);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -22,22 +43,30 @@
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr) 54px;
-  min-height: 46px;
+  min-height: var(--ui-touch);
+  color: var(--ui-muted);
   border-radius: var(--ui-radius);
 }
 .af-site:has([aria-pressed='true']) {
   background-color: var(--ui-active);
   color: var(--ui-accent);
 }
+.af-site:hover {
+  color: var(--ui-text);
+}
+.ad-wide .af-site button:hover:enabled {
+  background: transparent;
+}
 .af-site button {
   justify-content: space-between;
   padding: 10px;
+  font-weight: 470;
   text-align: start;
   gap: 4px;
   line-height: 1.25;
 }
 .af-site button[aria-pressed='true'] {
-  font-weight: 680;
+  font-weight: 600;
 }
 .af-site svg {
   opacity: 0;
@@ -51,41 +80,8 @@
   grid-column: 1/-1;
   padding: 0 10px 10px;
 }
-.ad-dialog .af-site input[role='switch'] {
-  position: relative;
-  background: transparent;
-  width: 50px;
-  height: var(--ui-touch);
-  border: 0;
-  border-radius: 8px;
-  justify-self: center;
-}
-.af-site input[role='switch']::before {
-  content: '';
-  width: 38px;
-  height: 22px;
-  background: var(--ui-control);
-  border-radius: 100px;
-  transition: background-color var(--ui-press);
-}
-.ad-dialog .af-site input[role='switch']::after {
-  position: absolute;
-  content: '';
-  width: 16px;
-  height: 16px;
-  inset: 14px auto auto 9px;
-  border: none;
-  border-radius: 50%;
-  background: var(--ui-surface);
-  transform: translateX(0);
-  transition: transform var(--ui-press);
-}
-.af-site input[role='switch']:checked::before {
-  background: var(--ui-accent);
-}
-.ad-dialog .af-site input[role='switch']:checked::after {
-  background: var(--ui-on-accent);
-  transform: translateX(16px);
+.ad-wide .af-site .ad-switch {
+  justify-content: center;
 }
 .af-settings .af-detail {
   grid-area: 1 / 2 / 2 / 3;
@@ -94,22 +90,43 @@
 }
 .af-detail legend {
   padding: 0;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  font-size: 19px;
+  font-weight: 560;
+  letter-spacing: -0.022em;
 }
 .af-regions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
-  gap: 4px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
   padding-bottom: 18px;
 }
 .af-regions label {
   min-width: 0;
-  border-radius: 8px;
   font-size: var(--ui-body);
   letter-spacing: -0.012em;
 }
-.af-regions label:hover {
-  color: var(--ui-accent);
+.af-regions label + label {
+  border-top: 1px solid var(--ui-subtle);
+}
+.ad-wide .af-regions label {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+.ad-wide .af-regions label:hover {
+  background: var(--ui-subtle);
+  box-shadow:
+    8px 0 var(--ui-subtle),
+    -8px 0 var(--ui-subtle);
+}
+.ad-wide .af-settings input[type='checkbox']:not([role='switch']) {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+}
+.ad-wide .af-settings input[type='checkbox']:not([role='switch']):checked {
+  background: var(--ui-switch);
+  border-color: transparent;
 }
 .af-settings .af-row {
   display: flex;
@@ -151,8 +168,8 @@
   background: var(--ui-surface);
 }
 .af-pause button,
-.af-quotes .af-add button {
-  border: 1px solid var(--ui-line);
+.af-quotes .af-add button:not(.ad-solid) {
+  background: var(--ui-subtle);
   color: var(--ui-accent);
 }
 .af-pause button {
@@ -179,29 +196,41 @@
 }
 .ad-pages {
   display: flex;
-  gap: 4px;
+  gap: var(--ui-space);
   margin-inline: auto;
-  padding: 3px;
-  background: var(--ui-subtle);
-  border-radius: 14px;
 }
 .ad-bar .ad-pages button {
-  min-height: 38px;
+  position: relative;
   margin: 0;
-  padding: 8px 16px;
-  border-radius: 11px;
+  outline-offset: -2px;
+  padding: 8px 14px;
+  border-radius: var(--ui-radius);
   line-height: 1.25;
-  color: var(--ui-muted);
 }
 .ad-pages button[aria-pressed='true'] {
-  background: var(--ui-surface);
-  color: var(--ui-accent);
-  font-weight: 650;
-  box-shadow: 0 1px 4px #061f171c;
+  color: var(--ui-text);
+  font-weight: 600;
+}
+.ad-pages button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--ui-space) calc(-1 * var(--ui-space));
+  border-bottom: 2px solid currentColor;
 }
 .af-settings.af-quotes {
-  padding: var(--ui-gutter);
+  padding: 16px var(--ui-gutter);
   display: block;
+}
+.af-quotes > .af-row {
+  border-top: 1px solid var(--ui-line);
+  margin-top: var(--ui-space);
+  padding-top: var(--ui-space);
+}
+.af-quotes > .af-row > button:first-child {
+  margin-inline-start: -14px;
+}
+.af-quotes .af-list-title input {
+  font-weight: 560;
 }
 .af-quotes .af-row label {
   margin-inline-end: auto;
@@ -258,7 +287,6 @@
   }
   .af-regions {
     clear: both;
-    gap: 0;
   }
   .ad-bar .ad-pages button {
     font-size: 13px;
@@ -284,15 +312,6 @@
   }
 }
 @media (forced-colors: active) {
-  .ad-dialog .af-site input[role='switch'] {
-    appearance: auto;
-    width: 24px;
-    height: 24px;
-  }
-  .af-site input[role='switch']::before,
-  .af-site input[role='switch']::after {
-    display: none;
-  }
   .af-site button[aria-pressed='true'] {
     text-decoration: underline;
   }
@@ -301,8 +320,8 @@
   margin-top: 0;
 }
 
-.af-quotes .af-save {
-  justify-content: end;
+.af-quotes .af-add .ad-solid {
+  margin-inline-start: auto;
 }
 @media (max-width: 420px) {
   .ad-wide .ad-bar {
