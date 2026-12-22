@@ -1,6 +1,6 @@
 # Attention 1.1.0 · Thanh điều hướng Facebook và giao diện · 22/12/2026
 
-**Trang chủ và Nhóm nằm cạnh nhau, chính giữa thanh Facebook.** Ba ô Reels, Marketplace và Trò chơi thu về 0 px. Mục tiêu và nút **Làm ngay** là hai phần chính trên tab mới. [Cập nhật tại chỗ](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ) · [ZIP 1.1.0](../../release/attention-1.1.0.zip) · [Kết quả từng bài](./261222-0905-tests-attention-1.1.0.txt)
+**Trang chủ và Nhóm nằm cạnh nhau, chính giữa thanh Facebook.** Ba ô Reels, Marketplace và Trò chơi thu về 0 px. Mục tiêu và nút **Làm ngay** là hai phần chính trên tab mới. [Cập nhật tại chỗ](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ) · `attention-1.1.0.zip` · [Kết quả từng bài](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/plans/reports/261222-0905-tests-attention-1.1.0.txt)
 
 ## Đo trên Facebook sau đăng nhập
 
@@ -16,7 +16,7 @@ Hai ảnh chụp cùng một vùng thanh điều hướng trên `web.facebook.co
 
 ## Bản cài và dữ liệu
 
-Bản cài có 34 tệp. Nội dung thư mục đã giải nén khớp với ZIP và bản dựng. Ngoài số phiên bản, manifest trùng với 1.0.1. [Mã SHA-256](../../release/attention-1.1.0.sha256) dùng để kiểm tra tệp tải về.
+Bản cài có 34 tệp. Nội dung thư mục đã giải nén khớp với ZIP và bản dựng. Ngoài số phiên bản, manifest trùng với 1.0.1. `attention-1.1.0.sha256` dùng để kiểm tra tệp tải về.
 
 Trong một hồ sơ riêng, đã cài 1.0.1, nhập dữ liệu mẫu, cấp quyền Facebook và thay tệp bằng 1.1.0 tại cùng đường dẫn. Lúc mở Chrome lại, số phiên bản mới đã hiện nhưng phản hồi từ tiến trình nền còn thiếu hai lựa chọn mới. Bấm **Reload** trên thẻ Attention đã giải quyết việc này. Mục tiêu, URL, ghi chú, ngôn ngữ, quyền, màu thẻ và lựa chọn ẩn Tin được giữ nguyên. Cả hai mục mới được bật ở lần tải trang đầu tiên sau đó.
 
@@ -28,20 +28,20 @@ Thiết kế hướng tới một thao tác để quay lại việc hôm nay. Gi
 
 | Tiêu chí tự đánh giá | Điểm | Điều quan sát được |
 |---|---|---|
-| Đúng mục tiêu | 2 | [Tab mới](../../docs/images/1.1.0/new-tab-vi.jpg) đặt một việc ngay trước mắt. |
-| Thứ tự chú ý | 2 | [Màn chặn](../../docs/images/1.1.0/gate-vi.png) dành dòng lớn nhất cho việc đã chọn và chỉ làm nổi nút quay lại. |
-| Khoảng cách | 2 | [Thẻ sáng](../../docs/images/1.1.0/feed-light.png) tách nội dung, thao tác và hình nền. |
-| Căn chỉnh | 2 | [Thống kê](../../docs/images/1.1.0/stats.png) căn phải số phút, dùng chung thang đo cho bảy ngày. |
-| Chữ | 2 | [Cửa sổ tiện ích](../../docs/images/1.1.0/popup-enabled.png) có nút 14 px và hiển thị đủ dấu tiếng Việt. |
-| Màu và độ tương phản | 2 | [Thẻ tối](../../docs/images/1.1.0/feed-dark.png) phân biệt hai nút bằng cả màu nền lẫn hình dáng. |
-| Chiều sâu và hình khối | 2 | [Bộ lọc](../../docs/images/1.1.0/filters-vi.png) dùng một bảng nổi và làm mờ ảnh phía sau. |
-| Trạng thái | 2 | [Khi chưa đặt việc](../../docs/images/1.1.0/blank.jpg) có chỗ nhập rõ ràng. [Khi rê chuột](../../docs/images/1.1.0/goal-hover.jpg) hiện các nút phụ. |
-| Co giãn | 1 | [Bảng hẹp](../../docs/images/1.1.0/filters-narrow.png) đưa tùy chọn xuống dưới tên trang. [Khung 320 × 180](../../docs/images/1.1.0/reel-320.png) có thể phải cuộn với mục tiêu dài. |
-| Chi tiết thừa | 2 | [Cài đặt](../../docs/images/1.1.0/settings.png) giấu ô tìm thành phố khi chưa dùng thời tiết. |
-| Nội dung | 2 | [Màn nhắc hẹp](../../docs/images/1.1.0/reel-375.png) giữ câu hỏi thẳng, việc đã nhập và nút hành động. |
-| Độ hoàn thiện | 2 | [Phiên tập trung](../../docs/images/1.1.0/focus.jpg) có số đều chiều rộng và vạch tiến độ. |
+| Đúng mục tiêu | 2 | [Tab mới](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/new-tab-vi.jpg) đặt một việc ngay trước mắt. |
+| Thứ tự chú ý | 2 | [Màn chặn](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/gate-vi.png) dành dòng lớn nhất cho việc đã chọn và chỉ làm nổi nút quay lại. |
+| Khoảng cách | 2 | [Thẻ sáng](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/feed-light.png) tách nội dung, thao tác và hình nền. |
+| Căn chỉnh | 2 | [Thống kê](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/stats.png) căn phải số phút, dùng chung thang đo cho bảy ngày. |
+| Chữ | 2 | [Cửa sổ tiện ích](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/popup-enabled.png) có nút 14 px và hiển thị đủ dấu tiếng Việt. |
+| Màu và độ tương phản | 2 | [Thẻ tối](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/feed-dark.png) phân biệt hai nút bằng cả màu nền lẫn hình dáng. |
+| Chiều sâu và hình khối | 2 | [Bộ lọc](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/filters-vi.png) dùng một bảng nổi và làm mờ ảnh phía sau. |
+| Trạng thái | 2 | [Khi chưa đặt việc](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/blank.jpg) có chỗ nhập rõ ràng. [Khi rê chuột](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/goal-hover.jpg) hiện các nút phụ. |
+| Co giãn | 1 | [Bảng hẹp](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/filters-narrow.png) đưa tùy chọn xuống dưới tên trang. [Khung 320 × 180](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/reel-320.png) có thể phải cuộn với mục tiêu dài. |
+| Chi tiết thừa | 2 | [Cài đặt](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/settings.png) giấu ô tìm thành phố khi chưa dùng thời tiết. |
+| Nội dung | 2 | [Màn nhắc hẹp](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/reel-375.png) giữ câu hỏi thẳng, việc đã nhập và nút hành động. |
+| Độ hoàn thiện | 2 | [Phiên tập trung](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/focus.jpg) có số đều chiều rộng và vạch tiến độ. |
 
-Tự đánh giá 23/24. [Bài đo ảnh nền](../../tests/e2e/readability.spec.ts) chạy trên 32 tổ hợp ảnh và kích thước với mục tiêu mẫu bằng tiếng Anh. Độ tương phản thấp nhất của nhãn phía trên mục tiêu là 5,31 trên 1. Thử riêng [bản tiếng Anh](../../docs/images/1.1.0/new-tab-en.jpg) và [bộ lọc sáng](../../docs/images/1.1.0/filters-open.png). Kiểm tra bố cục ở 375 × 812, 768 × 1.024 và 1.440 × 900 không có cảnh báo.
+Tự đánh giá 23/24. [Bài đo ảnh nền](../../tests/e2e/readability.spec.ts) chạy trên 32 tổ hợp ảnh và kích thước với mục tiêu mẫu bằng tiếng Anh. Độ tương phản thấp nhất của nhãn phía trên mục tiêu là 5,31 trên 1. Thử riêng [bản tiếng Anh](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/new-tab-en.jpg) và [bộ lọc sáng](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/filters-open.png). Kiểm tra bố cục ở 375 × 812, 768 × 1.024 và 1.440 × 900 không có cảnh báo.
 
 ## Phạm vi kiểm thử
 

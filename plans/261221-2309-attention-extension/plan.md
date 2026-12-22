@@ -16,7 +16,7 @@ The [1.0.1 Facebook follow-up](./phase-06-facebook-playback.md) covers the stron
 
 ## Objective
 
-Build a personal Chrome extension whose new tab, feed replacements and Facebook pause screen return to the same priority in one click. Follow the [approved preview](../visuals/explain-attention.html). Use the [setup](./phase-01-start.md), [dashboard](./phase-02-dashboard.md), [filters](./phase-03-site-filters.md), [video](./phase-04-facebook-video.md) and [delivery](./phase-05-delivery.md) checklists as the live work list.
+Build a personal Chrome extension whose new tab, feed replacements and Facebook pause screen return to the same priority in one click. Follow the [approved preview](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/plans/visuals/explain-attention.html). Use the [setup](./phase-01-start.md), [dashboard](./phase-02-dashboard.md), [filters](./phase-03-site-filters.md), [video](./phase-04-facebook-video.md) and [delivery](./phase-05-delivery.md) checklists as the live work list.
 
 ## Phases
 

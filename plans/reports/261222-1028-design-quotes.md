@@ -2,7 +2,7 @@
 
 Tab mới giữ đồng hồ, lời chào và mục tiêu ở giữa. Trích dẫn thay đổi khi mở hoặc tải lại trang nếu còn ít nhất hai câu khác nhau. Bản cài đã được cập nhật tại đường dẫn cũ. Đã thử nâng cấp trong hồ sơ riêng và xác nhận quyền cùng dữ liệu được giữ nguyên.
 
-[Bộ cài](../../release/attention) · [ZIP](../../release/attention-1.3.0.zip) · [SHA-256](../../release/attention-1.3.0.sha256) · [Hướng dẫn cập nhật](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ) · [Kết quả kiểm thử](./261222-1028-tests-attention-1.3.0.txt)
+[Bộ cài](../../release/attention) · `attention-1.3.0.zip` · `attention-1.3.0.sha256` · [Hướng dẫn cập nhật](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ) · [Kết quả kiểm thử](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/plans/reports/261222-1028-tests-attention-1.3.0.txt)
 
 ## Đối chiếu thao tác
 
@@ -17,11 +17,11 @@ Các ảnh bên dưới dùng tên, mục tiêu và danh sách mẫu trong hồ 
 
 | Tình huống | Ảnh chụp |
 |---|---|
-| Đầu ngày, chốt mục tiêu, rê chuột | [Chưa nhập](../../docs/images/1.3.0/empty.jpg) · [Đã nhập](../../docs/images/1.3.0/ready.jpg) · [Ô đánh dấu](../../docs/images/1.3.0/hover.jpg) |
-| Thao tác ở các góc | [Tìm kiếm](../../docs/images/1.3.0/search.jpg) · [Công việc](../../docs/images/1.3.0/tasks.jpg) · [Ghi chú](../../docs/images/1.3.0/notes.png) · [Thống kê](../../docs/images/1.3.0/stats.png) |
-| Lời nhắc | [Trích dẫn tab mới](../../docs/images/1.3.0/quote.jpg) · [Thẻ thường](../../docs/images/1.3.0/quote-card.png) · [Thẻ mở](../../docs/images/1.3.0/quote-toolbar.png) · [Thẻ tối](../../docs/images/1.3.0/quote-dark.png) |
-| Tiếng Việt | [Mục tiêu](../../docs/images/1.3.0/vi-ready.jpg) · [Bảng việc ở 768 px](../../docs/images/1.3.0/vi-tasks.jpg) · [Trích dẫn ở 375 px](../../docs/images/1.3.0/vi-quote.jpg) |
-| Lỗi nhập sai địa chỉ | [Chỉ dẫn cạnh trường đang sửa](../../docs/images/1.3.0/bad-url.jpg) |
+| Đầu ngày, chốt mục tiêu, rê chuột | [Chưa nhập](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/empty.jpg) · [Đã nhập](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/ready.jpg) · [Ô đánh dấu](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/hover.jpg) |
+| Thao tác ở các góc | [Tìm kiếm](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/search.jpg) · [Công việc](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/tasks.jpg) · [Ghi chú](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/notes.png) · [Thống kê](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/stats.png) |
+| Lời nhắc | [Trích dẫn tab mới](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/quote.jpg) · [Thẻ thường](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/quote-card.png) · [Thẻ mở](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/quote-toolbar.png) · [Thẻ tối](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/quote-dark.png) |
+| Tiếng Việt | [Mục tiêu](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/vi-ready.jpg) · [Bảng việc ở 768 px](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/vi-tasks.jpg) · [Trích dẫn ở 375 px](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/vi-quote.jpg) |
+| Lỗi nhập sai địa chỉ | [Chỉ dẫn cạnh trường đang sửa](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/bad-url.jpg) |
 
 Câu hỏi và mục tiêu một dòng có cùng chiều cao để đồng hồ đứng yên sau Enter. Thanh trích dẫn xếp thành một hàng trên máy tính và hai hàng trên cửa sổ hẹp để tránh che tên việc. Lớp phủ điều chỉnh theo độ sáng từng nhóm ảnh. Dòng nhập có chiều cao tối thiểu 44 px.
 
@@ -32,18 +32,18 @@ Mỗi tiêu chí được chấm từ 0 đến 2 khi xem ảnh chụp. Đây là
 
 | Tiêu chí | Điểm | Bằng chứng |
 |---|---:|---|
-| Theo mẫu | 1 | [Màn đầu ngày](../../docs/images/1.3.0/empty.jpg) giữ thứ tự đồng hồ, lời chào, câu hỏi và đường nhập. Ảnh nền, biểu tượng và các công cụ riêng khiến kết quả khác bản gốc. |
-| Thứ bậc | 2 | [Sau khi chốt](../../docs/images/1.3.0/ready.jpg) chỉ còn nhãn ngày và tên việc dưới lời chào. |
-| Khoảng cách | 2 | [Thanh trích dẫn](../../docs/images/1.3.0/quote.jpg) tách khỏi việc và dòng trích dẫn. |
-| Căn chỉnh | 2 | [Khi rê chuột](../../docs/images/1.3.0/hover.jpg), ô tích và menu xuất hiện đối xứng quanh tên việc. |
-| Kiểu chữ | 2 | [Bản tiếng Việt](../../docs/images/1.3.0/vi-ready.jpg) hiển thị đủ dấu, phần giờ và lời chào có cỡ chữ phân biệt rõ. |
-| Màu sắc | 2 | [Chế độ tập trung](../../docs/images/1.3.0/focus.jpg) dùng chữ trắng và thanh thời gian mảnh trên ảnh. |
-| Hình khối | 2 | [Danh sách](../../docs/images/1.3.0/tasks.jpg) có một bảng tối mờ và các hàng phẳng. |
-| Phản hồi | 2 | [Lỗi link](../../docs/images/1.3.0/bad-url.jpg) giữ nội dung đang gõ. [Tác vụ đã xong](../../docs/images/1.3.0/tasks.jpg) có dấu tích và gạch ngang. |
-| Cửa sổ hẹp | 2 | [Ở 375 px](../../docs/images/1.3.0/vi-quote.jpg), thanh điều khiển chuyển thành hai hàng, nội dung không tràn ngang. |
-| Chi tiết thừa | 2 | [Dòng nhập](../../docs/images/1.3.0/empty.jpg) không kèm mô tả mốc giờ hay nút lưu và hủy. |
-| Câu chữ | 2 | [Thẻ bảng tin](../../docs/images/1.3.0/quote-card.png) hiện đúng câu, tên tác giả và tên việc mẫu. |
-| Chi tiết nhỏ | 1 | [Nút trên góc](../../docs/images/1.3.0/vi-tasks.jpg) thu còn biểu tượng ở một số kích thước. Tên đầy đủ cần rê chuột hoặc trình đọc màn hình. |
+| Theo mẫu | 1 | [Màn đầu ngày](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/empty.jpg) giữ thứ tự đồng hồ, lời chào, câu hỏi và đường nhập. Ảnh nền, biểu tượng và các công cụ riêng khiến kết quả khác bản gốc. |
+| Thứ bậc | 2 | [Sau khi chốt](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/ready.jpg) chỉ còn nhãn ngày và tên việc dưới lời chào. |
+| Khoảng cách | 2 | [Thanh trích dẫn](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/quote.jpg) tách khỏi việc và dòng trích dẫn. |
+| Căn chỉnh | 2 | [Khi rê chuột](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/hover.jpg), ô tích và menu xuất hiện đối xứng quanh tên việc. |
+| Kiểu chữ | 2 | [Bản tiếng Việt](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/vi-ready.jpg) hiển thị đủ dấu, phần giờ và lời chào có cỡ chữ phân biệt rõ. |
+| Màu sắc | 2 | [Chế độ tập trung](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/focus.jpg) dùng chữ trắng và thanh thời gian mảnh trên ảnh. |
+| Hình khối | 2 | [Danh sách](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/tasks.jpg) có một bảng tối mờ và các hàng phẳng. |
+| Phản hồi | 2 | [Lỗi link](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/bad-url.jpg) giữ nội dung đang gõ. [Tác vụ đã xong](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/tasks.jpg) có dấu tích và gạch ngang. |
+| Cửa sổ hẹp | 2 | [Ở 375 px](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/vi-quote.jpg), thanh điều khiển chuyển thành hai hàng, nội dung không tràn ngang. |
+| Chi tiết thừa | 2 | [Dòng nhập](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/empty.jpg) không kèm mô tả mốc giờ hay nút lưu và hủy. |
+| Câu chữ | 2 | [Thẻ bảng tin](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/quote-card.png) hiện đúng câu, tên tác giả và tên việc mẫu. |
+| Chi tiết nhỏ | 1 | [Nút trên góc](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/vi-tasks.jpg) thu còn biểu tượng ở một số kích thước. Tên đầy đủ cần rê chuột hoặc trình đọc màn hình. |
 | **Tổng** | **22/24** | Mẫu đối chiếu hướng đến bố cục và thao tác. |
 
 
@@ -55,7 +55,7 @@ Khi rà soát độc lập, có thêm trường hợp việc mở Messenger ho�
 
 [Lịch sử theo trang](../../src/background/page-quotes.ts) nằm trong bộ nhớ phiên của Chrome, dùng được qua những lần tiến trình nền khởi động lại. Mỗi nguồn dọn các mục của tab đã đóng sau khi đạt 128 mục. Dữ liệu để ẩn câu nằm riêng trong bộ nhớ cục bộ có phiên bản. Ẩn một câu không xóa nội dung danh sách hay sửa dữ liệu xuất CSV. Trang web không nhận danh sách riêng, ghi chú hoặc link công việc.
 
-**120 lần nhấn F5 trên Chrome, không lặp ngay câu trước.** Trong từng ngôn ngữ, thử 30 lần ở tab mới và 30 lần trên [bảng tin Facebook mô phỏng](../../docs/images/1.3.0/facebook-vi.png) tại địa chỉ web.facebook.com. Mục tiêu của người dùng, số phiên bản dữ liệu và câu đang hiển thị ở tab khác không đổi. Một câu có thể quay lại sau khi đã có câu xen giữa.
+**120 lần nhấn F5 trên Chrome, không lặp ngay câu trước.** Trong từng ngôn ngữ, thử 30 lần ở tab mới và 30 lần trên [bảng tin Facebook mô phỏng](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/facebook-vi.png) tại địa chỉ web.facebook.com. Mục tiêu của người dùng, số phiên bản dữ liệu và câu đang hiển thị ở tab khác không đổi. Một câu có thể quay lại sau khi đã có câu xen giữa.
 
 ## Kiểm thử bộ cài
 
@@ -78,13 +78,13 @@ Chrome đã chạy thành công 41/41 bài kiểm thử trên bản giải nén.
 
 Ở lần thử đầu trong hồ sơ chưa đăng nhập, thẻ trích dẫn hiện trên YouTube, Threads, Bluesky, Substack, Hacker News và ABC News Australia. Facebook, Instagram, X và LinkedIn trả về giao diện đăng nhập. Trang chủ công khai của GitHub không hiện bảng tin cá nhân. Reddit từ chối kết nối. Hacker News giới hạn tần suất khi thử riêng và trả HTTP 503 ở lần đối chiếu cuối. Năm trang còn lại trong nhóm sáu trang đầu vẫn hiện thẻ. Đã chuyển phép thử tương tác sang ABC. Dịch vụ Open-Meteo trả kết quả cho Hà Nội và hiển thị nhiệt độ cùng tên thành phố.
 
-**ABC News Australia.** Trong lần kiểm tra đầu, trang có lúc gỡ thẻ và báo lỗi React 418 khi tải lại. Quan sát cho thấy thẻ được chèn lúc 205 ms, gỡ lúc 375 ms và gắn lại lúc 527 ms. Lỗi không xuất hiện khi chưa cấp quyền. Thêm [bài thử riêng](../../tests/feeds/regions.test.ts) rồi lùi thời điểm chèn thẻ trên trang này đến khi tài liệu tải xong. CSS vẫn áp dụng ngay lúc đầu. Khi thử lại, thẻ chỉ xuất hiện một lần cho mỗi lần tải. Mở trang, chuyển tab, tải lại, rồi bấm **Next quote** trên [thẻ thật với hai câu mẫu](../../docs/images/1.3.0/abc-live.png) đều cho đúng câu dự kiến. Không ghi nhận lỗi JavaScript trong lần thử lại.
+**ABC News Australia.** Trong lần kiểm tra đầu, trang có lúc gỡ thẻ và báo lỗi React 418 khi tải lại. Quan sát cho thấy thẻ được chèn lúc 205 ms, gỡ lúc 375 ms và gắn lại lúc 527 ms. Lỗi không xuất hiện khi chưa cấp quyền. Thêm [bài thử riêng](../../tests/feeds/regions.test.ts) rồi lùi thời điểm chèn thẻ trên trang này đến khi tài liệu tải xong. CSS vẫn áp dụng ngay lúc đầu. Khi thử lại, thẻ chỉ xuất hiện một lần cho mỗi lần tải. Mở trang, chuyển tab, tải lại, rồi bấm **Next quote** trên [thẻ thật với hai câu mẫu](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.3.0/abc-live.png) đều cho đúng câu dự kiến. Không ghi nhận lỗi JavaScript trong lần thử lại.
 
 **Facebook.** Trang Watch công khai có màn che, nhưng không có trình phát khả dụng. Bản 1.3.0 chưa được kiểm tra trên tài khoản cá nhân đã đăng nhập. Các kết quả [Reels 1.0.1](./facebook-1.0.1.md) và [thanh điều hướng 1.1.0](./261222-0905-design-facebook-navigation.md) chỉ phản ánh lần thử trước. Bố cục, ngôn ngữ và quyền truy cập có thể thay đổi tùy tài khoản. Phép thử trên các trang công khai ghi nhận trạng thái tại thời điểm chạy. Kết quả không chứng minh mọi vùng hoạt động khi đã đăng nhập.
 
 ## Cập nhật và giới hạn
 
-[Bản 1.3.0](../../release/attention-1.3.0.zip) gồm 34 tệp, dung lượng 4.251.318 byte. Mọi tệp giải nén đều trùng với bản dựng và thư mục [release/attention](../../release/attention). Đã so sánh mã SHA-256 của hai ZIP 1.3.0 và [1.2.0](../../release/attention-1.2.0.zip) với bản ghi tương ứng. Bộ cài chỉ lưu cục bộ. Các lần dựng và kiểm thử qua `ak host gate` đều được phép chạy. Lượt rà soát mã độc lập sau khi sửa không còn phát hiện nào chặn phát hành.
+`attention-1.3.0.zip` gồm 34 tệp, dung lượng 4.251.318 byte. Mọi tệp giải nén đều trùng với bản dựng và thư mục [release/attention](../../release/attention). Đã so sánh mã SHA-256 của hai ZIP 1.3.0 và `attention-1.2.0.zip` với bản ghi tương ứng. Bộ cài chỉ lưu cục bộ. Các lần dựng và kiểm thử qua `ak host gate` đều được phép chạy. Lượt rà soát mã độc lập sau khi sửa không còn phát hiện nào chặn phát hành.
 
 Trong Chrome đang dùng, bật **Developer mode** tại `chrome://extensions/`, bấm **Reload** trên thẻ Attention, tải lại Facebook rồi mở tab mới. Khi cài từ đường dẫn khác, xem [hướng dẫn cập nhật](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ). Không đổi hồ sơ cá nhân, quyền hay tiện ích cũ của người dùng. Không gửi mã lên GitHub, cửa hàng hay dịch vụ đồng bộ.
 
