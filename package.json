@@ -1,7 +1,7 @@
 {
   "name": "attention",
   "description": "One daily priority, quieter feeds and a deliberate pause before Facebook videos.",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.30.1",
