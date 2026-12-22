@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f9f8f1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Attention for Chrome | New tab focus timer and feed filters</title>
+  <meta name="description" content="Set a daily goal on your Chrome new tab, start a Pomodoro timer and hide the YouTube home feed. Attention is a free extension with optional site filters.">
+  <link rel="canonical" href="https://biendo27.github.io/attention_saver/focus/">
+  <link rel="icon" href="attention.png" sizes="128x128">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Attention for Chrome | New tab focus timer and feed filters">
+  <meta property="og:description" content="Start a focus session on your new tab. Replace the YouTube home feed with a reminder of the task you chose.">
+  <meta property="og:url" content="https://biendo27.github.io/attention_saver/focus/">
+  <meta property="og:image" content="https://biendo27.github.io/attention_saver/focus/daily-goal.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="800">
+  <meta property="og:image:alt" content="Attention showing the daily goal Finish the first draft over a coastal sunset">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "Attention for Chrome | New tab focus timer and feed filters",
+    "url": "https://biendo27.github.io/attention_saver/focus/",
+    "inLanguage": "en",
+    "description": "Set a daily goal on your Chrome new tab, start a Pomodoro timer and hide the YouTube home feed. Attention is a free extension with optional site filters.",
+    "primaryImageOfPage": {
+      "@type": "ImageObject",
+      "contentUrl": "https://biendo27.github.io/attention_saver/focus/daily-goal.png",
+      "width": 1280,
+      "height": 800
+    },
+    "relatedLink": ["https://biendo27.github.io/attention_saver/", "https://github.com/biendo27/attention_saver"]
+  }
+  </script>
+  <style>
+    :root {
+      --paper:#f9f8f1; --ink:#112f29; --muted:#405d54; --green:#0c5146;
+      --line:#ced8cd; --gold:#ffc450; --mint:#a9ebcc;
+    }
+    * { box-sizing:border-box }
+    body { margin:0; color:var(--ink); background:var(--paper); font:17px/1.6 system-ui,sans-serif }
+    a { color:inherit; text-underline-offset:.2em; text-decoration-thickness:1px }
+    a:hover { text-decoration-thickness:2px }
+    :focus-visible, input:focus-visible + label { outline:3px solid #24786b; outline-offset:5px }
+    section { scroll-margin:28px }
+    .wrap { width:min(1200px,90%); margin:auto }
+    header, .brand, nav, footer { display:flex; align-items:center }
+    header,footer { justify-content:space-between; gap:22px; padding:24px 0 }
+    header { border-bottom:1px solid var(--line) }
+    .brand { gap:11px; font-size:23px; font-weight:750; letter-spacing:-1px; text-decoration:none }
+    nav { gap:clamp(20px,3vw,44px) }
+    nav,footer { font-size:15px; font-weight:550 }
+    nav a { text-decoration:none }
+    nav a:hover { text-decoration:underline }
+    .hero { display:grid; grid-template-columns: 0.84fr 1.16fr; align-items:center; gap:5%; padding:clamp(58px,7vw,110px) 0 }
+    .eyebrow { display:flex; align-items:center; gap:11px; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase }
+    .eyebrow::before { content:""; width:10px; height:10px; background:var(--gold); border-radius:50% }
+    h1,h2,h3,p { margin:0 }
+    h1,h2 { text-wrap:balance; line-height:1.04; letter-spacing:-.056em; font-weight:650 }
+    h1 { font-size:clamp(48px,5.1vw,72px); margin:20px 0 22px }
+    h1 em { color:var(--green); font:italic 1.1em/1 Georgia,serif; letter-spacing:-.055em }
+    .intro { max-width:41ch; font-size:clamp(17px,1.45vw,20px); color:var(--muted) }
+    .action { display:inline-flex; align-items:center; gap:22px; background:var(--green); color:white; border-radius:9px; padding:14px 22px; font-size:16px; font-weight:600; text-decoration:none; margin-top:28px }
+    .action:hover { background:#0b3d35 }
+    .action span { color:var(--mint); font-size:20px; line-height:1 }
+    .gallery { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; position:relative; min-width:0; gap:5px; margin:0 }
+    .gallery input { position:absolute; bottom:18px; left:50%; width:1px; height:1px; opacity:0 }
+    label { color:var(--muted); padding:9px 15px; font-size:14px; font-weight:600; border-radius:24px; cursor:pointer }
+    label:hover { text-decoration:underline; text-underline-offset:4px }
+    input:checked + label { background:#dcebe1; color:var(--green) }
+    .shot { order:-1; width:100%; display:none; border-radius:15px; box-shadow:0 18px 36px -16px #1c352f50; margin-bottom:18px }
+    input:checked + label + .shot { display:block }
+    .shot img { width:100%; height:auto; border-radius:inherit; display:block }
+    .shot:focus-visible { outline-offset:4px }
+    .guide { color:#fffdf3; background:#103f37; padding:70px 0 78px }
+    h2 { font-size:clamp(35px,3.6vw,50px) }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:5%; margin:46px 0 0; padding:0; list-style:none }
+    .steps li { border-top:1px solid #497067; padding-top:19px }
+    .steps span { color:var(--gold); font-size:14px; font-variant-numeric:tabular-nums; letter-spacing:.1em }
+    h3 { font-size:23px; line-height:1.24; letter-spacing:-.035em; margin:12px 0 13px; font-weight:600 }
+    .steps p { color:#d4e8df }
+    .steps strong { color:white; font-weight:600 }
+    .faq { display:grid; grid-template-columns:1fr 1.45fr; gap:7%; padding:84px 0 }
+    .faq .eyebrow { margin-bottom:17px }
+    .faq h2 { margin-bottom:22px }
+    .faq p { color:var(--muted) }
+    details { padding:18px 0; border-top:1px solid var(--line) }
+    details:last-child { border-bottom:1px solid var(--line) }
+    summary { cursor:pointer; font-size:18px; font-weight:600; letter-spacing:-.02em; display:flex; justify-content:space-between; gap:15px }
+    summary::-webkit-details-marker { display:none }
+    summary::after { content:"+"; font-size:24px; font-weight:400; line-height:1.25 }
+    details[open] summary::after { content:"−" }
+    details p { padding:12px 24px 4px 0 }
+    footer { border-top:1px solid var(--line); padding:28px 0 36px; flex-wrap:wrap }
+    @media(max-width:950px) {
+      .hero,.faq,.steps { grid-template-columns:1fr; gap:36px }
+      .wrap { width:min(90%,720px) }
+      .intro { max-width:55ch }
+      .hero { padding:50px 0 }
+      h1 { font-size:clamp(44px,7.9vw,62px) }
+      .guide,.faq { padding:54px 0 }
+      .steps { margin-top:28px; gap:24px }
+      .steps li { padding-top:16px }
+      .steps span { float:left; margin-right:14px; line-height:29px }
+      h3 { margin:0 0 10px }
+    }
+    @media(max-width:580px) {
+      header { padding:18px 0 }
+      .brand { font-size:20px; gap:8px }
+      .brand img { width:32px; height:32px }
+      header nav a:first-child { display:none }
+      nav { gap:16px; font-size:14px }
+      .hero { padding:40px 0 }
+      .gallery { gap:0 }
+      label { padding:10px 9px; font-size:13px }
+      .shot { border-radius:10px; margin-bottom:14px }
+      footer { flex-direction:column; align-items:start; gap:14px }
+    }
+    @media(max-width:360px) { label { font-size:12px; padding:10px 6px } }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="./"><img src="attention.png" width="38" height="38" alt="">Attention</a>
+    <nav aria-label="Main">
+      <a href="#guide">How it works</a>
+      <a href="../">Privacy</a>
+      <a href="https://github.com/biendo27/attention_saver">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero wrap" aria-labelledby="headline">
+      <div>
+        <p class="eyebrow">Free Chrome extension</p>
+        <h1 id="headline">A focus timer for your <em>new tab.</em></h1>
+        <p class="intro">Choose one goal for today. Attention keeps it on every new tab and can bring you back to it when you open a distracting feed.</p>
+        <a class="action" href="#guide">See how it works <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="gallery" role="group" aria-label="Explore Attention screenshots. Select an image to view it full size.">
+        <input type="radio" name="screen" id="goal" checked>
+        <label for="goal">New tab</label>
+        <a href="daily-goal.png" class="shot"><img src="daily-goal.png" alt="Chrome new tab with the daily goal Finish the first draft over a coastal sunset" width="1280" height="800" fetchpriority="high"></a>
+        <input type="radio" name="screen" id="timer">
+        <label for="timer">Focus timer</label>
+        <a href="focus-timer.png" class="shot"><img src="focus-timer.png" alt="Attention counting down a 25-minute focus session for the first draft" width="1280" height="800" loading="lazy"></a>
+        <input type="radio" name="screen" id="filters">
+        <label for="filters">Feed filters</label>
+        <a href="youtube-filters.png" class="shot"><img src="youtube-filters.png" alt="YouTube feed filters with suggested videos hidden and the Subscriptions menu available" width="1280" height="800" loading="lazy"></a>
+      </div>
+    </section>
+    <section class="guide" id="guide" aria-labelledby="steps-title">
+      <div class="wrap">
+        <h2 id="steps-title">From a new tab to a finished draft</h2>
+        <ol class="steps">
+          <li><span>01</span><h3>Set your daily goal</h3>
+            <p>Type “Finish the first draft” on a new tab. Add a link to your document so you can reopen it in one click. Keep notes, tasks and quick links nearby.</p></li>
+          <li><span>02</span><h3>Start a Pomodoro timer</h3>
+            <p>Select <strong>Start now</strong> for 25 minutes of focus followed by a 5-minute break. Change either interval in Settings. See your progress over the past seven days.</p></li>
+          <li><span>03</span><h3>Hide the YouTube home feed</h3>
+            <p>Enable YouTube in the toolbar and grant access. Your goal can replace the home feed. Select <strong>Back to work</strong> to reopen your draft in the same focus session.</p></li>
+        </ol>
+      </div>
+    </section>
+    <section class="faq wrap" id="questions" aria-labelledby="faq-title">
+      <div>
+        <p class="eyebrow">Attention for Chrome</p>
+        <h2 id="faq-title">Before you install</h2>
+        <p>Google is reviewing Attention 1.7.0 for the Chrome Web Store. The extension runs on desktop Chrome 120 or later and supports English and Vietnamese.</p>
+      </div>
+      <div>
+        <details open>
+          <summary>Can I use the timer without filtering sites?</summary>
+          <p>Yes. Filters start off. Turn on only the sites you choose and grant access separately. You can hide suggested videos on YouTube while keeping the Subscriptions menu. Turn off a site to revoke access.</p>
+        </details>
+        <details>
+          <summary>What changes on Facebook?</summary>
+          <p>The optional Facebook filter can hide Stories and Reels shortcuts. It also adds a three-minute wait before covered videos play. The countdown advances while the video is visible and the page has focus. Pausing the feed keeps this wait active.</p>
+        </details>
+        <details>
+          <summary>Why is Attention rated Mature?</summary>
+          <p>Feed reminders and Facebook video warnings contain strong language, including frequent profanity. The Chrome Web Store requires a signed-in adult Google account for this rating.</p>
+        </details>
+        <details>
+          <summary>Where does my data go?</summary>
+          <p>Your workspace stays in your Chrome profile. You can use Attention without an Attention account. Anyone viewing a filtered page may see your goal. City lookup and optional weather use Open-Meteo. Web searches go to Chrome’s default search provider. Read the <a href="../">privacy policy</a> for details.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>Attention for Chrome</span>
+    <nav aria-label="Resources">
+      <a href="../">Privacy policy</a>
+      <a href="https://github.com/biendo27/attention_saver/issues">Support</a>
+      <a href="https://github.com/biendo27/attention_saver">Source code</a>
+    </nav>
+  </footer>
+</body>
+</html>
