@@ -1,6 +1,6 @@
 # Phát triển Attention
 
-Mục tiêu chính của Attention là đưa người dùng từ tab mới, bảng tin hoặc màn chặn về cùng một việc. Xem [cách cài và dùng](./huong-dan.md), [giao diện và thanh Facebook 1.1.0](../plans/reports/261222-0905-design-facebook-navigation.md) và [kiểm thử trình phát 1.0.1](../plans/reports/facebook-1.0.1.md). Giao diện Facebook có thể thay đổi theo thời gian và theo tài khoản.
+Mục tiêu chính của Attention là đưa người dùng từ tab mới, bảng tin hoặc màn chặn về cùng một việc. Xem [cách cài và dùng](./huong-dan.md), [đánh giá thao tác 1.2.0](../plans/reports/261222-0947-ux-audit-attention.md), [giao diện và thanh Facebook 1.1.0](../plans/reports/261222-0905-design-facebook-navigation.md) và [kiểm thử trình phát 1.0.1](../plans/reports/facebook-1.0.1.md). Giao diện Facebook có thể thay đổi theo thời gian và theo tài khoản.
 
 ## Dựng từ mã nguồn
 
@@ -43,6 +43,8 @@ Lệnh `pnpm test:live` là bước riêng có truy cập mạng. Nó mở lần
 
 | Cần thay đổi | Nơi thực hiện | Cách kiểm tra |
 |---|---|---|
+| Nhập mục tiêu, chọn việc và phím tắt | [Dòng nhập](../src/dashboard/goal-editor.tsx), [danh sách](../src/dashboard/collection.tsx), [phím tắt](../src/dashboard/shortcuts.tsx) | [Nhập và lưu ở nhiều tab](../tests/e2e/daily-goal.spec.ts) và [thao tác trong bảng](../tests/e2e/tools.spec.ts) |
+| Bảng và menu | [Hộp thoại](../src/dashboard/panel-window.tsx), [bố trí bảng](../src/dashboard/panel-placement.ts), [menu dùng chung](../src/ui/action-menu.tsx) | [Bàn phím và cửa sổ hẹp](../tests/e2e/interface.spec.ts) |
 | Mục tiêu, lưu trữ, thời gian | [Kiểu dữ liệu](../src/core/contracts.ts), [kiểm tra dữ liệu](../src/core/state-validation.ts), [khôi phục](../src/core/state-restore.ts), [đồng hồ](../src/core/state-clock.ts) | [Kiểm thử trạng thái](../tests/core/state.test.ts) và [vòng đời](../tests/e2e/lifecycle.spec.ts) |
 | Quyền và giới hạn dữ liệu | [Xác thực nơi gửi](../src/background/messages.ts), [xử lý tuần tự](../src/background/worker.ts), [đăng ký](../src/background/scripts.ts) | [Kiểm thử nền](../tests/background/worker.test.ts), [thanh công cụ](../tests/e2e/toolbar.spec.ts) và [quyền thực tế](../tests/e2e/protection.spec.ts) |
 | Bố cục một trang thay đổi | [Danh mục vùng](../src/feeds/catalog.ts) và [mẫu HTML](../tests/feeds/fixtures.ts) | [Từng vùng](../tests/feeds/regions.test.ts), [tích hợp 12 trang](../tests/e2e/sites.spec.ts) và quan sát công khai |
@@ -52,11 +54,13 @@ Lệnh `pnpm test:live` là bước riêng có truy cập mạng. Nó mở lần
 
 Dữ liệu hiện ở phiên bản 1. Mỗi thay đổi gửi một lệnh nhỏ đến tiến trình nền. Chỉ tiến trình này ghi trạng thái ứng dụng vào `chrome.storage.local`. Ghi chú mang theo nội dung trước khi sửa để phát hiện xung đột. Mỗi lần sửa vùng chỉ gửi khóa vừa đổi. Không trả nội dung đầy đủ cho mã chạy trên trang web.
 
+Lệnh `goal` tạo hoặc thay việc và kiểm tra ngày cùng mã mục tiêu dự kiến. Lệnh `goal-edit` kiểm tra mã mục tiêu, giữ dấu hoàn thành và cấp mã mới để loại bỏ bản sửa cũ. Chọn một việc làm mục tiêu tạo bản sao tên việc. Mỗi thao tác giữ nguyên danh sách việc. Dữ liệu lưu trữ không đổi cấu trúc trong 1.2.0.
+
 Khi đổi cấu trúc dữ liệu, tăng phiên bản và viết phép chuyển đổi cùng mẫu dữ liệu cũ trước khi nâng cấp. Giữ nguyên khóa định danh trang và vùng nếu chỉ cập nhật bộ chọn. Nếu thay khóa, bổ sung bước chuyển đổi. Dữ liệu đến từ phiên bản chưa được hỗ trợ phải được giữ nguyên. Dùng hồ sơ tạm để thử trước khi cập nhật hồ sơ sử dụng hằng ngày.
 
 Mỗi vùng mới cần một phần tử phải ẩn và một phần tử phải giữ trong bộ mẫu. Kiểm tra cả khi đổi đường dẫn mà trang không tải lại. Nếu số trang hoặc vùng thay đổi có chủ đích, cập nhật kiểm thử tổng số, quyền tùy chọn và tài liệu cùng lần sửa. Chỉ thêm tên miền HTTPS thực sự cần thiết.
 
-Khi thay ảnh hoặc sửa lớp nền, chạy [bài kiểm tra độ tương phản](../tests/e2e/readability.spec.ts) trên bản dựng. Bài này lần lượt nạp tám ảnh ở bốn kích thước, giữ bố cục và ẩn chữ để đo điểm sáng nhất trong vùng văn bản. Ảnh được đo ngay trong Chrome, không ghi ra đĩa.
+Khi thay ảnh hoặc sửa lớp nền, chạy [bài kiểm tra độ tương phản](../tests/e2e/readability.spec.ts) trên bản dựng. Bài này lần lượt nạp tám ảnh ở bốn kích thước, trước và sau khi chọn mục tiêu. Bài kiểm tra giữ bố cục và ẩn chữ để đo điểm sáng nhất trong vùng văn bản. Ảnh được đo ngay trong Chrome, không ghi ra đĩa.
 
 Với Facebook, kiểm tra kích thước của ô chứa liên kết. Khi chỉ liên kết biến mất, ô vẫn có thể chiếm chỗ. Giới hạn quy tắc căn giữa ở danh sách điều hướng đầu trang và giữ nguyên các liên kết trong bài viết, tìm kiếm, hộp thoại và trò chuyện. So sánh bố cục khi tạm hiện với bố cục trước khi bật. Thử cả đường dẫn tương đối lẫn tuyệt đối.
 
