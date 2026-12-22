@@ -214,3 +214,47 @@ test('late stacked toolbars, natural margins and scrolling do not hide or push d
   await expect.poll(padding).toBe(0)
   await expect(card).toHaveCount(1)
 })
+
+test('the Hacker News card stays centered when its desktop table overflows the viewport', async ({ app }) => {
+  const { tab, context, open } = app
+  await button(tab, 'Settings').click()
+  await button(tab, 'Feed filters & quotes').click()
+  const control = tab.getByRole('switch', { name: 'Hacker News', exact: true })
+  await permission(control)
+  await expect(control).toBeChecked()
+  await context.route('https://news.ycombinator.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html>
+      <style>
+        body{margin:8px}
+        #hnmain{width:85%;min-width:796px;border-spacing:0}
+        td{padding:0}
+        @media(max-width:750px){body{margin:0}#hnmain{width:100%;min-width:0}}
+      </style>
+      <center><table id="hnmain">
+        <tr><td>Header</td></tr>
+        <tr><td id="bigbox"><table class="itemlist" id="news"><tr><td>Feed</td></tr></table></td></tr>
+      </table></center>`,
+    }),
+  )
+  const page = await open('https://news.ycombinator.com/news')
+  const card = page.locator('attention-feed')
+  await expect(card).toBeVisible()
+  const ui = await accessible(page)
+  await expect.poll(ui.names).toContain('Quote options')
+  for (const width of [1440, 820, 800, 768, 751, 750, 375]) {
+    await page.setViewportSize({ width, height: 760 })
+    const bounds = await card.evaluate((el) => {
+      const { x, width, right } = el.getBoundingClientRect()
+      return { fits: x >= 0 && right <= innerWidth, center: x + width / 2 }
+    })
+    expect(bounds.fits, String(width)).toBe(true)
+    expect(Math.abs(bounds.center - width / 2)).toBeLessThanOrEqual(1)
+    const menu = await ui.point('Quote options')
+    expect(menu.x + 22).toBeLessThanOrEqual(width)
+    if (width === 768) expect((await page.locator('#hnmain').boundingBox())?.width).toBe(796)
+  }
+  await expect(page.locator('#news')).toBeHidden()
+  await ui.session.detach()
+})

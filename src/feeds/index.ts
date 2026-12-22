@@ -81,6 +81,11 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
     if (view.siteId === 'youtube' && target)
       css +=
         '\nytd-app #frosted-glass:has(~ ytd-page-manager > attention-feed) { max-height: var(--ytd-toolbar-height, 56px) !important; }'
+    // Hacker News keeps a 796px desktop table even when the window is narrower.
+    // Stay within the page's 8px gutters without resizing the header or footer.
+    if (view.siteId === 'hackernews' && target)
+      css +=
+        '\n@media (min-width: 751px) { #hnmain attention-feed { max-width: calc(100vw - 16px); margin-inline: 0 auto; } }'
     if (!css) sheet.remove()
     if (css !== sheet.textContent) sheet.textContent = css
     if (target) card.render(view)
