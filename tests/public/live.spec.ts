@@ -45,13 +45,18 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
         if (geometry && !previous) sample.paints++
         if (geometry && previous && previous !== geometry) sample.moves++
         previous = geometry
-        if (performance.now() < 5000) requestAnimationFrame(frame)
+        if (performance.now() < 9000) requestAnimationFrame(frame)
       }
       requestAnimationFrame(frame)
     })
     try {
       const response = await probe.goto('https://' + address, { waitUntil: 'commit', timeout: 10_000 })
       await probe.waitForTimeout(4100)
+      if (id === 'abc-news-au') {
+        // ABC's server-rendered sections remain untouched until pageshow.
+        await probe.waitForLoadState('load', { timeout: 6500 }).catch(() => {})
+        await probe.waitForTimeout(1300)
+      }
       const path = new URL(probe.url()).pathname.replace(/\/+$/, '') || '/'
       const rule = rules.find((s) => s.id === id)!
       const regions = rule.regions.filter((region) => region.defaultOn && region.path.test(path))
@@ -68,16 +73,33 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
           const presentation = (window as Window & { attentionProbe?: { paints: number; moves: number } })
             .attentionProbe
           const top = card && bounds ? bounds.top + parseFloat(getComputedStyle(card).paddingTop) + 18 : -1
+          const hit =
+            bounds && top >= 0 && top < innerHeight
+              ? document.elementFromPoint(bounds.left + bounds.width / 2, top)
+              : null
+          let cover = hit
+          let modal = false
+          while (cover && cover !== card) {
+            const box = cover.getBoundingClientRect()
+            if (
+              cover.matches('dialog,[role=dialog]') ||
+              (getComputedStyle(cover).position === 'fixed' &&
+                box.height >= innerHeight * 0.9 &&
+                box.width >= innerWidth * 0.9)
+            ) {
+              modal = true
+              break
+            }
+            cover = cover.parentElement
+          }
           const layout =
             bounds?.height && card
               ? {
                   ...presentation,
                   top: Math.round(top),
                   width: Math.round(bounds.width),
-                  topClear:
-                    top < 0 || top >= innerHeight
-                      ? null
-                      : document.elementFromPoint(bounds.left + bounds.width / 2, top) === card,
+                  topClear: hit === null ? null : hit === card,
+                  modal,
                   fits: bounds.left >= 0 && bounds.right <= innerWidth,
                 }
               : undefined

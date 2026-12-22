@@ -9,7 +9,11 @@ const goal = 'Write the outline'
 // These observations do not need access to any text in the closed shadow.
 function watchPaint() {
   const frames: string[] = []
-  Object.assign(window, { framesSeen: frames })
+  const resizeErrors: string[] = []
+  Object.assign(window, { framesSeen: frames, resizeErrors })
+  window.addEventListener('error', (event) => {
+    if (event.message.includes('ResizeObserver')) resizeErrors.push(event.message)
+  })
   function tick() {
     const el = document.querySelector('attention-feed')
     const rect = el?.getBoundingClientRect()
@@ -132,6 +136,9 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
       await page.evaluate((p) => history.pushState(null, '', p), path)
       await expect(card).toBeVisible()
       expect(await geometry(page)).toEqual(clear)
+      expect(
+        await page.evaluate(() => (window as Window & { resizeErrors?: string[] }).resizeErrors),
+      ).toEqual([])
       checked.push(site.id)
     })
   }

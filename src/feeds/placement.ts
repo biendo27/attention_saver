@@ -81,7 +81,10 @@ export function clearToolbars(host: HTMLElement) {
   }
 
   measure()
-  sizes.observe(host.parentElement!)
+  // Padding belongs to the host, outside its measured content box.
+  // Watching the whole parent would feed our own adjustment back into
+  // ResizeObserver during the same delivery.
+  sizes.observe(host)
   window.addEventListener('resize', schedule)
   return {
     changed(records: MutationRecord[]) {
