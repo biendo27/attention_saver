@@ -163,7 +163,11 @@ export function Dashboard({
       data-tone={prefs.showPhoto ? photo.tone : undefined}
       style={prefs.showPhoto ? { backgroundImage: 'url("' + photo.url + '")' } : undefined}
     >
-      <header className="ad-header" inert={hasPanel || !!session.expanded}>
+      <header
+        className="ad-header"
+        inert={hasPanel || !!session.expanded}
+        aria-hidden={!!session.expanded || undefined}
+      >
         <nav className="ad-launchers">
           <button aria-label={t('links')} title={t('links')} onClick={() => show('links')}>
             <span>{t('linksLabel')}</span>
@@ -249,7 +253,13 @@ export function Dashboard({
           )}
         </div>
         {prefs.showQuote && quote && (
-          <QuoteLine quote={quote} language={language} change={changeQuote} settings={() => show('quotes')} />
+          <QuoteLine
+            inactive={!!session.expanded}
+            quote={quote}
+            language={language}
+            change={changeQuote}
+            settings={() => show('quotes')}
+          />
         )}
         <div className="ad-organize">
           <button title={t('notes')} aria-label={t('notes')} onClick={() => show('notes')}>

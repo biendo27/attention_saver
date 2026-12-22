@@ -55,6 +55,10 @@
 .ad-clock-menu label:is(:focus-within, :hover) {
   background: var(--ui-hover);
 }
+.ad-greeting {
+  min-height: var(--hit);
+  align-content: center;
+}
 .ad-greeting[role='button'] {
   cursor: text;
   border-radius: 6px;

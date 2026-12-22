@@ -63,6 +63,7 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
   const { state, now, t, run, draft, setDraft, session } = props
   const { timer, goal } = state
   const { primary, pending, expanded, setHidden, start } = session
+  const [ending, setEnding] = useState(false)
   const length = goal?.text.length ?? 0
   const size = length > (expanded ? 100 : 130) ? 'long' : length > (expanded ? 32 : 65) ? 'medium' : undefined
   const phase = timer && t(timer.startedAt === null ? 'paused' : timer.phase === 'focus' ? 'focus' : 'rest')
@@ -71,7 +72,12 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
     const finish = t(working ? 'stop' : 'skip')
     const mainGoal = goal && working && !goal.done ? goal : null
     return (
-      <section className="ad-priority ad-focus">
+      <section
+        className="ad-priority ad-focus"
+        onKeyDown={(e) => {
+          if (e.repeat && e.key === 'Enter') e.preventDefault()
+        }}
+      >
         <div className="ad-phase">{working && timer.startedAt !== null ? t('focusAction') : phase}</div>
         <FocusClock timer={timer} now={now} />
         {mainGoal && (
@@ -83,9 +89,6 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
                 title={t('work')}
                 aria-label={t('work') + ' · ' + mainGoal.text}
                 onClick={start}
-                onKeyDown={(e) => {
-                  if (e.repeat && e.key === 'Enter') e.preventDefault()
-                }}
               >
                 {mainGoal.text}
                 <ArrowUpRight aria-hidden="true" />
@@ -107,7 +110,12 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
           className="ad-end"
           title={finish}
           aria-label={finish}
-          onClick={() => run({ type: working ? 'stop' : 'skip-break', timerId: timer.id })}
+          disabled={ending}
+          onClick={async () => {
+            setEnding(true)
+            await run({ type: working ? 'stop' : 'skip-break', timerId: timer.id })
+            setEnding(false)
+          }}
         >
           {working ? <Square fill="currentColor" /> : <SkipForward />}
         </button>

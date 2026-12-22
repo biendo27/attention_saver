@@ -92,3 +92,31 @@ test('reduced motion switches directly to the live controls and back', async ({ 
     await expect(tab.locator('.ad-exit > *')).toHaveCount(0)
   }
 })
+
+test('a fast stop cannot be submitted twice or leave a fading header in the tab order', async ({
+  app: { tab },
+}) => {
+  await setGoal(tab, 'Review the first draft')
+  for (let i = 0; i < 3; i++) {
+    await button(tab, 'Start now').click()
+    await expect(tab.getByRole('timer')).toBeVisible()
+    await expect(button(tab, 'Tools')).toHaveCount(0)
+    await expect(button(tab, 'Quote options')).toHaveCount(0)
+    // The header stays mounted during the fade. Its tools must only be
+    // announced when they can really receive keyboard focus.
+    await expect(tab.locator('.ad-header')).toHaveAttribute('aria-hidden', 'true')
+    const locked = await button(tab, 'Stop').evaluate(async (el: HTMLButtonElement) => {
+      el.click()
+      await Promise.resolve()
+      el.click()
+      return el.disabled
+    })
+    expect(locked).toBe(true)
+    await button(tab, 'Tools').focus()
+    await tab.keyboard.press('Enter')
+    await expect(tab.getByRole('searchbox')).toBeFocused()
+    await tab.keyboard.press('Escape')
+    await expect(tab.getByRole('alert')).toHaveCount(0)
+    expect((await state(tab)).timer).toBeNull()
+  }
+})

@@ -45,6 +45,7 @@ test('the clock reveals only its own format toggle and the greeting edits in pla
   await toggle.click()
   await expect.poll(async () => (await state(tab)).prefs.clock24).toBe(initial)
   await tab.keyboard.press('Escape')
+  expect((await greeting.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await greeting.focus()
   await greeting.press('Enter')
   await expect(tab.getByRole('textbox', { name: 'Tên của bạn' })).toBeFocused()

@@ -4,13 +4,14 @@ import type { DashboardProps, DisplayQuote, Language, QuoteChoice } from '../cor
 import { messages as m } from '../feeds/labels'
 
 type Props = {
+  inactive: boolean
   language: Language
   quote: DisplayQuote
   change: DashboardProps['changeQuote']
   settings: () => void
 }
 
-export function QuoteLine({ language: l, quote, change, settings }: Props) {
+export function QuoteLine({ inactive, language: l, quote, change, settings }: Props) {
   const id = useId()
   const toolbar = useRef<HTMLDivElement>(null)
   const [pending, setPending] = useState<QuoteChoice | null>(null)
@@ -25,6 +26,9 @@ export function QuoteLine({ language: l, quote, change, settings }: Props) {
     measure()
     return () => observer.disconnect()
   }, [quote.text])
+  useLayoutEffect(() => {
+    if (inactive && toolbar.current?.matches(':popover-open')) toolbar.current.hidePopover()
+  }, [inactive])
   async function choose(command: QuoteChoice) {
     if (pending) return
     setPending(command)
@@ -38,7 +42,7 @@ export function QuoteLine({ language: l, quote, change, settings }: Props) {
     }
   }
   return (
-    <div className="ad-quote">
+    <div className="ad-quote" inert={inactive} aria-hidden={inactive || undefined}>
       <blockquote>
         <button
           aria-label={m.optionsQuote[l]}
