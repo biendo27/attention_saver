@@ -12,15 +12,15 @@ Xem tab mới bằng [tiếng Việt](./images/1.3.2/vi-ready.jpg) hoặc [tiế
 4. Bấm [Chọn trang cần lọc](./images/1.4.0/popup-first.png) (**Choose sites to filter**) để mở [danh sách 12 trang](./images/1.4.0/popup-sites.png). Ví dụ, bật công tắc **YouTube** rồi cấp quyền khi Chrome hỏi. Nếu cửa sổ tự đóng, mở lại Attention để kiểm tra dòng **Đang lọc 1 trang** (**Filtering 1 site**).
 5. Mở một tab mới. Nếu Chrome hỏi có giữ trang mới của Attention, chọn giữ. Nếu Momentum đang chiếm tab mới, bạn có thể tắt Momentum ở trang tiện ích. Khi đã kiểm tra xong bộ lọc, bạn có thể tắt News Feed Eradicator để tránh hai bộ lọc tác động cùng lúc.
 
-Nếu dùng [bản ZIP 1.6.1](../release/attention-1.6.1.zip), hãy giải nén một lần vào thư mục cố định rồi chọn thư mục chứa `manifest.json` ở bước 2. Bản ZIP và thư mục trên máy có cùng nội dung. Chỉ cài một bản.
+Nếu dùng [bản ZIP 1.6.2](../release/attention-1.6.2.zip), hãy giải nén một lần vào thư mục cố định rồi chọn thư mục chứa `manifest.json` ở bước 2. Bản ZIP và thư mục trên máy có cùng nội dung. Chỉ cài một bản.
 
 ### Cập nhật từ phiên bản cũ
 
-1. Nếu cài từ [release/attention](../release/attention) trên máy này, thư mục đã được cập nhật. Nếu bạn từng giải nén ZIP ở nơi khác, hãy giải nén [ZIP 1.6.1](../release/attention-1.6.1.zip) vào đúng thư mục cũ. Giữ nguyên hồ sơ Chrome để giữ dữ liệu.
-2. Mở `chrome://extensions/`, kiểm tra **Developer mode** đang bật rồi bấm **Reload** trên thẻ Attention, kể cả khi Chrome đã hiển thị phiên bản **1.6.1**. Bước này giúp Chrome nạp tiến trình nền mới.
-3. Tải lại Facebook và các trang đang lọc, rồi mở tab mới. Bản 1.6.1 dùng lại quyền đã cấp cho từng trang. Không cần gỡ bản đang dùng.
+1. Nếu cài từ [release/attention](../release/attention) trên máy này, thư mục đã được cập nhật. Nếu bạn từng giải nén ZIP ở nơi khác, hãy giải nén [ZIP 1.6.2](../release/attention-1.6.2.zip) vào đúng thư mục cũ. Giữ nguyên hồ sơ Chrome để giữ dữ liệu.
+2. Mở `chrome://extensions/`, kiểm tra **Developer mode** đang bật rồi bấm **Reload** trên thẻ Attention, kể cả khi Chrome đã hiển thị phiên bản **1.6.2**. Bước này giúp Chrome nạp tiến trình nền mới.
+3. Tải lại Facebook và các trang đang lọc, rồi mở tab mới. Bản 1.6.2 dùng lại quyền đã cấp cho từng trang. Không cần gỡ bản đang dùng.
 
-Dấu cam cạnh logo trên [thẻ Attention trong Chrome](./images/1.6.1/extension.png) cho biết tiện ích được cài từ thư mục đã giải nén. Bản 1.6.0 thay đổi cách đo thanh điều hướng và video trên Facebook để tránh cảnh báo `cross-world-for-csp` khi trang vừa tải ảnh nền. Nếu muốn kiểm tra lại, sau khi bấm **Reload**, vào **Errors** của Attention và bấm **Clear all** để xóa các bản ghi cũ. Nhấn **F5** trên Facebook, vào Tin nhắn rồi quay về Trang chủ và kiểm tra xem có cảnh báo mới hay không.
+Dấu cam cạnh logo trên [thẻ Attention trong Chrome](./images/1.6.2/extension.png) cho biết tiện ích được cài từ thư mục đã giải nén. Bản 1.6.0 thay đổi cách đo thanh điều hướng và video trên Facebook để tránh cảnh báo `cross-world-for-csp` khi trang vừa tải ảnh nền. Nếu muốn kiểm tra lại, sau khi bấm **Reload**, vào **Errors** của Attention và bấm **Clear all** để xóa các bản ghi cũ. Nhấn **F5** trên Facebook, vào Tin nhắn rồi quay về Trang chủ và kiểm tra xem có cảnh báo mới hay không.
 
 ## Bắt đầu công việc
 
@@ -125,7 +125,7 @@ Bấm dòng trạng thái trong tiện ích để bật hoặc tắt từng tran
 
 Có 46 vùng trên 12 trang gồm Facebook, Instagram, YouTube, Reddit, X, LinkedIn, Threads, Bluesky, Substack, GitHub, Hacker News và ABC News Australia. Các trang đều tắt khi mới cài.
 
-- Thẻ nền núi hiện tên việc, câu nhắc và một nút quay về làm việc. Bộ lọc ẩn bảng tin ngay. Khi bố cục ổn định, thẻ hiện ở giữa phần cửa sổ dưới thanh điều hướng. Nếu cột hẹp, thẻ nằm gọn trong cột để không che các thanh bên.
+- Thẻ nền núi hiện tên việc, câu nhắc và một nút quay về làm việc. Bộ lọc ẩn bảng tin ngay. Khi bố cục ổn định, thẻ hiện ở đầu bảng tin, cách mép trên vùng nội dung 16 px và căn giữa theo chiều ngang. Nếu cột hẹp, thẻ nằm gọn trong cột để không che các thanh bên.
 - Để tạm hiện bảng tin, vào **Bộ lọc**, chọn trang và dùng **Tạm dừng bộ lọc**. Có thể chọn 5, 15, 30 hoặc 60 phút và kết thúc sớm. Thẻ trên trang không còn nút nhấn giữ.
 - Trên YouTube, **Trình đơn Khám phá** và **Trình đơn Kênh đăng ký** hoạt động độc lập. Mặc định khi bật lọc YouTube, Attention ẩn Khám phá và giữ Kênh đăng ký. Chỉ đánh dấu **Subscriptions menu** nếu bạn muốn ẩn cả lối tắt và danh sách kênh đã đăng ký.
 - Khi bật bảo vệ Facebook, mặc định Attention ẩn bảng tin, **Tin** (Stories) và ba nhóm lối tắt trên thanh trên cùng lẫn thanh bên. Trong **Ẩn trên Facebook**, bạn có thể bỏ tích riêng **Lối tắt Reels và Watch**, **Lối tắt Marketplace** hoặc **Lối tắt Trò chơi** để hiện lại. Các ô còn lại tự dồn vào giữa thanh trên cùng. Xem ảnh [trước](./images/1.1.0/facebook-navigation-before.png) và [sau](./images/1.1.0/facebook-navigation.png) trên Facebook.
@@ -149,7 +149,7 @@ Mục tiêu, URL công việc, tên, ghi chú, danh sách việc, cài đặt v�
 1. Mở tab mới và tải lại vài lần. Nếu có nhiều câu đang bật, câu ở cuối trang phải thay đổi. Đặt một mục tiêu ngắn kèm đường dẫn tài liệu. Kiểm tra một lần bấm **Làm ngay** và một lần **Quay lại làm việc** đều mở đúng tài liệu, giữ cùng đồng hồ.
 2. Trên Facebook, kiểm tra trang chủ ẩn bảng tin, Stories, Reels, Marketplace và Trò chơi. Với thanh năm ô, **Trang chủ** và **Nhóm** sẽ nằm cạnh nhau ở giữa. Mở một bài viết, Messenger, tìm kiếm và một nhóm để kiểm tra các phần cần giữ.
 3. Mở đường dẫn Reel. Hình cần bị che và tiếng dừng. Nhìn số giây, chuyển tab 10 giây rồi quay lại. Thời gian đã chờ phải được giữ. Kiểm tra nút xem chỉ xuất hiện sau đủ ba phút, và Reel tiếp theo lại bắt đầu từ 03:00.
-4. Trên [trang chủ YouTube mô phỏng](./images/1.6.1/youtube.png), thẻ nằm giữa vùng dưới thanh tìm kiếm. Khi dùng YouTube, thử mở và thu gọn thanh bên rồi nhấn **Alt + Q** và **Esc**. Mở một video để kiểm tra thanh điều hướng trở lại như cũ.
+4. Trên [trang chủ YouTube mô phỏng](./images/1.6.2/youtube.png), mép trên thẻ cách thanh tìm kiếm 16 px. Mở bảng tuỳ chọn sẽ làm thẻ dài xuống phía dưới. Khi dùng YouTube, thử mở và thu gọn thanh bên rồi nhấn **Alt + Q** và **Esc**. Mở một video để kiểm tra thanh điều hướng trở lại như cũ.
 5. Thử video trong nhóm, trang cá nhân và khi đang tạm hiện bảng tin. Nếu bộ lọc bỏ sót, kiểm tra quyền, tải lại trang và xem [báo cáo kiểm thử Facebook 1.0.1](../plans/reports/facebook-1.0.1.md) cùng [bản ghi xác minh trước](../plans/reports/attention-verification.md). Khi báo lỗi, ghi đường dẫn dạng chung và vùng bị sót, bỏ thông tin tài khoản.
 
 Xem [kết quả của 1.3.1](../plans/reports/261222-1147-review-card-focus.md) để phân biệt trang dựng lại, trang công khai và bố cục sau khi đăng nhập. Nếu hộp thoại đăng nhập của trang đang phủ lên nội dung, thẻ vẫn ở phía sau hộp thoại.
