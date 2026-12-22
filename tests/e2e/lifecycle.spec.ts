@@ -20,8 +20,8 @@ test('one-minute Pomodoro, background restart, automatic break and a minute on t
   await button(tab, 'Settings').click()
   await tab.getByLabel('Focus (min)').fill('1')
   await tab.getByLabel('Break (min)').fill('1')
-  await button(tab, 'Save').click()
-  await expect(button(tab, 'Saved')).toBeVisible()
+  await tab.getByLabel('Break (min)').press('Enter')
+  await expect.poll(async () => (await state(tab)).prefs).toMatchObject({ focusMinutes: 1, breakMinutes: 1 })
   await button(tab, 'Close').click()
   await button(tab, 'Start now').click()
   await expect(tab.getByRole('timer')).toBeVisible()
@@ -71,7 +71,7 @@ test('the first read after an overnight shutdown clears only the old goal and pr
     tasks: [task],
     revision: old.revision + 1,
   })
-  await expect(button(tab, 'What matters most today?')).toBeVisible()
+  await expect(tab.getByRole('textbox', { name: 'What matters most today?' })).toBeVisible()
   const restored = await state(tab)
   expect(restored).toMatchObject({ day: old.day, goal: null, notes: 'Keep these notes', tasks: [task] })
   const when = await tab.evaluate(async () => (await chrome.alarms.get('attention'))!.scheduledTime)

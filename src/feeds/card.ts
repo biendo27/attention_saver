@@ -84,6 +84,7 @@ export function createCard() {
       if (preferences.theme === 'system') dark?.addEventListener('change', theme)
       else dark?.removeEventListener('change', theme)
       theme()
+      title.hidden = !priority
       title.textContent = (priority?.done ? copy.done : copy.goal)[l]
       goal.textContent = priority?.text || copy.empty[l]
       goal.classList.toggle('long', goal.textContent.length > 64)

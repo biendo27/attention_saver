@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Download, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
+import { ActionMenu } from '../ui/action-menu'
 import type { Dispatch, Language, QuoteList, Quotes } from '../core/contracts'
 import { messages as m } from './labels'
 import { exportQuotes, importQuotes } from './quotes'
@@ -15,16 +17,34 @@ function download(list: QuoteList) {
 
 const blank = { text: '', author: '' }
 
+export function useQuoteEditor() {
+  const [draft, setDraft] = useState<QuoteList | null>(null)
+  const [discarding, setDiscarding] = useState(false)
+  const initial = useRef<QuoteList | null>(null)
+  function edit(next: QuoteList | null) {
+    if (!next || draft?.id !== next.id) initial.current = next
+    setDraft(next)
+    setDiscarding(false)
+  }
+  function back() {
+    if (draft !== initial.current) setDiscarding(true)
+    else edit(null)
+  }
+  return { draft, edit, discarding, back, keep: () => setDiscarding(false) }
+}
+
 export function Collections({
   language: l,
   quotes,
   dispatch,
+  editor: { draft, edit, discarding, keep },
 }: {
   language: Language
   quotes: Quotes
   dispatch: Dispatch
+  editor: ReturnType<typeof useQuoteEditor>
 }) {
-  const [draft, edit] = useState<QuoteList | null>(null)
+  const upload = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<'invalid' | 'limit' | 'error' | null>(null)
   const [reading, setReading] = useState(false)
   const others = quotes.lists.filter((list) => list.id !== draft?.id)
@@ -58,19 +78,39 @@ export function Collections({
   }
 
   return (
-    <section>
-      <h3>{m.quotes[l]}</h3>
+    <section className="af-settings af-quotes">
       {draft ? (
         <fieldset disabled={reading}>
-          <label>
-            {m.name[l]}
+          <label className="af-list-title">
+            <span className="visually-hidden">{m.name[l]}</span>
             <input
               type="text"
+              autoFocus
+              placeholder={m.name[l]}
               value={draft.name}
               maxLength={80}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing)
+                  e.currentTarget.closest('fieldset')?.querySelector('textarea')?.focus()
+              }}
               onChange={(e) => edit({ ...draft, name: e.target.value })}
             />
           </label>
+          {discarding && (
+            <div className="af-row af-discard">
+              <span role="alert">{m.discard[l]}</span>
+              <button onClick={keep}>{m.keep[l]}</button>
+              <button
+                className="ad-danger"
+                onClick={() => {
+                  edit(null)
+                  setError(null)
+                }}
+              >
+                {m.discardLabel[l]}
+              </button>
+            </div>
+          )}
           <div className="af-items">
             {draft.quotes.map((q, i) => (
               <div key={i} className="af-row">
@@ -95,24 +135,36 @@ export function Collections({
                 />
                 <button
                   type="button"
+                  aria-label={m.remove[l] + ' ' + (i + 1)}
+                  title={m.remove[l]}
                   onClick={() => edit({ ...draft, quotes: draft.quotes.filter((_, idx) => idx !== i) })}
                 >
-                  {m.remove[l]}
+                  <X />
                 </button>
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            disabled={draft.quotes.length >= available}
-            onClick={() => edit({ ...draft, quotes: [...draft.quotes, blank] })}
-          >
-            {m.append[l]}
-          </button>
-          <p>{m.format[l]}</p>
-          <label>
-            {m.csv[l]}
+          <div className="af-row af-add">
+            <button
+              type="button"
+              disabled={draft.quotes.length >= available}
+              onClick={() => {
+                edit({ ...draft, quotes: [...draft.quotes, blank] })
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLTextAreaElement>('.af-items > div:last-child textarea')?.focus(),
+                )
+              }}
+            >
+              <Plus />
+              {m.append[l]}
+            </button>
+            <button type="button" title={m.format[l]} onClick={() => upload.current?.click()}>
+              <Upload />
+              {m.csv[l]}
+            </button>
             <input
+              hidden
+              ref={upload}
               type="file"
               accept=".csv,text/csv"
               onChange={(e) => {
@@ -121,8 +173,8 @@ export function Collections({
                 if (file) void addFile(file)
               }}
             />
-          </label>
-          <div className="af-row">
+          </div>
+          <div className="af-row af-save">
             <button
               type="button"
               className="ad-solid"
@@ -143,15 +195,6 @@ export function Collections({
               }}
             >
               {m.save[l]}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                edit(null)
-                setError(null)
-              }}
-            >
-              {m.cancel[l]}
             </button>
           </div>
         </fieldset>
@@ -177,27 +220,27 @@ export function Collections({
                 />
                 {list.name} ({list.quotes.length})
               </label>
-              <button
-                type="button"
-                onClick={() => {
-                  edit(list)
-                  setError(null)
-                }}
-              >
-                {m.edit[l]}
-              </button>
-              <button type="button" onClick={() => download(list)}>
-                {m.export[l]}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm(m.confirm[l] + ' ' + list.name))
-                    void save({ ...quotes, lists: quotes.lists.filter((q) => q.id !== list.id) })
-                }}
-              >
-                {m.remove[l]}
-              </button>
+              <ActionMenu
+                label={m.options[l]}
+                actions={[
+                  {
+                    label: m.edit[l],
+                    icon: Pencil,
+                    invoke: () => {
+                      edit(list)
+                      setError(null)
+                    },
+                  },
+                  { label: m.export[l], icon: Download, invoke: () => download(list) },
+                  {
+                    label: m.remove[l],
+                    icon: Trash2,
+                    danger: true,
+                    confirm: m.confirm[l],
+                    invoke: () => save({ ...quotes, lists: quotes.lists.filter((q) => q.id !== list.id) }),
+                  },
+                ]}
+              />
             </div>
           ))}
           <div className="af-row">
@@ -209,13 +252,18 @@ export function Collections({
                 setError(null)
               }}
             >
+              <Plus />
               {m.newList[l]}
             </button>
             {(quotes.lists.length >= 50 || available < 1) && <p>{m.limit[l]}</p>}
           </div>
         </>
       )}
-      {error && <p role="alert">{m[error][l]}</p>}
+      {error && (
+        <p role="alert">
+          {m[error][l]} {error === 'invalid' && m.format[l]}
+        </p>
+      )}
     </section>
   )
 }

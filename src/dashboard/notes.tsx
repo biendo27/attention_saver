@@ -76,7 +76,7 @@ export function useNotes(notes: string, dispatch: Dispatch, t: Translate) {
             if (!failed) delay.current = window.setTimeout(() => void flush.current(), 300)
           }}
         />
-        {failed ? (
+        {failed && (
           <>
             <p role="alert">{t('conflict')}</p>
             <div className="ad-row">
@@ -103,8 +103,6 @@ export function useNotes(notes: string, dispatch: Dispatch, t: Translate) {
               </button>
             </div>
           </>
-        ) : (
-          <small role="status">{t(draft === null ? 'saved' : 'saving')}</small>
         )}
       </>
     ),

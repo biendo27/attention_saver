@@ -1,28 +1,21 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
-import {
-  SlidersHorizontal,
-  LayoutGrid,
-  ArrowLeft,
-  X,
-  Link2,
-  ListChecks,
-  NotebookPen,
-  ChartColumn,
-  ChevronRight,
-  PanelsTopLeft,
-} from 'lucide-react'
+import { SlidersHorizontal, LayoutGrid, ChevronRight, PanelsTopLeft } from 'lucide-react'
+import { Collections, useQuoteEditor } from '../feeds/collections'
 import type { DashboardProps, Action } from '../core/contracts'
 import { translate } from './labels'
 import { Priority } from './priority'
+import { goalDraft } from './goal-editor'
 import { Weather } from './weather'
-import { Collection, Stats, Settings, SearchForm } from './tools'
+import { Stats, SearchForm } from './tools'
+import { Collection } from './collection'
+import { Settings, WeatherOptions } from './settings'
+import { ToolList, toolItems, Shortcuts, useShortcuts, type Panel } from './shortcuts'
 import { useNotes } from './notes'
+import { PanelWindow } from './panel-window'
 import './style.css'
 import './priority.css'
 import './dialog.css'
-
-const tools = { links: Link2, tasks: ListChecks, notes: NotebookPen, stats: ChartColumn }
-type Panel = 'settings' | 'tools' | 'feeds' | keyof typeof tools
+import './panels.css'
 
 export function Dashboard({
   state,
@@ -37,10 +30,14 @@ export function Dashboard({
 }: DashboardProps) {
   const { prefs, language } = state
   const t = translate(language)
+  const [draft, setDraft] = useState(() =>
+    location.hash === '#goal' && (!state.goal || state.goal.done) ? goalDraft(state, 'new') : null,
+  )
   const [now, setNow] = useState(Date.now)
   const [panel, setPanel] = useState<Panel | null>(initialPanel ?? null)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const quoteEditor = useQuoteEditor()
   const opener = useRef<HTMLElement | null>(null)
+  const returnToGoal = useRef(false)
   const [error, setError] = useState(false)
   const notes = useNotes(state.notes, dispatch, t)
   async function run(action: Action) {
@@ -56,9 +53,37 @@ export function Dashboard({
   function show(next: Panel | null) {
     if (!panel && next && document.activeElement instanceof HTMLElement)
       opener.current = document.activeElement
+    if (panel === 'settings' && document.activeElement instanceof HTMLInputElement)
+      document.activeElement.blur()
     if (panel === 'notes') notes.flush()
+    if (panel === 'quotes') quoteEditor.keep()
     setError(false)
     setPanel(next)
+  }
+  function focusGoal() {
+    document.querySelector<HTMLElement>('#ad-goal, .ad-priority .ad-primary')?.focus({ preventScroll: true })
+  }
+  useShortcuts(!panel, (key) => {
+    if (key === 'goal') {
+      if (state.goal && !draft) setDraft(goalDraft(state, 'text'))
+      else focusGoal()
+    } else show(key === 'search' ? 'tools' : key)
+  })
+  async function promoteTask(text: string) {
+    if (text.length > 200) setDraft(goalDraft(state, 'new', text))
+    else {
+      const saved = await run({
+        type: 'goal',
+        day: state.day,
+        expectedId: state.goal?.id ?? null,
+        text,
+        url: '',
+      })
+      if (!saved) return
+      setDraft(null)
+    }
+    returnToGoal.current = true
+    show(null)
   }
   useEffect(() => {
     const update = () => {
@@ -71,25 +96,43 @@ export function Dashboard({
       document.removeEventListener('visibilitychange', update)
     }
   }, [state.timer?.id])
-  // An autofocus input may mount before showModal can remember the opener.
   useLayoutEffect(() => {
-    const node = dialog.current
-    if (!panel || !node) {
-      opener.current?.focus({ preventScroll: true })
-      opener.current = null
-      return
-    }
-    node.showModal()
-    node.scrollTop = 0
-    const initial = opener.current?.closest('.ad-weather') ? '[name="query"]' : '[data-initial]'
-    const target = node.querySelector<HTMLElement>(initial) ?? node.querySelector<HTMLElement>('h2')
-    target?.focus()
-    return () => node.close()
+    if (panel) return
+    if (returnToGoal.current) focusGoal()
+    else opener.current?.focus({ preventScroll: true })
+    returnToGoal.current = false
+    opener.current = null
   }, [panel])
   const date = new Date(now)
   const hour = date.getHours()
   const greeting = t(hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
-  const parent = panel === 'feeds' ? 'settings' : panel && panel in tools ? 'tools' : null
+  const wide = panel === 'feeds' || panel === 'quotes'
+  const parent = wide ? 'settings' : panel && panel in toolItems ? 'tools' : null
+  const welcome = !state.goal && !state.timer
+  const showCompactClock = !welcome && (prefs.showClock || prefs.showGreeting)
+  const clock = (
+    <>
+      {prefs.showClock && (
+        <time>
+          {new Intl.DateTimeFormat(language, {
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: prefs.clock24 ? 'h23' : 'h12',
+          })
+            .formatToParts(date)
+            .map((part, i) =>
+              part.type === 'dayPeriod' ? <small key={i}>{part.value}</small> : part.value.trim(),
+            )}
+        </time>
+      )}
+      {prefs.showGreeting && (
+        <span>
+          {greeting}
+          {prefs.name ? ', ' + prefs.name : ''}.
+        </span>
+      )}
+    </>
+  )
   const commands = { t, run }
   const failure = error && (
     <p className="ad-error" role="alert">
@@ -102,42 +145,29 @@ export function Dashboard({
       lang={language}
       style={prefs.showPhoto && photoUrl ? { backgroundImage: 'url("' + photoUrl + '")' } : undefined}
     >
-      <header className="ad-header">
-        <div>
-          {prefs.showClock && (
-            <time>
-              {date.toLocaleTimeString(language, {
-                hour: '2-digit',
-                minute: '2-digit',
-                hourCycle: prefs.clock24 ? 'h23' : 'h12',
-              })}
-            </time>
+      {(showCompactClock || prefs.showWeather) && (
+        <header className="ad-header">
+          {showCompactClock && <div>{clock}</div>}
+          {prefs.showWeather && (
+            <Weather
+              {...{
+                t,
+                getWeather,
+                city: prefs.city,
+                celsius: prefs.celsius,
+                open: () => show('weather'),
+              }}
+            />
           )}
-          {prefs.showGreeting && (
-            <span>
-              {greeting}
-              {prefs.name ? ', ' + prefs.name : ''}.
-            </span>
-          )}
-        </div>
-        {prefs.showWeather && (
-          <Weather
-            {...{
-              t,
-              getWeather,
-              city: prefs.city,
-              celsius: prefs.celsius,
-              open: () => show('settings'),
-            }}
-          />
-        )}
-      </header>
+        </header>
+      )}
       <main>
-        <Priority {...commands} state={state} now={now} />
+        {welcome && (prefs.showClock || prefs.showGreeting) && <div className="ad-welcome">{clock}</div>}
+        <Priority {...commands} state={state} now={now} draft={draft} setDraft={setDraft} />
         {!panel && failure}
       </main>
       <footer className="ad-footer">
-        <button aria-haspopup="dialog" onClick={() => show('settings')}>
+        <button aria-haspopup="dialog" aria-expanded={panel === 'settings'} onClick={() => show('settings')}>
           <SlidersHorizontal />
           {t('settings')}
         </button>
@@ -146,78 +176,69 @@ export function Dashboard({
             “{quote.text}”{quote.author && <cite> — {quote.author}</cite>}
           </blockquote>
         )}
-        <button aria-haspopup="dialog" onClick={() => show('tools')}>
+        <button
+          aria-haspopup="dialog"
+          aria-expanded={panel === 'tools' || parent === 'tools'}
+          onClick={() => show('tools')}
+        >
           <LayoutGrid />
           {t('tools')}
           {notes.failed && ' !'}
         </button>
       </footer>
       {panel && (
-        <dialog
-          ref={dialog}
-          className={'ad-dialog ' + (panel === 'feeds' ? 'ad-wide' : '')}
-          aria-labelledby="attention-title"
-          onCancel={(event) => {
-            event.preventDefault()
-            show(null)
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) show(null)
-          }}
+        <PanelWindow
+          panel={panel}
+          parent={parent}
+          t={t}
+          show={show}
+          onBack={panel === 'quotes' && quoteEditor.draft ? quoteEditor.back : undefined}
         >
-          <section>
-            <div className="ad-bar">
-              {parent && (
-                <button title={t('back')} aria-label={t('back')} onClick={() => show(parent)}>
-                  <ArrowLeft />
-                </button>
+          {failure}
+          {panel === 'feeds' ? (
+            feedSettings
+          ) : panel === 'quotes' ? (
+            <Collections language={language} quotes={state.quotes} dispatch={dispatch} editor={quoteEditor} />
+          ) : (
+            <div className="ad-body" key={panel}>
+              {panel === 'tools' && (
+                <>
+                  <SearchForm search={search} t={t} />
+                  <ToolList t={t} failed={notes.failed} show={show} />
+                </>
               )}
-              <h2 tabIndex={-1} id="attention-title">
-                {t(panel)}
-              </h2>
-              <button title={t('close')} aria-label={t('close')} onClick={() => show(null)}>
-                <X />
-              </button>
+              {panel === 'weather' && (
+                <WeatherOptions
+                  {...commands}
+                  prefs={prefs}
+                  findCities={findCities}
+                  close={() => show(null)}
+                />
+              )}
+              {panel === 'settings' && (
+                <>
+                  <button className="ad-option" onClick={() => show('feeds')}>
+                    <PanelsTopLeft />
+                    {t('feeds')}
+                    <ChevronRight />
+                  </button>
+                  <Settings {...commands} prefs={prefs} findCities={findCities} />
+                </>
+              )}
+              {panel === 'tasks' && (
+                <Collection
+                  {...commands}
+                  items={state.tasks}
+                  promotion={{ replace: !!state.goal || !!draft?.text.trim(), useTask: promoteTask }}
+                />
+              )}
+              {panel === 'links' && <Collection {...commands} items={state.links} />}
+              {panel === 'shortcuts' && <Shortcuts t={t} />}
+              {panel === 'notes' && notes.content}
+              {panel === 'stats' && <Stats t={t} state={state} now={now} />}
             </div>
-            {failure}
-            {panel === 'feeds' ? (
-              feedSettings
-            ) : (
-              <div className="ad-body" key={panel}>
-                {panel === 'tools' && (
-                  <>
-                    <SearchForm search={search} t={t} />
-                    {(Object.keys(tools) as (keyof typeof tools)[]).map((key) => {
-                      const Icon = tools[key]
-                      return (
-                        <button className="ad-option" key={key} onClick={() => show(key)}>
-                          <Icon />
-                          {t(key)}
-                          {key === 'notes' && notes.failed && ' !'}
-                          <ChevronRight />
-                        </button>
-                      )
-                    })}
-                  </>
-                )}
-                {panel === 'settings' && (
-                  <>
-                    <button className="ad-option" onClick={() => show('feeds')}>
-                      <PanelsTopLeft />
-                      {t('feeds')}
-                      <ChevronRight />
-                    </button>
-                    <Settings {...commands} prefs={prefs} findCities={findCities} />
-                  </>
-                )}
-                {panel === 'tasks' && <Collection {...commands} tasks={state.tasks} />}
-                {panel === 'links' && <Collection {...commands} links={state.links} />}
-                {panel === 'notes' && notes.content}
-                {panel === 'stats' && <Stats t={t} state={state} now={now} />}
-              </div>
-            )}
-          </section>
-        </dialog>
+          )}
+        </PanelWindow>
       )}
     </div>
   )

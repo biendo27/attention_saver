@@ -11,7 +11,7 @@ body {
   color: inherit;
 }
 main {
-  padding: 20px 20px 12px;
+  padding: 18px 18px 10px;
 }
 h1,
 .enabled {
@@ -20,27 +20,21 @@ h1,
   gap: 10px;
 }
 h1 {
-  font-size: var(--ui-title);
+  font-size: 19px;
   font-weight: 670;
   letter-spacing: -0.042em;
-  margin: 0 0 20px;
+  margin: 0 0 16px;
 }
 fieldset {
   border: 0;
-  margin: 0 0 18px;
+  margin: 0 0 12px;
   padding: 0;
-}
-legend {
-  color: var(--ui-muted);
-  padding: 0;
-  margin-bottom: 8px;
-  font-size: var(--ui-small);
 }
 .choices {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--ui-radius);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 13px;
   background: var(--ui-subtle);
 }
 label {
@@ -49,9 +43,8 @@ label {
   align-items: center;
   justify-content: center;
   flex: 1;
-  gap: 6px;
   min-height: var(--ui-touch);
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   transition: background-color var(--ui-press);
 }
@@ -63,20 +56,11 @@ input {
   height: 100%;
   opacity: 0;
 }
-label svg {
-  display: none;
-}
 label:has(:checked) {
   background: var(--ui-surface);
   color: var(--ui-accent);
   font-weight: 650;
   box-shadow: 0 1px 4px #061f1721;
-}
-label:has(:checked) svg {
-  display: block;
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.3;
 }
 label:has(:focus-visible) {
   outline: 2px solid var(--ui-ring);
@@ -100,8 +84,10 @@ button:hover:enabled {
   background: color-mix(in srgb, var(--ui-accent) 86%, var(--ui-on-accent));
 }
 .enabled {
-  background: var(--ui-active);
+  background: transparent;
   color: var(--ui-accent);
+  font-weight: 560;
+  padding-inline: 10px;
 }
 .enabled small {
   display: block;
@@ -111,10 +97,15 @@ button:hover:enabled {
 .settings {
   color: var(--ui-text);
   background: transparent;
-  margin-top: 6px;
-  font-weight: 550;
+  margin-top: 4px;
+  padding-inline: 10px;
+  font-weight: 510;
   justify-content: flex-start;
   gap: 10px;
+}
+.enabled + .settings {
+  border-top: 1px solid var(--ui-line);
+  border-radius: 0;
 }
 .settings svg {
   color: var(--ui-muted);

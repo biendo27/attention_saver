@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
+import { Collections, useQuoteEditor } from '../../src/feeds/collections'
 import type { AppState, Language } from '../../src/core/contracts'
 import { sites } from '../../src/feeds/catalog'
 import { FeedSettings } from '../../src/feeds/settings'
@@ -67,7 +68,6 @@ it('calls grants synchronously, dispatches local changes and saves a Vietnamese 
       expect(toggleSite).toHaveBeenCalledWith('facebook', true)
     })
     await render('vi')
-    expect(mount.textContent).toContain('Trích dẫn mỗi ngày')
     const regions = mount.querySelectorAll<HTMLInputElement>('.af-regions input')
     await act(async () => {
       regions[0].click()
@@ -83,6 +83,17 @@ it('calls grants synchronously, dispatches local changes and saves a Vietnamese 
       siteId: 'facebook',
       patch: { regions: { 'home-stories': false } },
     })
+    function Lists() {
+      return (
+        <Collections
+          language="vi"
+          quotes={{ builtIn: true, lists: [] }}
+          editor={useQuoteEditor()}
+          dispatch={dispatch}
+        />
+      )
+    }
+    await act(async () => root.render(<Lists />))
     await act(async () => button('Danh sách mới').click())
     await act(async () => change(mount.querySelector('section input[type=text]')!, 'Thử'))
     await act(async () => change(mount.querySelector('textarea')!, 'Một việc'))

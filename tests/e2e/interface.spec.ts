@@ -17,8 +17,7 @@ async function fits(page: Page) {
 test('keyboard users can save and start immediately, then return from the tools dialog', async ({
   app: { tab },
 }) => {
-  await button(tab, 'What matters most today?').focus()
-  await tab.keyboard.press('Enter')
+  await tab.keyboard.press('g')
   const input = tab.getByRole('textbox', { name: 'What matters most today?' })
   await expect(input).toBeFocused()
   await input.fill('Write a one-page proposal')
@@ -63,6 +62,9 @@ test('weather settings stay compact and opening the city picker never requests p
   await expect(unit).toHaveValue('F')
   await fits(tab)
   await weather.click()
+  await expect(tab.getByRole('dialog')).toHaveCount(0)
+  await expect(button(tab, 'Choose city')).toHaveCount(0)
+  await button(tab, 'Settings').click()
   await expect(weather).not.toBeChecked()
   await expect(city).toHaveCount(0)
   expect(await tab.evaluate(async () => (await chrome.permissions.getAll()).origins)).toEqual([])
@@ -125,6 +127,7 @@ test('filters, popup and video controls stay usable at narrow widths in Vietname
   }
   await button(tab, 'Facebook').press('Enter')
   await expect(tab.getByRole('checkbox', { name: 'Bảng tin trang chủ' })).toBeFocused()
+  await button(tab, 'Trích dẫn').click()
   await button(tab, 'Danh sách mới').click()
   await fits(tab)
   await button(tab, 'Đóng').click()

@@ -1,7 +1,6 @@
 .af-settings {
   display: grid;
   grid-template-columns: minmax(232px, 31%) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
   overflow-wrap: anywhere;
 }
 .af-settings fieldset {
@@ -11,14 +10,13 @@
   border: none;
 }
 .af-settings .af-catalog {
-  grid-area: 1 / 1 / 3 / 2;
+  grid-area: 1 / 1 / 2 / 2;
   border-inline-end: 1px solid var(--ui-line);
   background: var(--ui-subtle);
-  padding: 20px 14px;
-}
-.af-catalog > p {
-  margin: 0 10px 12px;
-  text-wrap: pretty;
+  padding: 12px;
+  max-height: calc(90dvh - 74px);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .af-site {
   display: grid;
@@ -152,7 +150,8 @@
   color: var(--ui-text);
   background: var(--ui-surface);
 }
-.af-settings button:not(.af-site button, .ad-solid) {
+.af-pause button,
+.af-quotes .af-add button {
   border: 1px solid var(--ui-line);
   color: var(--ui-accent);
 }
@@ -175,48 +174,58 @@
   align-self: start;
   margin-top: 2px;
 }
-.af-settings section {
-  grid-area: 2 / 2 / 3 / 3;
-  margin: 0 var(--ui-gutter) var(--ui-gutter);
-  border-top: 1px solid var(--ui-line);
-  padding-top: 22px;
-  min-width: 0;
+.ad-dialog.ad-wide[data-panel='quotes'] {
+  width: min(638px, calc(100vw - 28px));
 }
-.af-settings section h3 {
-  margin-bottom: 8px;
-}
-.af-settings section .af-row label {
-  margin-inline-end: auto;
-}
-.af-settings input[type='file'] {
-  max-width: 100%;
-  margin-top: 8px;
-  font-size: var(--ui-small);
-}
-.af-settings input::file-selector-button {
-  color: var(--ui-text);
-  padding: 10px;
-  border: 1px solid var(--ui-line);
-  border-radius: 8px;
+.ad-pages {
+  display: flex;
+  gap: 4px;
+  margin-inline: auto;
+  padding: 3px;
   background: var(--ui-subtle);
-  cursor: pointer;
-  min-height: var(--ui-touch);
+  border-radius: 14px;
 }
-.af-settings section p {
+.ad-bar .ad-pages button {
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 11px;
+  line-height: 1.25;
+  color: var(--ui-muted);
+}
+.ad-pages button[aria-pressed='true'] {
+  background: var(--ui-surface);
+  color: var(--ui-accent);
+  font-weight: 650;
+  box-shadow: 0 1px 4px #061f171c;
+}
+.af-settings.af-quotes {
+  padding: var(--ui-gutter);
+  display: block;
+}
+.af-quotes .af-row label {
+  margin-inline-end: auto;
+  min-width: 0;
+  flex: 1;
+}
+.af-quotes .af-add button {
+  padding-inline: 12px;
+}
+.af-quotes p {
   margin-block: 10px;
+}
+.af-quotes .af-items .af-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+}
+.af-items textarea {
+  min-height: 66px;
 }
 .af-settings .af-items {
   overflow: auto;
   max-height: 36vh;
   padding: 6px;
   margin-inline: -6px;
-}
-.af-items textarea {
-  resize: vertical;
-  flex: 2 1 190px;
-}
-.af-items input {
-  flex: 1 1 130px;
 }
 .af-settings button.af-holding {
   background: linear-gradient(var(--ui-active), var(--ui-active)) no-repeat;
@@ -239,9 +248,6 @@
   .af-settings .af-catalog {
     display: contents;
   }
-  .af-catalog > p {
-    margin: 0 0 12px;
-  }
   .af-site button[aria-pressed='true'] svg {
     transform: rotate(90deg);
   }
@@ -259,9 +265,27 @@
     clear: both;
     gap: 0;
   }
-  .af-settings section {
-    order: 99;
-    margin: 16px 0 0;
+  .ad-bar .ad-pages button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .af-quotes .af-items .af-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: start;
+  }
+  .af-items input {
+    grid-column: 1;
+  }
+  .af-items button {
+    grid-area: 1 / 2;
+  }
+  .af-settings .af-add {
+    gap: 6px;
+  }
+  .af-quotes .af-add button {
+    padding-inline: 8px;
+    font-size: 13px;
   }
 }
 @media (forced-colors: active) {
@@ -277,4 +301,25 @@
   .af-site button[aria-pressed='true'] {
     text-decoration: underline;
   }
+}
+.ad-dialog label.af-list-title > input[type='text'] {
+  margin-top: 0;
+}
+
+.af-quotes .af-save {
+  justify-content: end;
+}
+@media (max-width: 420px) {
+  .ad-wide .ad-bar {
+    gap: 4px;
+  }
+}
+.af-discard {
+  justify-content: end;
+}
+.af-discard span {
+  margin-inline-end: auto;
+}
+.af-discard button.ad-danger {
+  color: var(--ui-danger);
 }

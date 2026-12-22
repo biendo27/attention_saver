@@ -1,10 +1,6 @@
 import type { Labels } from '../core/contracts'
 
 export const messages = {
-  help: {
-    en: 'Switch on a site to grant access.',
-    vi: 'Bật từng trang để cấp quyền truy cập.',
-  },
   hide: { en: 'Hide on', vi: 'Ẩn trên' },
   theme: { en: 'Card theme', vi: 'Giao diện thẻ' },
   system: { en: 'System', vi: 'Theo hệ thống' },
@@ -20,15 +16,17 @@ export const messages = {
     en: 'Change failed. Check site access and try again.',
     vi: 'Không lưu được. Kiểm tra quyền truy cập rồi thử lại.',
   },
-  quotes: { en: 'Daily quotes', vi: 'Trích dẫn mỗi ngày' },
+  options: { en: 'List options', vi: 'Tuỳ chọn danh sách' },
+  discard: { en: 'Discard changes?', vi: 'Bỏ thay đổi?' },
+  discardLabel: { en: 'Discard', vi: 'Bỏ thay đổi' },
   originals: { en: 'Built-in collection', vi: 'Bộ có sẵn' },
   newList: { en: 'New list', vi: 'Danh sách mới' },
   name: { en: 'List name', vi: 'Tên danh sách' },
   quote: { en: 'Quote', vi: 'Trích dẫn' },
-  author: { en: 'Author (optional)', vi: 'Tác giả (không bắt buộc)' },
+  author: { en: 'Author', vi: 'Tác giả' },
   save: { en: 'Save list', vi: 'Lưu danh sách' },
   remove: { en: 'Remove', vi: 'Xóa' },
-  cancel: { en: 'Cancel', vi: 'Hủy' },
+  keep: { en: 'Keep editing', vi: 'Sửa tiếp' },
   confirm: { en: 'Delete this list?', vi: 'Xóa danh sách này?' },
   edit: { en: 'Edit', vi: 'Sửa' },
   append: { en: 'Add quote', vi: 'Thêm trích dẫn' },

@@ -6,7 +6,7 @@ body:has(.ad-dialog[open]) {
   color-scheme: light dark;
   color: var(--ui-text);
   background: var(--ui-surface);
-  width: min(474px, calc(100vw - 28px));
+  width: min(350px, calc(100vw - 28px));
   max-width: none;
   max-height: min(90dvh, 900px);
   border-radius: 22px;
@@ -33,7 +33,7 @@ body:has(.ad-dialog[open]) {
 .ad-dialog.ad-wide {
   width: min(872px, calc(100vw - 28px));
 }
-.ad-dialog::backdrop {
+.ad-dialog.ad-wide::backdrop {
   background: #061b1882;
   backdrop-filter: blur(9px);
 }
@@ -77,7 +77,7 @@ body:has(.ad-dialog[open]) {
   height: 20px;
   width: 20px;
 }
-.ad-dialog :is([role='alert'], .ad-clear:hover:enabled) {
+.ad-dialog [role='alert'] {
   color: var(--ui-danger);
 }
 .ad-dialog .ad-error {
@@ -88,14 +88,14 @@ body:has(.ad-dialog[open]) {
 .ad-body {
   display: grid;
   gap: 12px;
-  padding: 22px var(--panel-edge) var(--panel-edge);
+  padding: 14px var(--panel-edge) var(--panel-edge);
   grid-template-columns: minmax(0, 1fr);
 }
 .ad-body form {
   display: grid;
   gap: 14px;
   grid-template-columns: minmax(0, 1fr);
-  margin: 0 0 8px;
+  margin: 0;
 }
 .ad-dialog :is(h3, p) {
   margin: 0;
@@ -109,7 +109,7 @@ body:has(.ad-dialog[open]) {
 .ad-body :is(a, h3) {
   color: var(--ui-text);
 }
-.ad-dialog :is(p, small, [role='status']) {
+.ad-dialog :is(p, small, [role='status']):not([role='alert']) {
   color: var(--ui-muted);
   font-size: var(--ui-small);
 }
@@ -194,8 +194,8 @@ body:has(.ad-dialog[open]) {
 }
 .ad-toggles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  gap: 0 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
   border-top: 1px solid var(--ui-line);
   padding-top: 12px;
 }
@@ -208,8 +208,7 @@ body:has(.ad-dialog[open]) {
 }
 .ad-option {
   width: 100%;
-  min-height: 52px;
-  background: var(--ui-subtle);
+  min-height: 44px;
   justify-content: start;
   padding-inline: 16px;
   gap: 12px;
@@ -222,9 +221,6 @@ body:has(.ad-dialog[open]) {
   margin-left: auto;
   width: 16px;
   color: var(--ui-muted);
-}
-.ad-option + form {
-  margin-top: 8px;
 }
 .ad-dialog button.ad-solid {
   background-color: var(--ui-accent);

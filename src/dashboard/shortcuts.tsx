@@ -1,0 +1,89 @@
+import { useLayoutEffect } from 'react'
+import { Link2, ListChecks, NotebookPen, ChartColumn, Keyboard } from 'lucide-react'
+import type { Translate } from './labels'
+
+export const toolItems = {
+  tasks: { icon: ListChecks, key: 'T' },
+  notes: { icon: NotebookPen, key: 'N' },
+  links: { icon: Link2, key: 'L' },
+  stats: { icon: ChartColumn, key: 'F' },
+  shortcuts: { icon: Keyboard, key: '?' },
+}
+export type Tool = keyof typeof toolItems
+export type Panel = 'weather' | 'settings' | 'tools' | 'feeds' | 'quotes' | Tool
+
+const keys = {
+  goal: 'G',
+  tasks: toolItems.tasks.key,
+  notes: toolItems.notes.key,
+  links: toolItems.links.key,
+  stats: toolItems.stats.key,
+  weather: 'W',
+  search: '/',
+  settings: ',',
+  shortcuts: toolItems.shortcuts.key,
+}
+type Shortcut = keyof typeof keys
+
+export function useShortcuts(active: boolean, onKey: (key: Shortcut) => void) {
+  useLayoutEffect(() => {
+    if (!active) return
+    function handle(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.isComposing ||
+        e.keyCode === 229 ||
+        e.repeat ||
+        (e.shiftKey && e.key !== '?')
+      )
+        return
+      if (
+        e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.closest('input,textarea,select,[role=menu]'))
+      )
+        return
+      if (document.querySelector(':popover-open')) return
+      const action = (Object.keys(keys) as Shortcut[]).find((key) => keys[key] === e.key.toUpperCase())
+      if (action) {
+        e.preventDefault()
+        onKey(action)
+      }
+    }
+    document.addEventListener('keydown', handle)
+    return () => document.removeEventListener('keydown', handle)
+  }, [active, onKey])
+}
+
+export function ToolList({ t, show, failed }: { t: Translate; show: (tool: Tool) => void; failed: boolean }) {
+  return (Object.keys(toolItems) as Tool[]).map((key) => {
+    const { icon: Icon, key: shortcut } = toolItems[key]
+    return (
+      <button className="ad-option" key={key} onClick={() => show(key)} aria-label={t(key)}>
+        <Icon />
+        {t(key)}
+        {key === 'notes' && failed && ' !'}
+        <kbd aria-hidden="true">{shortcut}</kbd>
+      </button>
+    )
+  })
+}
+
+export function Shortcuts({ t }: { t: Translate }) {
+  return (
+    <dl className="ad-shortcuts">
+      {Object.entries({ ...keys, chooseRow: '↑ ↓', promote: 'Alt + ↵', close: 'Esc' }).map(
+        ([key, shortcut]) => (
+          <div key={key}>
+            <dt>{t(key as Shortcut | 'chooseRow' | 'promote' | 'close')}</dt>
+            <dd>
+              <kbd>{shortcut}</kbd>
+            </dd>
+          </div>
+        ),
+      )}
+    </dl>
+  )
+}

@@ -1,0 +1,217 @@
+/* Small panels stay attached to their controls on the photo. */
+.ad-dialog:not(.ad-wide),
+:is(.ad-goal-row, .ad-body) .ad-menu {
+  color-scheme: dark;
+  --panel-edge: 18px;
+  --ui-surface: #182624;
+  --ui-subtle: #ffffff0e;
+  --ui-line: #ffffff1f;
+  --ui-control: #abbab6;
+  --ui-active: #ffffff1a;
+  --ui-hover: #ffffff14;
+  --ui-text: #fbfcf9;
+  --ui-muted: #c1cec9;
+  --ui-accent: #bcebd8;
+  --ui-on-accent: #112e28;
+  --ui-ring: #bcebd8;
+  --ui-danger: #ffb29b;
+  background: rgb(18 31 29 / 90%);
+  backdrop-filter: blur(30px) saturate(1.2);
+  border: 1px solid var(--ui-line);
+  box-shadow:
+    0 16px 48px #02130f45,
+    0 4px 10px #02130f1f;
+}
+.ad-dialog:not(.ad-wide) {
+  --floor: calc(clamp(18px, 3vh, 32px) + 56px);
+  --side: max(14px, var(--edge) - 8px);
+  position: fixed;
+  inset: auto var(--side) var(--floor) auto;
+  margin: 0;
+  max-height: calc(100dvh - var(--floor) - 18px);
+  border-radius: 20px;
+  scroll-padding-block: 64px 12px;
+}
+.ad-dialog:not(.ad-wide)::backdrop {
+  background-color: transparent;
+}
+.ad-dialog[data-edge='left']:not(.ad-wide) {
+  inset-inline: var(--side) auto;
+}
+.ad-dialog[data-edge='weather']:not(.ad-wide) {
+  inset-block: 104px auto;
+  max-height: calc(100dvh - 120px);
+}
+.ad-dialog:not(.ad-wide) .ad-bar {
+  margin: 0;
+  gap: 6px;
+  padding-block: 6px;
+  background-color: var(--ui-surface);
+}
+.ad-dialog:not(.ad-wide) .ad-bar h2 {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  font-weight: 620;
+}
+.ad-dialog[data-panel='tools'] {
+  width: min(302px, calc(100vw - 28px));
+}
+.ad-dialog[data-panel='tools'] .ad-body {
+  padding: 8px;
+  gap: 1px;
+}
+.ad-body .ad-search {
+  padding: 0 6px 7px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.ad-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  padding-inline: 10px;
+  color: var(--ui-muted);
+  min-width: 0;
+}
+.ad-body .ad-input input {
+  padding: 8px 0;
+  background-color: transparent;
+  border: 0;
+  outline: none;
+  color: var(--ui-text);
+}
+.ad-input:focus-within {
+  color: var(--ui-accent);
+  background: var(--ui-subtle);
+}
+.ad-body .ad-option {
+  padding-inline: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  outline-offset: -2px;
+}
+.ad-body .ad-option > svg:first-child {
+  color: var(--ui-muted);
+}
+.ad-dialog[data-panel='settings'] .ad-option {
+  background-color: var(--ui-subtle);
+}
+.ad-dialog[data-panel='settings'] .ad-option:hover {
+  background-color: var(--ui-hover);
+}
+.ad-pref {
+  font-size: var(--ui-small);
+  color: var(--ui-muted);
+  min-width: 0;
+}
+.ad-body .ad-pref input {
+  color: var(--ui-text);
+  font-size: 15px;
+}
+.ad-times {
+  align-items: start;
+}
+.ad-toggles {
+  font-size: 13px;
+  padding-top: 6px;
+}
+.ad-location,
+.ad-body .ad-add {
+  display: grid;
+  gap: 8px;
+}
+.ad-dialog .ad-location p {
+  font-size: 12px;
+}
+.ad-dialog .ad-location .ad-line {
+  display: flex;
+}
+.ad-dialog[data-panel='tasks'] .ad-body,
+.ad-dialog[data-panel='links'] .ad-body {
+  padding: 7px 12px 10px;
+}
+.ad-collection .ad-entry {
+  border-top: none;
+  padding: 2px 0 2px 8px;
+  gap: 6px;
+}
+.ad-entry a {
+  text-decoration: none;
+  padding-block: 10px;
+}
+.ad-entry a:hover {
+  text-decoration: underline;
+}
+.ad-dialog .ad-entry input[type='checkbox'] {
+  border-radius: 50%;
+}
+.ad-collection .ad-entry + div > .ad-add {
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-line);
+}
+.ad-dialog .ad-body textarea {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-height: min(48vh, 450px);
+  outline-offset: 6px;
+}
+.ad-shortcuts {
+  margin: 0;
+}
+.ad-shortcuts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+}
+.ad-shortcuts dd {
+  margin-left: 8px;
+}
+.ad-shortcuts kbd {
+  background: var(--ui-subtle);
+  border-radius: 5px;
+  padding: 2px 6px;
+  color: var(--ui-text);
+}
+.ad-dialog[data-panel='stats'] .ad-body {
+  gap: 6px;
+}
+.ad-footer button[aria-expanded='true'] {
+  background: var(--glass);
+}
+@media (max-width: 540px), (max-height: 460px) {
+  .ad-dialog:not(.ad-wide) {
+    --side: 14px;
+  }
+  .ad-dialog[data-edge='weather']:not(.ad-wide) {
+    inset-block: auto 14px;
+    max-height: calc(100dvh - 28px);
+  }
+}
+.attention-dashboard[data-room='left'] main {
+  padding-inline-start: 366px;
+}
+.attention-dashboard[data-room='right'] main {
+  padding-inline-end: 366px;
+}
+.attention-dashboard[data-room] .ad-goal-row h1:not([data-length]) {
+  font-size: clamp(36px, 4.7vw, 76px);
+}
+.attention-dashboard[data-room='cover'] .ad-dialog::backdrop {
+  background-color: #051a1866;
+  backdrop-filter: blur(12px);
+}
+@media (max-width: 939px) {
+  .attention-dashboard:has(.ad-dialog[open]) main {
+    translate: 0 var(--shift, 0px);
+  }
+  .attention-dashboard:has(.ad-dialog[open]) blockquote {
+    visibility: hidden;
+  }
+}
+.ad-dialog[data-panel='weather'] .ad-units {
+  padding-top: 0;
+  border: 0;
+}

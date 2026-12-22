@@ -1,6 +1,6 @@
 import '@fontsource-variable/inter/index.css'
 import './popup.css'
-import { ArrowUpRight, Check, ShieldCheck, ShieldPlus, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpRight, ShieldCheck, ShieldPlus, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useAttention } from '../../browser/client'
@@ -62,7 +62,7 @@ function Popup() {
   return (
     <main>
       <h1>
-        <img src="/icon/96.png" width="32" height="32" alt="" />
+        <img src="/icon/96.png" width="26" height="26" alt="" />
         Attention
       </h1>
       {unavailable ? (
@@ -75,7 +75,7 @@ function Popup() {
       ) : (
         <>
           <fieldset disabled={busy}>
-            <legend>{t.language}</legend>
+            <legend className="visually-hidden">{t.language}</legend>
             <div className="choices">
               {(['en', 'vi'] as const).map((value) => (
                 <label key={value} lang={value}>
@@ -86,7 +86,6 @@ function Popup() {
                     checked={language === value}
                     onChange={() => run(() => dispatch({ type: 'language', value }))}
                   />
-                  <Check aria-hidden />
                   {value === 'en' ? 'English' : 'Tiếng Việt'}
                 </label>
               ))}

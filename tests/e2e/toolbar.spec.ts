@@ -18,7 +18,7 @@ test('the native toolbar popup can change language and grant Facebook access', a
   nativeKeys('Tab')
   expect((await popupState())?.[1]).toBe('INPUT')
   nativeKeys('Right')
-  await expect(button(tab, 'Hôm nay, điều gì quan trọng nhất?')).toBeVisible()
+  await expect(tab.getByRole('textbox', { name: 'Hôm nay, điều gì quan trọng nhất?' })).toBeVisible()
   nativeKeys('Tab')
   expect((await popupState())?.[2]).toBe('Bật bảo vệ Facebook')
   nativeKeys('Return')

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Cloud, CloudRain, CloudSnow, CloudLightning, Sun, Moon, CloudFog } from 'lucide-react'
+import { Cloud, CloudRain, CloudSnow, CloudLightning, Sun, Moon, CloudFog, Search, X } from 'lucide-react'
 import type { DashboardProps, City } from '../core/contracts'
 import type { Commands } from './helpers'
 
@@ -47,15 +47,17 @@ export function Weather({
   const Symbol = data ? symbol(data) : Cloud
   return (
     <aside className="ad-weather">
-      <button onClick={open} title={city?.name || t('city')}>
+      <button onClick={open} title={city?.name || t('city')} aria-label={city ? undefined : t('city')}>
         <Symbol />
-        {!city
-          ? t('city')
-          : data
-            ? Math.round(celsius ? data.temperatureC : data.temperatureC * 1.8 + 32) +
-              '° · ' +
-              city.name.split(',')[0]
-            : t(data === null ? 'unavailable' : 'loading')}
+        {!city ? (
+          <span className="ad-city-prompt">{t('city')}</span>
+        ) : data ? (
+          Math.round(celsius ? data.temperatureC : data.temperatureC * 1.8 + 32) +
+          '° · ' +
+          city.name.split(',')[0]
+        ) : (
+          t(data === null ? 'unavailable' : 'loading')
+        )}
       </button>
       {city && data && (
         <small title={t('rounded')}>
@@ -83,13 +85,6 @@ export function CityPicker({
   const [failed, setFailed] = useState(false)
   return (
     <>
-      <p>
-        {t('weatherHint')} {t('places')}{' '}
-        <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">
-          GeoNames
-        </a>
-        .
-      </p>
       <form
         className="ad-line"
         onSubmit={async (e) => {
@@ -108,9 +103,9 @@ export function CityPicker({
           }
         }}
       >
-        <input name="query" aria-label={t('city')} placeholder={city?.name || t('city')} required />
-        <button className="ad-solid" disabled={busy}>
-          {busy ? t('loading') : t('find')}
+        <input name="query" aria-label={t('city')} placeholder={t('city')} required />
+        <button aria-label={busy ? t('loading') : t('find')} title={t('find')} disabled={busy}>
+          <Search />
         </button>
       </form>
       {failed && <p role="alert">{t('failed')}</p>}
@@ -130,9 +125,22 @@ export function CityPicker({
       {city && (
         <div className="ad-line">
           <span>{city.name}</span>
-          <button onClick={() => run({ type: 'preferences', patch: { city: null } })}>{t('remove')}</button>
+          <button
+            aria-label={t('remove')}
+            title={t('remove')}
+            onClick={() => run({ type: 'preferences', patch: { city: null } })}
+          >
+            <X />
+          </button>
         </div>
       )}
+      <p>
+        {t('places')}{' '}
+        <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">
+          GeoNames
+        </a>
+        .
+      </p>
     </>
   )
 }

@@ -78,10 +78,16 @@ export function button(page: Page, name: string) {
 }
 
 export async function setGoal(page: Page, text: string, url?: string) {
-  await button(page, 'What matters most today?').click()
-  await page.getByRole('textbox', { name: 'What matters most today?' }).fill(text)
-  if (url) await page.getByRole('textbox', { name: 'Work URL (optional)' }).fill(url)
-  await button(page, 'Save').click()
+  const prompt = page.getByRole('textbox', { name: 'What matters most today?' })
+  await prompt.fill(text)
+  await prompt.press('Enter')
+  if (url) {
+    await button(page, 'Goal options').click()
+    await page.getByRole('menuitem', { name: 'Add work link' }).click()
+    const input = page.getByRole('textbox', { name: 'Work link' })
+    await input.fill(url)
+    await input.press('Enter')
+  }
   await expect(button(page, 'Start now')).toBeVisible()
 }
 

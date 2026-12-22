@@ -29,7 +29,17 @@ async function contrast(tab: Page, photo: string) {
     })
     const luminance = (r: number, g: number, b: number) =>
       0.2126 * channel[r] + 0.7152 * channel[g] + 0.0722 * channel[b]
-    const labels = ['time', '.ad-header span', '.ad-over', 'h1 button', 'blockquote', '.ad-footer button']
+    const labels = [
+      'time',
+      '.ad-header span',
+      '.ad-welcome span',
+      '.ad-editor label',
+      '.ad-editor textarea',
+      '.ad-over',
+      'h1 button',
+      'blockquote',
+      '.ad-footer button',
+    ]
     return labels.flatMap((selector) =>
       [...document.querySelectorAll(selector)].map((item) => {
         const style = getComputedStyle(item)
@@ -37,7 +47,8 @@ async function contrast(tab: Page, photo: string) {
         const range = document.createRange()
         range.selectNodeContents(item)
         let brightest = 0
-        for (const rect of range.getClientRects()) {
+        const bounds = item instanceof HTMLTextAreaElement ? item.getClientRects() : range.getClientRects()
+        for (const rect of bounds) {
           if (rect.width < 1 || rect.height < 1) continue
           const { data } = context.getImageData(rect.x, rect.y, rect.width, rect.height)
           for (let i = 0; i < data.length; i += 4) {
@@ -51,30 +62,32 @@ async function contrast(tab: Page, photo: string) {
   }, pixels.toString('base64'))
 }
 
-test('daily photos preserve contrast behind the priority, clock, greeting and footer', async ({
-  app: { tab },
-}) => {
-  test.setTimeout(90_000)
-  const photos = readdirSync(join(bundle, 'photos')).filter((name) => name.endsWith('.webp'))
-  expect(photos).toHaveLength(8)
-  await setGoal(tab, 'Finish the proposal')
-  await tab.evaluate(() => document.fonts.ready)
-  for (const [width, height] of [
-    [375, 812],
-    [768, 1024],
-    [1366, 768],
-    [1440, 900],
-  ]) {
-    await tab.setViewportSize({ width, height })
-    let label = Infinity
-    for (const photo of photos) {
-      const readings = await contrast(tab, photo)
-      expect(readings).toHaveLength(7)
-      for (const { selector, ratio, minimum } of readings) {
-        expect(ratio, [photo, width, selector].join(' ')).toBeGreaterThanOrEqual(minimum)
-        if (selector === '.ad-over') label = Math.min(label, ratio)
+for (const screen of ['question', 'priority'])
+  test(
+    'daily photos preserve contrast for the ' + screen + ', clock, greeting and footer',
+    async ({ app: { tab } }) => {
+      test.setTimeout(90_000)
+      const photos = readdirSync(join(bundle, 'photos')).filter((name) => name.endsWith('.webp'))
+      expect(photos).toHaveLength(8)
+      if (screen === 'priority') await setGoal(tab, 'Finish the proposal')
+      await tab.evaluate(() => document.fonts.ready)
+      for (const [width, height] of [
+        [375, 812],
+        [768, 1024],
+        [1366, 768],
+        [1440, 900],
+      ]) {
+        await tab.setViewportSize({ width, height })
+        let label = Infinity
+        for (const photo of photos) {
+          const readings = await contrast(tab, photo)
+          expect(readings).toHaveLength(7)
+          for (const { selector, ratio, minimum } of readings) {
+            expect(ratio, [photo, width, selector].join(' ')).toBeGreaterThanOrEqual(minimum)
+            if (selector === '.ad-over' || selector === '.ad-editor label') label = Math.min(label, ratio)
+          }
+        }
+        console.log('Minimum', screen, 'label contrast at', width, 'px', label.toFixed(2))
       }
-    }
-    console.log('Minimum priority label contrast at', width, 'px', label.toFixed(2))
-  }
-})
+    },
+  )

@@ -3,7 +3,6 @@ import { ChevronRight, LockKeyhole } from 'lucide-react'
 import type { FeedSettingsProps, SitePreference, SiteTheme } from '../core/contracts'
 import { sites } from './catalog'
 import { messages as m } from './labels'
-import { Collections } from './collections'
 import './settings.css'
 
 function Pause({
@@ -109,7 +108,6 @@ export function FeedSettings({ state, dispatch, toggleSite }: FeedSettingsProps)
   return (
     <div className="af-settings">
       <div className="af-catalog">
-        <p>{m.help[l]}</p>
         {sites.map((site, i) => (
           <div className="af-site" key={site.id} style={{ order: i + 1 }}>
             <button
@@ -180,14 +178,13 @@ export function FeedSettings({ state, dispatch, toggleSite }: FeedSettingsProps)
             <Pause key={selected.id} prefs={prefs} save={save} state={state} />
           </div>
         )}
-        {selected.id === 'facebook' && (
+        {selected.id === 'facebook' && prefs.enabled && prefs.snoozedUntil > Date.now() && (
           <p className="af-note">
             <LockKeyhole aria-hidden />
             {m.video[l]}
           </p>
         )}
       </fieldset>
-      <Collections language={l} quotes={state.quotes} dispatch={dispatch} />
     </div>
   )
 }
