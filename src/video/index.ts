@@ -6,7 +6,12 @@ import { area, excludedRoute, dedicated, exempt, identity, itemAttributes, repla
 const duration = 180_000
 const visible = 'data-attention-visible'
 type Cover = ReturnType<typeof createCover>
-type Player = { video: HTMLVideoElement; originalMute: boolean; cover?: Cover }
+type Player = {
+  video: HTMLVideoElement
+  originalMute: boolean
+  cover?: Cover
+  layout?: { score: number; size: number[] }
+}
 type Session = {
   player: Player
   item: ReturnType<typeof identity>
@@ -49,6 +54,29 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
   const signal = controller.signal
   const eligible = () =>
     !suspended && focused && document.hasFocus() && document.visibilityState === 'visible'
+
+  // Lock media immediately, but read all player geometry together after the
+  // page has painted. A DOM mutation can add a player and apply a preloaded
+  // background in one turn. Forcing layout then would consume the preload
+  // from the extension's isolated world instead of the page.
+  function measure() {
+    for (const player of players.values()) {
+      const { video } = player
+      player.layout = {
+        score: area(video),
+        size: [video.offsetLeft, video.offsetTop, video.offsetWidth, video.offsetHeight],
+      }
+    }
+  }
+  const layout =
+    typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(() => {
+          layout?.disconnect()
+          if (disposed) return
+          measure()
+          refresh(observer.takeRecords(), true)
+        })
 
   function choose(player?: Player) {
     const before = active
@@ -103,10 +131,11 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
         player.cover = undefined
         continue
       }
+      if (!player.layout) continue
       const cover = (player.cover ??= makeCover(player))
       const host = cover.host
       if (host.parentElement !== video.parentElement) video.after(host)
-      const size = [video.offsetLeft, video.offsetTop, video.offsetWidth, video.offsetHeight]
+      const { size } = player.layout
       for (const [i, key] of (['left', 'top', 'width', 'height'] as const).entries()) {
         const value = size[i] + 'px'
         if (host.style[key] !== value) host.style[key] = value
@@ -115,7 +144,7 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
     }
   }
 
-  function refresh(records = observer.takeRecords()) {
+  function refresh(records = observer.takeRecords(), measured = false) {
     if (disposed) return
     const root = document.documentElement
     if (root) {
@@ -142,11 +171,13 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
         if (!video.hasAttribute(visible)) video.setAttribute(visible, '')
       } else if (!players.has(video)) players.set(video, { video, originalMute: video.muted })
     }
+    if (!layout) measure()
+    else if (!measured && players.size && root) layout.observe(root)
     const full = !excludedRoute() && dedicated()
     let best: Player | undefined
     let largest = 0
     for (const player of players.values()) {
-      const score = area(player.video)
+      const score = player.layout?.score
       if (!score || !identity(player.video).eligible) continue
       if (!full && selected === player) {
         best = player
@@ -268,6 +299,7 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
     dispose() {
       disposed = true
       observer.disconnect()
+      layout?.disconnect()
       controller.abort()
       sheet.remove()
       document.documentElement?.removeAttribute('data-attention-guard')

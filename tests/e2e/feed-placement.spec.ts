@@ -1,4 +1,108 @@
-import { accessible, button, expect, permission, protect, setGoal, test } from './browser'
+import { resolve } from 'node:path'
+import type { BrowserContext } from '@playwright/test'
+import {
+  openSettings,
+  accessible,
+  button,
+  bundle,
+  capture,
+  expect,
+  permission,
+  protect,
+  setGoal,
+  test,
+} from './browser'
+
+async function preloadedFacebook(context: BrowserContext, feed = '') {
+  const image = 'https://static.xx.fbcdn.net/cover.webp'
+  await context.route(image, (route) =>
+    route.fulfill({ path: resolve(bundle, 'photos/lake.webp'), contentType: 'image/webp' }),
+  )
+  await context.route('https://web.facebook.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><link rel="preload" as="image" href="${image}"><main>Composer${feed}</main>`,
+    }),
+  )
+  const page = await context.newPage()
+  const session = await context.newCDPSession(page)
+  const warnings: string[] = []
+  session.on('Log.entryAdded', ({ entry }) => {
+    if (entry.text.includes('cross-world-for-csp'))
+      warnings.push(JSON.stringify({ text: entry.text, frames: entry.stackTrace?.callFrames }))
+  })
+  await session.send('Log.enable')
+  // A failed visibility probe makes Playwright snapshot the accessibility tree,
+  // forcing layout in its isolated world before the page can use the preload.
+  // Wait for insertion in the page's own world without reading styles.
+  async function expectReuse() {
+    await page.waitForFunction(() => document.querySelector('attention-feed') !== null)
+    await expect(page.locator('attention-feed')).toBeVisible()
+    await expect(page.locator('[role=feed]')).toBeHidden()
+    await expect(page.locator('main')).toHaveCSS('background-image', `url("${image}")`)
+    expect(warnings).toEqual([])
+  }
+  return { page, image, expectReuse }
+}
+
+test('Facebook can reuse its preloaded background before the extension measures the feed', async ({
+  app,
+}) => {
+  await protect(app)
+  const { page, image, expectReuse } = await preloadedFacebook(app.context)
+  await page.goto('https://web.facebook.com/?_rdc=1&_rdr#')
+  const main = page.locator('main')
+  // Make the image and feed available in the same turn, before the next paint.
+  await main.evaluate((node, url) => {
+    node.style.backgroundImage = 'url(' + url + ')'
+    node.insertAdjacentHTML('beforeend', '<div role="feed">Feed</div>')
+    window.dispatchEvent(new Event('pageshow'))
+  }, image)
+  await expectReuse()
+})
+
+test('Facebook can apply a preloaded background during its own resize callback', async ({ app }) => {
+  await protect(app)
+  const { page, image, expectReuse } = await preloadedFacebook(app.context, '<div role="feed">Feed</div>')
+  // Register before the extension. When the home filter hides the feed, the
+  // page can invalidate styles in the same resize delivery as the extension.
+  await page.addInitScript((url) => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.height !== 0) return
+      observer.disconnect()
+      document.querySelector('main')!.style.backgroundImage = 'url(' + url + ')'
+    })
+    document.addEventListener('DOMContentLoaded', () =>
+      observer.observe(document.querySelector('[role=feed]')!),
+    )
+  }, image)
+  await page.goto('https://web.facebook.com/messages/')
+  await expect(page.locator('[role=feed]')).toBeVisible()
+  await page.evaluate(() => {
+    history.pushState(null, '', '/?_rdc=1&_rdr#')
+    window.dispatchEvent(new Event('pageshow'))
+  })
+  await expectReuse()
+})
+
+test('Facebook can consume a preload while a new toolbar changes card clearance', async ({ app }) => {
+  await protect(app)
+  const { page, image, expectReuse } = await preloadedFacebook(app.context, '<div role="feed">Feed</div>')
+  await page.goto('https://web.facebook.com/')
+  await page.waitForFunction(() => document.querySelector('attention-feed') !== null)
+  await page.evaluate((url) => {
+    const bar = document.createElement('header')
+    bar.style.cssText = 'position:fixed;inset:0 0 auto;height:88px'
+    document.body.prepend(bar)
+    // The page applies its stylesheet after the extension schedules the
+    // toolbar check but before the browser has consumed the background.
+    requestAnimationFrame(() => {
+      document.querySelector('main')!.style.backgroundImage = 'url(' + url + ')'
+    })
+  }, image)
+  await page.waitForFunction(() => !!document.querySelector<HTMLElement>('attention-feed')?.style.paddingTop)
+  await expectReuse()
+})
 
 // Recreate the desktop home column without any account contents. Facebook
 // can replace the provisional feed and then finish sizing the composer.
@@ -122,7 +226,7 @@ ytd-page-manager{display:flex;margin:var(--ytd-toolbar-height) 0 0 240px}
 
 test('YouTube clears just the glass over the feed card and restores it on navigation', async ({ app }) => {
   const { tab, context, open } = app
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   const control = tab.getByRole('switch', { name: 'YouTube', exact: true })
   await permission(control)
@@ -152,6 +256,7 @@ test('YouTube clears just the glass over the feed card and restores it on naviga
     const actual = await layout()
     console.log('YouTube header', width, JSON.stringify(actual))
     expect(actual).toEqual({ toolbar: h, glass: h, cardTop: h, clear: true })
+    if (width === 1440) await capture(page, 'youtube')
     await page.getByRole('searchbox').fill('study')
     await expect(page.getByRole('searchbox')).toHaveValue('study')
   }
@@ -217,7 +322,7 @@ test('late stacked toolbars, natural margins and scrolling do not hide or push d
 
 test('the Hacker News card stays centered when its desktop table overflows the viewport', async ({ app }) => {
   const { tab, context, open } = app
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   const control = tab.getByRole('switch', { name: 'Hacker News', exact: true })
   await permission(control)

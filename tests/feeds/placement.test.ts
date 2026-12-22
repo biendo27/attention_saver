@@ -24,6 +24,7 @@ afterEach(() => {
   mounted.dispose()
   document.body.replaceChildren()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
@@ -63,12 +64,43 @@ it('cancels pending insertion on navigation and detaches permanently on disposal
 })
 
 it('eventually shows a card when a growing column never settles', async () => {
-  vi.spyOn(document.querySelector('main')!, 'getBoundingClientRect').mockImplementation(
-    () => new DOMRect(0, 0, 640, performance.now()),
+  const column = document.querySelector('main')!
+  const synchronousRead = vi.spyOn(column, 'getBoundingClientRect')
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(private deliver: (entries: Partial<IntersectionObserverEntry>[]) => void) {}
+      observe(target: Element) {
+        this.deliver([{ target, boundingClientRect: new DOMRect(0, 0, 640, performance.now()) }])
+      }
+      disconnect() {}
+      takeRecords() {
+        return []
+      }
+    },
   )
   mounted = mountFeed(view)
   await vi.advanceTimersByTimeAsync(500)
   expect(card()).toBeNull()
   await vi.advanceTimersByTimeAsync(800)
   expect(card()).toBeTruthy()
+  expect(synchronousRead).not.toHaveBeenCalled()
+})
+
+it('treats two YouTube feeds sharing a column as distinct visits but ignores query and slash changes', async () => {
+  const changes = vi.fn()
+  const video = { ...view, siteId: 'youtube' }
+  document.body.innerHTML = '<main><ytd-browse></ytd-browse></main>'
+  mounted = mountFeed(video, changes)
+  await vi.advanceTimersByTimeAsync(650)
+  mounted.update(video)
+  expect(changes.mock.calls).toEqual([[true]])
+  for (const path of ['/gaming', '/gaming/', '/gaming/?view=grid', '/podcasts']) {
+    history.pushState(null, '', path)
+    window.dispatchEvent(new Event('popstate'))
+    await vi.advanceTimersByTimeAsync(650)
+    mounted.update(video)
+  }
+  expect(changes.mock.calls).toEqual([[true], [false], [true], [false], [true]])
+  expect(document.querySelectorAll('attention-feed')).toHaveLength(1)
 })
