@@ -19,8 +19,12 @@ export function watchColumn() {
         previous = key
         changed = now
       }
-      // Do not let a continuously changing sidebar starve the work action.
-      return now - started >= 1000 || (document.readyState !== 'loading' && now - changed >= 200)
+      // A stationary skeleton can still be waiting for the real feed.
+      // Cap the wait even if the site forgets to clear its loading flag.
+      if (now - started >= 1000) return true
+      return (
+        document.readyState !== 'loading' && now - changed >= 200 && !anchor.closest('[aria-busy="true"]')
+      )
     },
   }
 }

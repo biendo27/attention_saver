@@ -78,6 +78,33 @@ test('a staged Facebook home load paints one finished card without flashing or s
   await expect(feed).toBeVisible()
 })
 
+test('a busy placeholder can stay still for longer than the initial layout check', async ({ app }) => {
+  await setGoal(app.tab, 'Finish the first chapter')
+  await protect(app)
+  const delayed = facebookHome
+    .replace('id="column"', 'id="column" aria-busy="true"')
+    .replace('}, 100)', '}, 460)')
+    .replace('}, 215)', '}, 545)')
+    .replace('}, 335)', '}, 630)')
+  await app.context.route('https://web.facebook.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: delayed }),
+  )
+  const page = await app.open('https://web.facebook.com/')
+  await expect(page.locator('#column.final')).toBeAttached()
+  await expect(page.locator('attention-feed')).toBeVisible()
+  const samples = await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
+    return (window as Window & { samples?: { ms: number; frame: string | null }[] }).samples!
+  })
+  console.log('Delayed Facebook card paint', JSON.stringify(samples))
+  expect(samples.filter((s) => s.frame)).toHaveLength(1)
+  // Some sites forget to remove aria-busy. The work action must stay reachable.
+  await page.locator('#column').evaluate((column) => {
+    column.outerHTML = '<div aria-busy="true"><div role="feed">Loading</div></div>'
+  })
+  await expect(page.locator('attention-feed')).toBeVisible({ timeout: 2400 })
+})
+
 const youtubeHome = `<!doctype html>
 <style>
 body{margin:0}
