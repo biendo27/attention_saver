@@ -4,6 +4,8 @@ Mục tiêu chính của Attention là đưa người dùng từ tab mới, bả
 
 ## Dựng từ mã nguồn
 
+Mã nguồn nằm trên nhánh `main` của [kho riêng tư biendo27/attention_saver](https://github.com/biendo27/attention_saver). Sau khi tải mã nguồn và cài các gói phụ thuộc, chạy `pnpm release` để tạo lại bộ cài trong `release/`. Git bỏ qua thư mục này theo [cấu hình của dự án](../.gitignore).
+
 Bản này dùng WXT, Manifest V3, TypeScript, React và CSS. Phiên bản đã kiểm tra là Node.js 26.15.1 và pnpm 12.30.1 trên Linux. Chrome tối thiểu được khai báo trong [cấu hình WXT](../wxt.config.ts). Các lệnh sau chạy ở thư mục gốc.
 
 ```sh
