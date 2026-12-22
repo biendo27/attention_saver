@@ -38,7 +38,7 @@ function SolarLocation({ prefs, findCities, t, run }: Props) {
       {(!city || edit) && (
         <CityPicker
           {...{ t, findCities, city }}
-          enableWeather={false}
+          showWeather={prefs.showWeather}
           run={async (action) => {
             const saved = await run(action)
             if (saved) setEdit(false)

@@ -2,6 +2,10 @@ import type { AppState, SiteInfo } from '../core/contracts'
 import { originsFor, type SiteSignal } from '../core/protocol'
 import { sites } from '../feeds/catalog'
 
+// A pre-disclosure registration contains attention.js alone. Never let that
+// registration start the video guard while the worker is still migrating.
+const files = ['site-opt-in.js', 'attention.js']
+
 export function granted(site: SiteInfo) {
   return chrome.permissions.contains({ origins: originsFor(site) })
 }
@@ -11,7 +15,7 @@ async function inject(site: SiteInfo) {
   for (const { id, discarded } of tabs) {
     if (id === undefined || discarded) continue
     // The tab may close or change origin between query and execution.
-    void chrome.scripting.executeScript({ target: { tabId: id }, files: ['attention.js'] }).catch(() => {})
+    void chrome.scripting.executeScript({ target: { tabId: id }, files }).catch(() => {})
   }
 }
 
@@ -29,7 +33,7 @@ export async function syncScripts(state: AppState, refresh: boolean, reinstall: 
     const script: chrome.scripting.RegisteredContentScript = {
       id,
       matches,
-      js: ['attention.js'],
+      js: files,
       runAt: 'document_start',
       persistAcrossSessions: true,
     }
@@ -37,7 +41,7 @@ export async function syncScripts(state: AppState, refresh: boolean, reinstall: 
     else if (
       existing.matches?.length !== matches.length ||
       matches.some((m) => !existing.matches?.includes(m)) ||
-      existing.js?.join() !== 'attention.js' ||
+      existing.js?.join() !== files.join() ||
       existing.runAt !== script.runAt ||
       !existing.persistAcrossSessions
     ) {

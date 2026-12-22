@@ -1,7 +1,7 @@
 {
   "name": "attention",
-  "description": "Set a daily goal, start a focus session and hide distracting feeds across your favorite sites.",
-  "version": "1.6.2",
+  "description": "Replace your new tab with a daily goal and focus timer. Hide distracting feeds on sites you choose.",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.30.1",

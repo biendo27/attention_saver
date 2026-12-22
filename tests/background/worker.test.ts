@@ -132,9 +132,17 @@ it('keeps private data local, injects on grant and detaches after withdrawal', a
   permissions.contains.mockResolvedValue(true)
   await send(enable)
   expect(scripts()).toMatchObject([
-    { id: 'attention-facebook', runAt: 'document_start', persistAcrossSessions: true, js: ['attention.js'] },
+    {
+      id: 'attention-facebook',
+      runAt: 'document_start',
+      persistAcrossSessions: true,
+      js: ['site-opt-in.js', 'attention.js'],
+    },
   ])
-  expect(scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 7 }, files: ['attention.js'] })
+  expect(scripting.executeScript).toHaveBeenCalledWith({
+    target: { tabId: 7 },
+    files: ['site-opt-in.js', 'attention.js'],
+  })
   await send({ kind: 'change', action: { type: 'notes', text: 'private', previous: '' } })
   await send({
     kind: 'change',
@@ -153,6 +161,38 @@ it('keeps private data local, injects on grant and detaches after withdrawal', a
   expect(state().sites.facebook.enabled).toBe(false)
   expect(scripts()).toEqual([])
   expect(tabs.sendMessage).toHaveBeenCalled()
+})
+
+it('retires pre-disclosure scripts and weather once, preserving work and later choices', async () => {
+  const { send, state, scripts, scripting, permissions } = startBrowser()
+  await send(read)
+  permissions.contains.mockResolvedValue(true)
+  const city = { name: 'Hanoi', latitude: 21, longitude: 105 }
+  Object.assign(state(), { schemaVersion: 1, notes: 'keep me' })
+  Object.assign(state().prefs, { city, showWeather: true, theme: 'sun' })
+  Object.assign(state().sites.facebook, { enabled: true, theme: 'dark' })
+  scripts().push({ id: 'attention-facebook', js: ['attention.js'] })
+  installWorker()
+  expect(await send(view, host)).toEqual({ ok: true, data: null })
+  expect(scripts()).toEqual([])
+  expect(scripting.executeScript).not.toHaveBeenCalled()
+  expect(state()).toMatchObject({
+    schemaVersion: 2,
+    notes: 'keep me',
+    prefs: { city, showWeather: false, theme: 'sun' },
+    sites: { facebook: { enabled: false, theme: 'dark' } },
+  })
+  await send(enable)
+  await send({ kind: 'change', action: { type: 'preferences', patch: { showWeather: true } } })
+  installWorker()
+  await send(read)
+  expect(state().prefs.showWeather).toBe(true)
+  expect(state().sites.facebook.enabled).toBe(true)
+  permissions.contains.mockResolvedValue(false)
+  permissions.onRemoved.addListener.mock.calls.at(-1)![0]()
+  await send(read)
+  expect(state().prefs).toMatchObject({ showWeather: false, city })
+  expect(state().sites.facebook.enabled).toBe(false)
 })
 
 it('notifies the activated frame without counting a background feed or disclosing site data', async () => {

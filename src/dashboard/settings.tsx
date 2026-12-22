@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { DashboardProps, Preferences } from '../core/contracts'
 import type { Commands } from './helpers'
+import { requestForecastAccess } from '../browser/weather'
 import { ThemeSettings } from './theme-settings'
 import { CityPicker, SavedCity } from './weather'
 
@@ -76,6 +77,35 @@ function PreferenceField({ field, prefs, t, run }: Omit<Props, 'findCities'> & {
   )
 }
 
+function WeatherSwitch({ prefs, t, run, close }: Omit<Props, 'findCities'> & { close?: () => void }) {
+  const notice = useId()
+  const [denied, setDenied] = useState(false)
+  return (
+    <div className="ad-location">
+      <p id={notice}>{t('forecastNotice')}</p>
+      <label className="ad-switch">
+        <input
+          type="checkbox"
+          aria-label={t('showWeather')}
+          aria-describedby={notice}
+          checked={prefs.showWeather}
+          onChange={async (e) => {
+            const showWeather = e.target.checked
+            if (showWeather && prefs.city && !(await requestForecastAccess())) {
+              setDenied(true)
+              return
+            }
+            setDenied(false)
+            if ((await run({ type: 'preferences', patch: { showWeather } })) && !showWeather) close?.()
+          }}
+        />
+        {t(close ? 'showOnTab' : 'showWeather')}
+      </label>
+      {denied && !prefs.showWeather && <p role="alert">{t('forecastDenied')}</p>}
+    </div>
+  )
+}
+
 export function Settings({ prefs, findCities, t, run }: Props) {
   return (
     <>
@@ -84,7 +114,7 @@ export function Settings({ prefs, findCities, t, run }: Props) {
       ))}
       <ThemeSettings {...{ prefs, findCities, t, run }} />
       <div className="ad-toggles">
-        {(['showClock', 'clock24', 'showGreeting', 'showPhoto', 'showQuote', 'showWeather'] as const).map(
+        {(['showClock', 'clock24', 'showGreeting', 'showPhoto', 'showQuote'] as const).map(
           (key) =>
             (key !== 'clock24' || prefs.showClock) && (
               <label className="ad-switch" key={key}>
@@ -97,6 +127,7 @@ export function Settings({ prefs, findCities, t, run }: Props) {
               </label>
             ),
         )}
+        <WeatherSwitch {...{ prefs, t, run }} />
       </div>
       {prefs.showWeather && <WeatherOptions {...{ prefs, findCities, t, run }} />}
       {!prefs.showWeather && prefs.city && prefs.theme !== 'sun' && (
@@ -109,23 +140,9 @@ export function Settings({ prefs, findCities, t, run }: Props) {
 export function WeatherOptions({ prefs, findCities, t, run, close }: Props & { close?: () => void }) {
   return (
     <div className="ad-location">
+      {close && <WeatherSwitch {...{ prefs, t, run, close }} />}
       <div className="ad-line ad-units">
-        {close ? (
-          <label className="ad-switch">
-            <input
-              type="checkbox"
-              aria-label={t('showWeather')}
-              checked={prefs.showWeather}
-              onChange={async (e) => {
-                const showWeather = e.target.checked
-                if ((await run({ type: 'preferences', patch: { showWeather } })) && !showWeather) close()
-              }}
-            />
-            {t('showOnTab')}
-          </label>
-        ) : (
-          <h3>{t('showWeather')}</h3>
-        )}
+        <h3>{t(close ? 'temperatureUnit' : 'showWeather')}</h3>
         <select
           aria-label={t('temperatureUnit')}
           value={prefs.celsius ? 'C' : 'F'}
@@ -135,7 +152,9 @@ export function WeatherOptions({ prefs, findCities, t, run, close }: Props & { c
           <option value="F">°F</option>
         </select>
       </div>
-      {(close || prefs.theme !== 'sun') && <CityPicker {...{ t, run, findCities, city: prefs.city }} />}
+      {(close || prefs.theme !== 'sun') && (
+        <CityPicker {...{ t, run, findCities, city: prefs.city, showWeather: prefs.showWeather }} />
+      )}
     </div>
   )
 }

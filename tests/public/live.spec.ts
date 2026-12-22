@@ -147,7 +147,7 @@ test('look up a sample city through the optional live weather provider', async (
   await permission(button(tab, 'Find'))
   const city = tab.getByRole('button', { name: /Hanoi/i }).first()
   await expect(city).toBeVisible({ timeout: 10_000 })
-  await city.click()
+  await permission(city)
   await expect.poll(async () => (await state(tab)).prefs.city).toBeTruthy()
   await tab.keyboard.press('Escape')
   await expect(tab.locator('.ad-weather button strong')).toHaveText(/\d+°/, { timeout: 10_000 })

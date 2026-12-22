@@ -7,7 +7,12 @@ import { send, type SiteSignal, type SiteSnapshot } from '../core/protocol'
 
 // Chrome runs this bundle only on granted origins, in the isolated top frame.
 export default defineUnlistedScript(() => {
-  const local = globalThis as typeof globalThis & { __attentionRefresh?: () => void }
+  const local = globalThis as typeof globalThis & {
+    __attentionRefresh?: () => void
+    __attentionSiteOptIn?: boolean
+  }
+  if (!local.__attentionSiteOptIn) return
+  delete local.__attentionSiteOptIn
   if (local.__attentionRefresh) {
     local.__attentionRefresh()
     return

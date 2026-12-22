@@ -58,20 +58,20 @@ describe('storage', () => {
       now,
     )
     expect(restored).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       goal: { text: 'Focus', done: false, url: '' },
       language: 'vi',
       notes: ' saved ',
       prefs: { name: 'An', focusMinutes: 25, breakMinutes: 5, theme: 'system' },
       sites: {
         facebook: {
-          enabled: true,
+          enabled: false,
           regions: { reels: false, 'main-feed': true, marketplace: true, gaming: true },
         },
       },
     })
     expect(restoreState(JSON.parse(JSON.stringify(running)), now)).toEqual(running)
-    expect(() => restoreState({ ...running, schemaVersion: 2 }, now)).toThrow(/version/)
+    expect(() => restoreState({ ...running, schemaVersion: 3 }, now)).toThrow(/version/)
     expect(() => restoreState({ ...running, timer: { ...running.timer, remainingMs: -1 } }, now)).toThrow()
   })
 

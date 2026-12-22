@@ -8,7 +8,9 @@ import type {
   SiteQuoteChoice,
 } from './contracts'
 
-export const weatherOrigins = ['https://geocoding-api.open-meteo.com/*', 'https://api.open-meteo.com/*']
+export const lookupOrigin = 'https://geocoding-api.open-meteo.com/*'
+export const forecastOrigin = 'https://api.open-meteo.com/*'
+export const weatherOrigins = [lookupOrigin, forecastOrigin]
 export const originsFor = (site: SiteInfo) => site.hosts.map((host) => 'https://' + host + '/*')
 
 export type SiteSnapshot = Omit<FeedView, 'returnToWork' | 'retryLabel' | 'changeQuote'> & {
@@ -35,5 +37,9 @@ export function send(message: SiteMessage): Promise<SiteSnapshot | null>
 export async function send(message: UiMessage | SiteMessage) {
   const reply: Reply<UiView | SiteSnapshot | null> = await chrome.runtime.sendMessage(message)
   if (!reply?.ok) throw new Error(reply?.error ?? 'Unavailable')
+  // A cold restart after replacing an unpacked build can briefly serve the
+  // previous worker. Never hydrate Weather or the switches from its old grants.
+  if (reply.data && 'schemaVersion' in reply.data && reply.data.schemaVersion !== 2)
+    throw new Error('Reload Attention to finish updating')
   return reply.data
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, LockKeyhole } from 'lucide-react'
 import type { FeedSettingsProps, SitePreference, SiteTheme } from '../core/contracts'
+import { FilterNotice } from './filter-notice'
 import { sites } from './catalog'
 import { messages as m } from './labels'
 import './settings.css'
@@ -69,6 +70,7 @@ export function FeedSettings({ state, dispatch, toggleSite }: FeedSettingsProps)
     apply(selected.id, () => dispatch({ type: 'site', siteId: selected.id, patch }))
   return (
     <div className="af-settings">
+      <FilterNotice language={l} />
       <div className="af-catalog">
         {sites.map((site, i) => (
           <div className="af-site" key={site.id} style={{ order: i + 1 }}>
@@ -91,6 +93,7 @@ export function FeedSettings({ state, dispatch, toggleSite }: FeedSettingsProps)
                 type="checkbox"
                 role="switch"
                 aria-label={site.name}
+                aria-describedby={state.sites[site.id].enabled ? undefined : 'af-notice'}
                 checked={state.sites[site.id].enabled}
                 disabled={busy === site.id}
                 onChange={(e) => {

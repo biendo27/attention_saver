@@ -38,7 +38,7 @@ test('new tab, focus, a work destination and the language chosen only from the t
   await context.route('https://work.example/**', (route) => route.fulfill({ body: 'Work document' }))
   const first = await state(tab)
   expect(first.language).toBe('en')
-  expect(first.schemaVersion).toBe(1)
+  expect(first.schemaVersion).toBe(2)
   expect(first.goal).toBeNull()
   expect(Object.values(first.sites).every((site) => !site.enabled)).toBe(true)
   expect(await tab.evaluate(async () => (await chrome.permissions.getAll()).origins)).toEqual([])

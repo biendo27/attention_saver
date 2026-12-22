@@ -104,7 +104,7 @@ small {
 }
 #site-list {
   margin-top: 4px;
-  max-height: 264px;
+  max-height: 132px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

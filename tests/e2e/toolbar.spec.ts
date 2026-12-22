@@ -23,6 +23,8 @@ test('the native toolbar popup can change language and grant Facebook access', a
   nativeKeys('Tab')
   await expect.poll(async () => (await popupState())?.text).toContain('Chọn trang cần lọc')
   nativeKeys('Return', 'Tab')
+  await expect.poll(popupState).toMatchObject({ tag: 'A', text: 'Chính sách quyền riêng tư' })
+  nativeKeys('Tab')
   await expect.poll(popupState).toMatchObject({ role: 'switch', label: 'Facebook' })
   nativeKeys('space')
   await tab.waitForTimeout(750)
@@ -44,6 +46,9 @@ test('popup tracks independent site grants and opens both dashboard editors', as
   await expect(popup.getByRole('switch')).toHaveCount(12)
   const facebook = popup.getByRole('switch', { name: 'Facebook', exact: true })
   const youtube = popup.getByRole('switch', { name: 'YouTube', exact: true })
+  await expect(popup.getByRole('link', { name: 'Privacy policy' })).toBeInViewport()
+  await expect(youtube).toHaveAccessibleDescription(/on your device.*goal, quotes.*video activity/)
+  await expect(facebook).toBeInViewport()
   await permission(youtube)
   await expect(youtube).toBeChecked()
   await expect(facebook).not.toBeChecked()
@@ -91,4 +96,24 @@ test('popup tracks independent site grants and opens both dashboard editors', as
     await expect(page.getByRole('dialog')).toHaveAttribute('data-panel', panel)
     await page.close()
   }
+})
+
+test('dashboard discloses filtering before a site grant and supports refusal and revocation', async ({
+  app: { open },
+}) => {
+  const page = await open('newtab.html#feeds')
+  const facebook = page.getByRole('switch', { name: 'Facebook', exact: true })
+  const policy = page.getByRole('dialog').getByRole('link', { name: 'Privacy policy' })
+  await expect(policy).toBeInViewport()
+  await expect(policy).toHaveAttribute('href', 'https://biendo27.github.io/attention_saver/')
+  await expect(facebook).toHaveAccessibleDescription(/feed visits.*goal, quotes.*3-minute wait/)
+  await expect(facebook).not.toBeChecked()
+  await permission(facebook, false)
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Check site access')
+  await expect(facebook).not.toBeChecked()
+  await permission(facebook)
+  await expect(facebook).toBeChecked()
+  await facebook.click()
+  await expect(facebook).not.toBeChecked()
+  await expect.poll(async () => (await state(page)).sites.facebook.enabled).toBe(false)
 })

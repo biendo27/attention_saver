@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronDown, ListFilter, Quote, SlidersHorizontal } from 
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useAttention } from '../../browser/client'
+import { FilterNotice } from '../../feeds/filter-notice'
 import { sites } from '../../feeds/catalog'
 
 const copy = {
@@ -126,6 +127,7 @@ function Popup() {
             <ChevronDown aria-hidden />
           </button>
           {error && <p role="alert">{t[error]}</p>}
+          {expanded && <FilterNotice language={language} />}
           <div id="site-list" hidden={!expanded}>
             {sites.map(({ id, name }) => {
               const pref = state.sites[id]
@@ -136,7 +138,7 @@ function Popup() {
                   role="switch"
                   aria-label={name}
                   aria-checked={!!pref?.enabled}
-                  aria-describedby={snoozed ? 'pause-' + id : undefined}
+                  aria-describedby={snoozed ? 'pause-' + id : pref?.enabled ? undefined : 'af-notice'}
                   disabled={busy}
                   onClick={() => run(() => toggleSite(id, !pref?.enabled))}
                 >

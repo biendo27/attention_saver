@@ -42,6 +42,8 @@ function NewTab() {
     return (
       <main style={{ textAlign: 'center', padding: '15vh 2rem', font: '1.1rem system-ui' }}>
         <p>Couldn’t load your local data. / Không thể tải dữ liệu trên máy.</p>
+        <p>After an unpacked update, reload Attention at chrome://extensions/.</p>
+        <p lang="vi">Sau khi cập nhật bản cài thủ công, hãy tải lại Attention tại chrome://extensions/.</p>
         <button style={{ padding: '1rem' }} onClick={read}>
           Retry / Thử lại
         </button>

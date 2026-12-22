@@ -1,5 +1,11 @@
 import type { AppState } from '../core/contracts'
-import { originsFor, type SiteMessage, type SiteSignal, type UiMessage } from '../core/protocol'
+import {
+  forecastOrigin,
+  originsFor,
+  type SiteMessage,
+  type SiteSignal,
+  type UiMessage,
+} from '../core/protocol'
 import { advance, applyAction, nextWake, restoreState } from '../core/state'
 import { themeAt } from '../core/theme'
 import { url as validateUrl } from '../core/state-validation'
@@ -55,6 +61,16 @@ async function transaction(event: Event, history: QuoteHistory) {
       // A stale edit must not roll back a day transition or revoked access.
       denied = true
     }
+  }
+
+  // A lookup grant is independent of the forecast grant. Keep the saved city
+  // usable for the offline solar theme when Chrome revokes weather access.
+  if (
+    state.prefs.showWeather &&
+    state.prefs.city &&
+    !(await chrome.permissions.contains({ origins: [forecastOrigin] }))
+  ) {
+    state = applyAction(state, { type: 'preferences', patch: { showWeather: false } }, now)
   }
 
   // Commit before opening a destination. A retry after worker suspension
