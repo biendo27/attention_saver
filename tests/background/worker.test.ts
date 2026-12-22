@@ -25,6 +25,7 @@ function startBrowser() {
     onRemoved: event(),
   }
   const tabs = {
+    onActivated: event(),
     query: async () => [{ id: 7 }],
     sendMessage: vi.fn(async () => {}),
     create: vi.fn(async () => {}),
@@ -89,6 +90,7 @@ function startBrowser() {
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -151,6 +153,74 @@ it('keeps private data local, injects on grant and detaches after withdrawal', a
   expect(state().sites.facebook.enabled).toBe(false)
   expect(scripts()).toEqual([])
   expect(tabs.sendMessage).toHaveBeenCalled()
+})
+
+it('notifies the activated frame without counting a background feed or disclosing site data', async () => {
+  const { send, permissions, tabs, session } = startBrowser()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable)
+  const message = { ...view, visit: 1 }
+  const key = 'quoteSlots:facebook'
+  await send(message, { ...host, tab: { id: 7, active: false } })
+  expect((await session.get(key))[key]).toBeUndefined()
+  tabs.sendMessage.mockClear()
+  tabs.onActivated.addListener.mock.calls[0][0]({ tabId: 7 })
+  expect(tabs.sendMessage).toHaveBeenCalledExactlyOnceWith(7, { kind: 'attention-activated' }, { frameId: 0 })
+  for (let i = 0; i < 2; i++) await send(message, { ...host, tab: { id: 7, active: true } })
+  expect((await session.get(key))[key]).toMatchObject({ visits: [expect.any(Number)] })
+})
+
+it('inherits the dashboard theme only for sites without a manual override', async () => {
+  const { send, state, permissions, tabs } = startBrowser()
+  const popup = { ...ui, url: getURL('popup.html') }
+  const siteView = { kind: 'site-view', card: false }
+  permissions.contains.mockResolvedValue(true)
+  await send(enable, popup)
+  const preferences = state().sites.facebook
+  const dark = { kind: 'change', action: { type: 'preferences', patch: { theme: 'dark' } } }
+  tabs.sendMessage.mockClear()
+  expect((await send(dark, popup)).ok).toBe(true)
+  expect(tabs.sendMessage).toHaveBeenCalledWith(7, { kind: 'attention-refresh' }, { frameId: 0 })
+  expect(await send(siteView, host)).toMatchObject({ ok: true, data: { preferences: { theme: 'dark' } } })
+  expect(state().sites.facebook).toEqual(preferences)
+  await send(
+    { kind: 'change', action: { type: 'site', siteId: 'facebook', patch: { theme: 'light' } } },
+    popup,
+  )
+  expect(await send(siteView, host)).toMatchObject({ ok: true, data: { preferences: { theme: 'light' } } })
+  expect(state().prefs.theme).toBe('dark')
+})
+
+it('schedules the solar theme transition without sending the saved city to a site', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-03-04T11:10:00Z'))
+  const { send, state, permissions, tabs, alarm, alarms } = startBrowser()
+  const popup = { ...ui, url: getURL('popup.html') }
+  const siteView = { kind: 'site-view', card: false }
+  permissions.contains.mockResolvedValue(true)
+  await send(enable, popup)
+  const previousAlarm = alarm()
+  const city = { name: 'Bangkok', latitude: 13.7563, longitude: 100.5018 }
+  await send({ kind: 'change', action: { type: 'preferences', patch: { theme: 'sun', city } } }, popup)
+  const response = await send(siteView, host)
+  expect(response).toMatchObject({ ok: true, data: { preferences: { theme: 'light' } } })
+  if (response.ok) {
+    expect(Object.keys(response.data as object).sort()).toEqual(
+      ['revision', 'language', 'siteId', 'preferences', 'goal', 'goalId', 'quote'].sort(),
+    )
+    expect(JSON.stringify(response.data)).not.toMatch(/Bangkok|latitude|longitude/)
+  }
+  expect(alarm()).toBeGreaterThan(Date.now())
+  expect(alarm()).toBeLessThan(previousAlarm)
+  vi.setSystemTime(alarm() + 1000)
+  tabs.sendMessage.mockClear()
+  alarms.onAlarm.addListener.mock.calls[0][0]({ name: 'attention' })
+  await send(read, popup)
+  expect(tabs.sendMessage).toHaveBeenCalledWith(7, { kind: 'attention-refresh' }, { frameId: 0 })
+  expect(await send(siteView, host)).toMatchObject({ ok: true, data: { preferences: { theme: 'dark' } } })
+  expect(state().sites.facebook.theme).toBe('system')
+  expect(state().prefs.city).toEqual(city)
+  expect(alarm()).toBeGreaterThan(Date.now())
 })
 
 it('serializes writes, handles retries across restart and preserves future data', async () => {
@@ -310,6 +380,262 @@ it('prunes closed tabs while retaining the quote of an older open tab', async ()
   const original = await send(read, doc(7))
   for (let id = 20; id <= 147; id++) expect((await send(read, doc(id))).ok).toBe(true)
   const key = 'quoteSlots:newtab'
-  expect((await session.get(key))[key]).toMatchObject([{ tab: 147 }, { tab: 7 }])
+  expect((await session.get(key))[key]).toMatchObject({ slots: [{ tab: 147 }, { tab: 7 }] })
   expect(await send(read, doc(7))).toEqual(original)
+})
+
+const popup = { ...ui, url: getURL('popup.html') }
+function customQuotes(texts: string[]) {
+  return {
+    kind: 'change',
+    action: {
+      type: 'quotes',
+      value: {
+        builtIn: false,
+        lists: [
+          {
+            id: 'cycle',
+            name: 'Draw cycle',
+            enabled: true,
+            quotes: texts.map((text) => ({ text, author: '' })),
+          },
+        ],
+      },
+    },
+  }
+}
+
+it('draws a full cycle across reloads and Next, preserving existing documents and worker restarts', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  const { send, session } = startBrowser()
+  const texts = Array.from({ length: 205 }, (_, index) => `Prompt number ${index + 1}`)
+  await send(customQuotes(texts), popup)
+  const doc = { ...ui, tab: { id: 7, active: true }, documentId: 'first' }
+  const reload = { ...doc, documentId: 'second' }
+  const other = { ...doc, tab: { id: 8, active: true }, documentId: 'other' }
+  const next = { kind: 'tab-quote', command: 'next' }
+  await expect(send(read, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[0] } } })
+  await expect(send(next, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[1] } } })
+  await expect(send(read, reload)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[2] } } })
+  await expect(send(read, other)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[3] } } })
+  installWorker()
+  await expect(send(read, reload)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[2] } } })
+  await expect(send(read, other)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[3] } } })
+  await expect(send(next, other)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[4] } } })
+  for (const text of texts.slice(5)) {
+    await expect(send(next, other)).resolves.toMatchObject({ data: { displayedQuote: { text } } })
+  }
+  const key = 'quoteSlots:newtab'
+  const history = (await session.get(key))[key] as { drawn: string[] }
+  expect(history.drawn).toHaveLength(texts.length)
+  expect(history.drawn.every((id) => /^custom#[\da-f]{64}$/.test(id))).toBe(true)
+  await expect(send(next, other)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[0] } } })
+})
+
+it('Next changes an older tab even when its visible line is the last one left in a later cycle', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  const { send } = startBrowser()
+  await send(customQuotes(['A', 'B']), popup)
+  const first = { ...ui, tab: { id: 7 }, documentId: 'first' }
+  const second = { ...ui, tab: { id: 8 }, documentId: 'second' }
+  const third = { ...ui, tab: { id: 9 }, documentId: 'third' }
+  await expect(send(read, first)).resolves.toMatchObject({ data: { displayedQuote: { text: 'A' } } })
+  await expect(send(read, second)).resolves.toMatchObject({ data: { displayedQuote: { text: 'B' } } })
+  await expect(send(read, third)).resolves.toMatchObject({ data: { displayedQuote: { text: 'A' } } })
+  await expect(send({ kind: 'tab-quote', command: 'next' }, second)).resolves.toMatchObject({
+    data: { displayedQuote: { text: 'A' } },
+  })
+})
+
+it('upgrades the previous session slot format and keeps its visible choice', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  const { send, session } = startBrowser()
+  await send(customQuotes(['A', 'B', 'C']), popup)
+  const doc = { ...ui, tab: { id: 7 }, documentId: 'old' }
+  await session.set({ 'quoteSlots:newtab': [{ tab: 7, document: 'old', key: 'custom:A' }] })
+  await expect(send(read, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'A' } } })
+  await expect(send({ kind: 'tab-quote', command: 'next' }, doc)).resolves.toMatchObject({
+    data: { displayedQuote: { text: 'B' } },
+  })
+})
+
+it('keeps independent draw cycles for the dashboard and different sites', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  const { send, permissions } = startBrowser()
+  const texts = ['First', 'Second', 'Third']
+  await send(customQuotes(texts), popup)
+  permissions.contains.mockResolvedValue(true)
+  await send(enable, popup)
+  await send({ ...enable, action: { ...enable.action, siteId: 'youtube' } }, popup)
+  const dashboard = { ...ui, tab: { id: 8 }, documentId: 'dashboard' }
+  const facebook = { ...host, documentId: 'facebook' }
+  const youtube = { ...host, url: 'https://www.youtube.com/', tab: { id: 9 }, documentId: 'youtube' }
+  await expect(send(read, dashboard)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[0] } } })
+  await expect(send(view, facebook)).resolves.toMatchObject({ data: { quote: { text: texts[0] } } })
+  await expect(send(view, youtube)).resolves.toMatchObject({ data: { quote: { text: texts[0] } } })
+  const next = { kind: 'site-quote', command: 'next' }
+  await expect(send(next, facebook)).resolves.toMatchObject({ data: { quote: { text: texts[1] } } })
+  await expect(send(next, facebook)).resolves.toMatchObject({ data: { quote: { text: texts[2] } } })
+  await expect(send(next, youtube)).resolves.toMatchObject({ data: { quote: { text: texts[1] } } })
+  await expect(send(read, dashboard)).resolves.toMatchObject({ data: { displayedQuote: { text: texts[0] } } })
+})
+
+it('draws newly enabled lines before repeating and keeps hidden lines readable until Next', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  const { send } = startBrowser()
+  const doc = { ...ui, tab: { id: 7 }, documentId: 'first' }
+  const next = { kind: 'tab-quote', command: 'next' }
+  await send(customQuotes(['A', 'B', 'C']), popup)
+  await expect(send(read, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'A' } } })
+  await expect(send(next, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'B' } } })
+  await expect(send({ kind: 'tab-quote', command: 'hide', expected: 'B' }, doc)).resolves.toMatchObject({
+    data: { displayedQuote: { text: 'B', enabled: false } },
+  })
+  await send(customQuotes(['A', 'B', 'C', 'D']), popup)
+  await expect(send(read, doc)).resolves.toMatchObject({
+    data: { displayedQuote: { text: 'B', enabled: false } },
+  })
+  await expect(send(next, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'C' } } })
+  await expect(send(next, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'D' } } })
+  await expect(send(next, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'A' } } })
+})
+
+it('uses all 200 real Facebook lines across reloads and Next before repeating', async () => {
+  const { send, permissions } = startBrowser()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable, popup)
+  await send({ kind: 'change', action: { type: 'language', value: 'vi' } }, popup)
+  const seen = new Set<string>()
+  let previous = ''
+  for (let i = 0; i <= 200; i++) {
+    if (i === 101) installWorker()
+    const doc = { ...host, documentId: 'doc-' + Math.floor(i / 2) }
+    const reply = await send(i % 2 ? { kind: 'site-quote', command: 'next' } : view, doc)
+    if (!reply.ok) throw Error(reply.error)
+    const line = (reply.data as { quote: { text: string } }).quote.text
+    expect(line).not.toBe(previous)
+    expect(seen.has(line), line).toBe(i === 200)
+    seen.add(line)
+    previous = line
+  }
+  expect(seen.size).toBe(200)
+})
+
+it('counts genuine feed visits in a rolling ten minutes across tabs and worker sleep, independently per site', async () => {
+  vi.useFakeTimers()
+  const start = new Date(2026, 11, 22, 12).getTime()
+  vi.setSystemTime(start)
+  const { send, session, permissions } = startBrowser()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable)
+  await send({ ...enable, action: { ...enable.action, siteId: 'youtube' } })
+  const first = { ...host, documentId: 'one' }
+  const second = { ...host, documentId: 'two', tab: { id: 8 } }
+  const enter = { ...view, visit: 1 }
+  const key = 'quoteSlots:facebook'
+  const visits = async () => ((await session.get(key))[key] as { visits: number[] }).visits
+  await send({ ...enter, card: false }, first)
+  expect((await session.get(key))[key]).toBeUndefined()
+  await send(enter, first)
+  await send(enter, first)
+  await send({ kind: 'site-quote', command: 'next' }, first)
+  await send({ kind: 'site-quote', command: 'light' }, first)
+  expect(await visits()).toEqual([start])
+  vi.setSystemTime(start + 15_000)
+  await send({ ...enter, visit: 5000 }, second)
+  await send(enter, { ...host, tab: { id: 9 }, url: 'https://www.youtube.com/', documentId: 'yt' })
+  installWorker()
+  await send(enter, first)
+  expect(await visits()).toEqual([start, start + 15_000])
+  expect((await session.get('quoteSlots:youtube'))['quoteSlots:youtube']).toMatchObject({
+    visits: [start + 15_000],
+  })
+  vi.setSystemTime(start + 600_000)
+  await send({ ...enter, visit: 2 }, first)
+  expect(await visits()).toEqual([start + 15_000, start + 600_000])
+})
+
+it('does not count a redraw of a card with all 200 ordinary lines hidden as another visit', async () => {
+  const { send, permissions, session } = startBrowser()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable)
+  await chrome.storage.local.set({
+    quoteVisibility: { version: 1, hidden: Array.from({ length: 200 }, (_, i) => 'facebook:' + i) },
+  })
+  const key = 'quoteSlots:facebook'
+  for (let i = 0; i < 4; i++) {
+    if (i === 2) installWorker()
+    expect(await send({ ...view, visit: 1 }, host)).toMatchObject({ data: { quote: null } })
+  }
+  expect((await session.get(key))[key]).toMatchObject({ drawn: [], visits: [expect.any(Number)] })
+})
+
+it('uses actual focus time excluding pauses, holds the reading while hiding, and retires completed goals', async () => {
+  vi.useFakeTimers()
+  const start = new Date(2026, 11, 22, 12).getTime()
+  vi.setSystemTime(start)
+  const { send, permissions, state, session } = startBrowser()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable)
+  const title = 'Prototype $& @ {time}'
+  await send({
+    kind: 'change',
+    action: { type: 'goal', day: state().day, expectedId: null, text: title, url: '' },
+  })
+  const goalId = state().goal!.id
+  const entry = { ...view, visit: 1 }
+  const line = async (message: unknown) => {
+    const result = await send(message, host)
+    if (!result.ok) throw Error(result.error)
+    return (result.data as { quote: { text: string } }).quote.text
+  }
+  expect(await line(entry)).toContain(title)
+  await send({ kind: 'change', action: { type: 'start', goalId, requestId: 'start' } })
+  const timerId = state().timer!.id
+  vi.setSystemTime(start + 49_000)
+  const focus = await line(entry)
+  expect(focus).toContain('49 seconds')
+  vi.setSystemTime(start + 55_000)
+  expect(await line({ kind: 'site-quote', command: 'hide', expected: focus })).toEqual(focus)
+  await send({ kind: 'change', action: { type: 'pause', timerId } })
+  expect(await line(entry)).toContain(title)
+  vi.setSystemTime(start + 295_000)
+  await send({ kind: 'change', action: { type: 'resume', timerId } })
+  vi.setSystemTime(start + 301_000)
+  expect(await line(entry)).toContain('1 minute')
+  vi.setSystemTime(start + 421_000)
+  expect(await line({ kind: 'site-quote', command: 'next' })).toContain('3 minutes')
+  await send({ kind: 'change', action: { type: 'stop', timerId } })
+  await send({ kind: 'change', action: { type: 'goal-done', id: goalId, done: true } })
+  expect(await line(entry)).not.toContain(title)
+  expect(JSON.stringify(await session.get('quoteSlots:facebook'))).not.toContain(title)
+})
+
+it('draws all 200 goal lines with 50 different openings per batch and keeps that cycle across context changes', async () => {
+  const { send, permissions, state } = startBrowser()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable)
+  const title = 'Mental Models'
+  await send({
+    kind: 'change',
+    action: { type: 'goal', day: state().day, expectedId: null, text: title, url: '' },
+  })
+  const goalId = state().goal!.id
+  const seen = new Set<string>()
+  const entry = { ...view, visit: 1 }
+  for (let i = 0; i <= 200; i++) {
+    if (i === 80) {
+      await send({ kind: 'change', action: { type: 'start', goalId, requestId: 'test' } })
+      await send(entry, host)
+      await send({ kind: 'change', action: { type: 'stop', timerId: state().timer!.id } })
+      installWorker()
+    }
+    const reply = await send(i === 0 || i === 80 ? entry : { kind: 'site-quote', command: 'next' }, host)
+    if (!reply.ok) throw Error(reply.error)
+    const line = (reply.data as { quote: { text: string } }).quote.text
+    expect(line).toContain(title)
+    expect(seen.has(line), line).toBe(i === 200)
+    seen.add(line)
+  }
+  expect(seen.size).toBe(200)
 })

@@ -1,5 +1,5 @@
 import type { AppState } from '../core/contracts'
-import { originsFor, type SiteMessage, type UiMessage } from '../core/protocol'
+import { originsFor, type SiteMessage, type SiteSignal, type UiMessage } from '../core/protocol'
 import { advance, applyAction, nextWake, restoreState } from '../core/state'
 import { themeAt } from '../core/theme'
 import { url as validateUrl } from '../core/state-validation'
@@ -71,11 +71,12 @@ async function transaction(event: Event, history: QuoteHistory) {
   }
   const selection =
     !inactive && !denied && 'message' in event && (request.dashboard || request.card)
-      ? await pageQuote(state, pruned ?? quoteVisibility, event.sender, request, history)
+      ? await pageQuote(state, pruned ?? quoteVisibility, event.sender, request, history, now)
       : null
   const refresh =
     selection?.changed ||
     before.goal !== state.goal ||
+    before.timer !== state.timer ||
     before.day !== state.day ||
     before.language !== state.language ||
     before.prefs.theme !== state.prefs.theme ||
@@ -145,6 +146,12 @@ export function installWorker() {
     return true
   })
   chrome.runtime.onInstalled.addListener(() => wake('install'))
+  chrome.tabs.onActivated.addListener(({ tabId }) => {
+    // Activation can follow a renderer focus event, or occur without one
+    // when a popup closes. No URL or other tab metadata is needed.
+    const signal: SiteSignal = { kind: 'attention-activated' }
+    void chrome.tabs.sendMessage(tabId, signal, { frameId: 0 }).catch(() => {})
+  })
   chrome.runtime.onStartup.addListener(() => wake('boot'))
   chrome.permissions.onAdded.addListener(() => wake('permissions'))
   chrome.permissions.onRemoved.addListener(() => wake('permissions'))

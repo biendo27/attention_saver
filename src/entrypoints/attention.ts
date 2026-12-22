@@ -21,6 +21,8 @@ export default defineUnlistedScript(() => {
   let failed = false
   let request = 0
   let needsQuote = false
+  let visit = 0
+  let feedPath: string | undefined
   const abort = new AbortController()
   const returnToWork = async () => {
     if (disposed || starting) return
@@ -84,14 +86,27 @@ export default defineUnlistedScript(() => {
     else
       feed = mountFeed(view, (visible) => {
         needsQuote = visible
-        if (visible) void refresh()
+        // A framework can tear down and reinstate the feed on the same route.
+        // Only entering the feed from a different route starts another visit.
+        const path = location.pathname.replace(/\/+$/, '') || '/'
+        if (feedPath !== path) feedPath = undefined
+        if (visible) {
+          if (!feedPath) visit++
+          feedPath = path
+          if (document.visibilityState === 'visible') void refresh()
+        }
       })
   }
 
   async function refresh() {
     const ticket = ++request
     try {
-      const snapshot = await send({ kind: 'site-view', card: needsQuote })
+      const card = needsQuote && document.visibilityState === 'visible'
+      const snapshot = await send({
+        kind: 'site-view',
+        card,
+        visit: card ? visit : undefined,
+      })
       // A newer request might itself lose the worker. Leave the day check pending
       // until a response has actually been used.
       if (request !== ticket) return false
@@ -109,11 +124,19 @@ export default defineUnlistedScript(() => {
   function notice(signal: SiteSignal) {
     if (signal.kind === 'attention-detach') stop()
     if (signal.kind === 'attention-refresh') void refresh()
+    if (signal.kind === 'attention-activated' && needsQuote && !current?.quote) void refresh()
   }
 
   local.__attentionRefresh = refresh
   chrome.runtime.onMessage.addListener(notice)
   window.addEventListener('pageshow', refresh, { signal: abort.signal })
+  window.addEventListener(
+    'focus',
+    () => {
+      if (needsQuote && !current?.quote) void refresh()
+    },
+    { signal: abort.signal },
+  )
   document.addEventListener(
     'visibilitychange',
     () => {

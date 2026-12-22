@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
-import { accessible, button, capture, expect, protect, setGoal, state, test } from './browser'
+import type { QuoteContext } from '../../src/feeds/context-quotes'
+import { quotePool } from '../../src/feeds/quotes'
+import { openSettings, accessible, button, capture, expect, protect, setGoal, state, test } from './browser'
 import { facebook, facebookPages } from './facebook'
 
 async function readTabQuote(tab: Page) {
@@ -12,10 +14,15 @@ async function feedQuote(page: Page) {
   await expect(page.locator('attention-feed')).toHaveCount(1)
   const ui = await accessible(page)
   try {
-    const parts = (await ui.tree()).filter((n) => n.role?.value === 'StaticText')
-    const text = parts.find((n) => String(n.name?.value).startsWith('“'))?.name?.value
-    expect(text).toBeTruthy()
-    return String(text)
+    let text = ''
+    await expect
+      .poll(async () => {
+        const parts = (await ui.tree()).filter((n) => n.role?.value === 'StaticText')
+        text = String(parts.find((n) => String(n.name?.value).startsWith('“'))?.name?.value ?? '')
+        return text
+      })
+      .toBeTruthy()
+    return text
   } finally {
     await ui.session.detach()
   }
@@ -31,8 +38,8 @@ test('new tabs and reloads get another quote, returning to a tab keeps its own q
   const other = await open('chrome://newtab/')
   expect(await readTabQuote(other)).not.toEqual(second)
   await tab.bringToFront()
-  await button(tab, 'Settings').click()
-  await button(tab, 'Close').click()
+  await openSettings(tab)
+  await tab.keyboard.press('Escape')
   expect(await readTabQuote(tab)).toEqual(second)
   expect((await state(tab)).revision).toBe(revision)
   await tab.reload()
@@ -47,8 +54,69 @@ test('refreshing a filtered Facebook feed changes the prompt, switching tabs doe
   await app.tab.bringToFront()
   await page.bringToFront()
   expect(await feedQuote(page)).toBe(first)
+  const seen = new Set([first])
+  // Exercise more reloads than the entire legacy Facebook collection.
+  for (let i = 0; i < 10; i++) {
+    await page.reload()
+    const line = await feedQuote(page)
+    expect(seen.has(line), line).toBe(false)
+    seen.add(line)
+  }
+})
+
+test('Facebook counts feed entries, with the fifth visit overriding both focus and the goal', async ({
+  app,
+}) => {
+  const { tab, context, open } = app
+  const title = 'Finish the project proposal'
+  await facebookPages(context)
+  await setGoal(tab, title)
+  await protect(app)
+  const { quotes } = await state(tab)
+  const matches = (line: string, detail: QuoteContext) =>
+    quotePool('en', quotes, 'facebook', detail).some((q) => line === '“' + q.text + '”')
+
+  const page = await open(facebook + '/')
+  const first = await feedQuote(page)
+  expect(first).toContain(title)
+  expect(matches(first, { kind: 'goal', title })).toBe(true)
+  const ui = await accessible(page)
+  await ui.click('Quote options')
+  await expect.poll(ui.names).toContain('Next quote')
+  await ui.click('Next quote')
+  await expect.poll(() => feedQuote(page)).not.toBe(first)
+  const next = await feedQuote(page)
+  expect(matches(next, { kind: 'goal', title })).toBe(true)
+  await ui.session.detach()
+  await tab.bringToFront()
+  await page.bringToFront()
+  expect(await feedQuote(page)).toBe(next)
+
+  await tab.bringToFront()
+  await button(tab, 'Start now').click()
+  await expect(tab.getByRole('timer')).toBeVisible()
+  const startedAt = (await state(tab)).timer!.startedAt!
+  await page.bringToFront()
+  const elapsed = () => Math.floor((Date.now() - startedAt) / 1000)
+  for (let visit = 2; visit <= 4; visit++) {
+    // A reload can straddle a second boundary before the worker draws the prompt.
+    const before = elapsed()
+    await page.reload()
+    const line = await feedQuote(page)
+    const readings = Array.from({ length: elapsed() - before + 1 }, (_, i) => before + i)
+    expect(
+      readings.some((seconds) => matches(line, { kind: 'focus', seconds })),
+      line,
+    ).toBe(true)
+  }
+
+  await page.evaluate(() => history.pushState(null, '', '/messages/'))
+  await expect(page.locator('attention-feed')).toHaveCount(0)
+  await page.evaluate(() => history.pushState(null, '', '/'))
+  await expect.poll(async () => matches(await feedQuote(page), { kind: 'return', visits: 5 })).toBe(true)
   await page.reload()
-  expect(await feedQuote(page)).not.toEqual(first)
+  expect(matches(await feedQuote(page), { kind: 'return', visits: 6 })).toBe(true)
+  expect((await state(tab)).timer).toMatchObject({ phase: 'focus', startedAt })
 })
 
 const pair = [
@@ -111,7 +179,7 @@ test('quote toolbar cycles the enabled list, keeps the last line readable, and r
   await tab.reload()
   await expect(tab.locator('.attention-dashboard')).toBeVisible()
   await expect(options).toHaveCount(0)
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   await button(tab, 'Quotes').click()
   await button(tab, 'Restore hidden quotes (2)').click()
@@ -284,4 +352,44 @@ test('long personal lines stay compact until opened, and the whole quote can be 
     await tab.keyboard.press('Escape')
     await expect(full).toBeHidden()
   }
+})
+
+test('a background feed waits for visibility and a Facebook DOM replacement does not inflate visits', async ({
+  app,
+}) => {
+  const { tab, context } = app
+  await context.route(facebook + '/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><body><main></main></body>' }),
+  )
+  await protect(app)
+  const page = await app.open(facebook + '/')
+  // Playwright normally emulates focus even in a background tab.
+  const session = await context.newCDPSession(page)
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
+  await tab.bringToFront()
+  const selected = () => tab.evaluate(async () => (await chrome.tabs.getCurrent())?.active)
+  await expect.poll(selected).toBe(true)
+  await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false)
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div role="feed">Late feed</div>'))
+  await expect(page.getByRole('feed', { includeHidden: true })).toBeAttached()
+  await expect(page.getByRole('feed', { includeHidden: true })).toBeHidden()
+  expect(await selected()).toBe(true)
+  const count = () =>
+    tab.evaluate(async () => {
+      const key = 'quoteSlots:facebook'
+      const source = (await chrome.storage.session.get(key))[key] as { visits: number[] } | undefined
+      return source?.visits.length ?? 0
+    })
+  expect(await count()).toBe(0)
+  await page.bringToFront()
+  const original = await feedQuote(page)
+  expect(await count()).toBe(1)
+  await page.evaluate(() => document.querySelector('[role=feed]')!.remove())
+  await expect(page.locator('attention-feed')).toHaveCount(0)
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML('beforeend', '<div role="feed">Replacement</div>'),
+  )
+  expect(await feedQuote(page)).toEqual(original)
+  expect(await count()).toBe(1)
+  await session.detach()
 })

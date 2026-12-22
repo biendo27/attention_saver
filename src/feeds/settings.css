@@ -10,7 +10,7 @@
 }
 .ad-wide .ad-bar {
   padding-block: var(--ui-space);
-  background: rgb(23 23 25 / 48%);
+  background: var(--panel-glass);
   backdrop-filter: var(--panel-blur, blur(24px));
 }
 .ad-wide .ad-bar button {
@@ -33,7 +33,7 @@
 .af-settings .af-catalog {
   grid-area: 1 / 1 / 2 / 2;
   border-inline-end: 1px solid var(--ui-line);
-  background: #0001;
+  background: color-mix(in srgb, var(--ui-text) 3%, transparent);
   padding: 12px;
   max-height: min(calc(90dvh - 62px), 836px);
   overflow-y: auto;

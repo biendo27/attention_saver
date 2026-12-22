@@ -20,6 +20,10 @@ export const messages = {
   discard: { en: 'Discard changes?', vi: 'Bỏ thay đổi?' },
   discardLabel: { en: 'Discard', vi: 'Bỏ thay đổi' },
   originals: { en: 'Built-in collection', vi: 'Bộ có sẵn' },
+  collectionDetails: {
+    vi: 'Tab mới có 18 câu nhẹ nhàng. Bảng tin có lời nhắc chửi thề theo mục tiêu, thời gian tập trung và số lượt mở trong 10 phút.',
+    en: '18 gentle quotes on new tabs. Feed reminders use strong language and adapt to your goal, focus time and feed opens in 10 minutes.',
+  },
   newList: { en: 'New list', vi: 'Danh sách mới' },
   name: { en: 'List name', vi: 'Tên danh sách' },
   next: { en: 'Next quote', vi: 'Câu tiếp theo' },

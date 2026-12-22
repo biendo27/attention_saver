@@ -1,7 +1,11 @@
-import type { Labels, Language, Quote, Quotes } from '../core/contracts'
-import { originals, facebookPrompts } from './quote-library'
+import type { Language, Quote, Quotes } from '../core/contracts'
+import { originals } from './quote-library'
+import { siteActions } from './site-actions'
+import { siteLines } from './site-lines'
+import { roastLines } from './roast-lines'
+import { contextQuotes, type QuoteContext } from './context-quotes'
 
-export type Entry = Quote & { key: string }
+export type Entry = Quote & { key: string; activity?: number; batch?: number; pattern?: number }
 
 function normalized(text: string) {
   return text.normalize('NFC').trim().replace(/\s+/gu, ' ')
@@ -13,19 +17,42 @@ export function customKey(text: string) {
   return 'custom:' + normalized(text)
 }
 
-export function quotePool(language: Language, quotes: Quotes, siteId?: string): Entry[] {
-  const facebook = siteId === 'facebook'
-  const builtIns: (Labels & { author?: string })[] = facebook ? facebookPrompts : originals
+export function quotePool(
+  language: Language,
+  quotes: Quotes,
+  siteId?: string,
+  context?: QuoteContext,
+): Entry[] {
   const distinct = new Map<string, Entry>()
-  if (quotes.builtIn)
-    builtIns.forEach((item, index) => {
-      const text = item[language]
-      distinct.set(normalized(text), {
-        key: (facebook ? 'facebook:' : 'general:') + index,
-        text,
-        author: item.author ?? '',
+  if (quotes.builtIn) {
+    if (siteId && context && Object.hasOwn(siteLines, siteId)) {
+      for (const item of contextQuotes(language, siteId, context)) distinct.set(normalized(item.text), item)
+    } else if (siteId && Object.hasOwn(siteLines, siteId)) {
+      const column = language === 'vi' ? 0 : 1
+      const lines = siteLines[siteId]
+      const actions = siteActions[siteId]
+      lines.forEach((pair, index) => {
+        const text = pair[column]
+        distinct.set(normalized(text), { key: siteId + ':' + index, text, author: '' })
       })
-    })
+      // Stable combinations let a hidden line stay hidden in both languages.
+      roastLines.forEach((pair, index) => {
+        const activity = index % actions.length
+        const text = pair[column].replace('@', actions[activity][column])
+        distinct.set(normalized(text), {
+          key: siteId + ':' + (lines.length + index),
+          text,
+          author: '',
+          activity,
+        })
+      })
+    } else {
+      originals.forEach((item, index) => {
+        const text = item[language]
+        distinct.set(normalized(text), { key: 'general:' + index, text, author: item.author ?? '' })
+      })
+    }
+  }
   for (const list of quotes.lists)
     if (list.enabled) {
       for (const quote of list.quotes) {

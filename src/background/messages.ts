@@ -11,6 +11,7 @@ export type Request = {
   command?: QuoteChoice | 'restore'
   expected?: string
   card?: boolean
+  visit?: number
   openQuotes?: boolean
 }
 
@@ -44,7 +45,16 @@ export function authorize(message: UiMessage | SiteMessage, sender: chrome.runti
     throw Error()
   const siteId = sites.find((site) => site.hosts.includes(url.host))?.id
   if (!siteId) throw Error()
-  if (message.kind === 'site-view') return { siteId, tabId, card: message.card === true }
+  if (message.kind === 'site-view') {
+    const visit = message.visit
+    return {
+      siteId,
+      tabId,
+      // Some renderers keep visibilityState visible in a background tab.
+      card: message.card === true && sender.tab?.active !== false,
+      visit: visit && Number.isSafeInteger(visit) && visit > 0 ? visit : undefined,
+    }
+  }
   if (message.kind === 'site-quote') {
     const { command, expected } = message
     const card = { siteId, tabId, card: true }

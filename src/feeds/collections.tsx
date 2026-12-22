@@ -205,11 +205,13 @@ export function Collections({
           <label>
             <input
               type="checkbox"
+              aria-describedby="af-collection-details"
               checked={quotes.builtIn}
               onChange={(e) => save({ ...quotes, builtIn: e.target.checked })}
             />
             {m.originals[l]}
           </label>
+          <p id="af-collection-details">{m.collectionDetails[l]}</p>
           {hiddenQuotes > 0 && restore && (
             <button
               type="button"

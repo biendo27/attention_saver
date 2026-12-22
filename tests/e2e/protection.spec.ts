@@ -1,4 +1,15 @@
-import { test, expect, protect, setGoal, button, accessible, capture, state, permission } from './browser'
+import {
+  openSettings,
+  test,
+  expect,
+  protect,
+  setGoal,
+  button,
+  accessible,
+  capture,
+  state,
+  permission,
+} from './browser'
 import { facebook, facebookPages, expectLocked, player } from './facebook'
 import { originsFor } from '../../src/core/protocol'
 import { sites } from '../../src/feeds/catalog'
@@ -30,7 +41,7 @@ test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows 
   await expect(page.getByRole('link', { name: 'Reels' })).toHaveCount(2)
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
   await page.bringToFront()
@@ -42,10 +53,18 @@ test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows 
   await expect(page.locator('attention-feed')).toHaveCount(1)
   const ui = await accessible(page)
   await expect.poll(ui.names).toContain('Quay lại làm việc')
-  const copy = (await ui.tree()).filter((n) => n.role?.value === 'StaticText').map((n) => n.name?.value)
-  const prompts = quotePool('vi', (await state(tab)).quotes, 'facebook')
-  expect(prompts.filter((q) => copy.includes('“' + q.text + '”'))).toHaveLength(1)
-  expect(copy).toContain(task)
+  const prompts = quotePool('vi', (await state(tab)).quotes, 'facebook', { kind: 'goal', title: task })
+  // Closing the popup activates the page. Its first foreground quote can
+  // arrive after the translated work button is already visible.
+  await expect
+    .poll(async () => {
+      const copy = (await ui.tree()).filter((n) => n.role?.value === 'StaticText').map((n) => n.name?.value)
+      return {
+        goal: copy.includes(task),
+        prompts: prompts.filter((q) => copy.includes('“' + q.text + '”')).length,
+      }
+    })
+    .toEqual({ goal: true, prompts: 1 })
   await capture(page, 'facebook-feed-vi')
 })
 
@@ -58,12 +77,16 @@ test('Facebook requires a grant, updates an open tab and detaches after external
   await expect(page.getByRole('feed')).toBeVisible()
   await expect(page.locator('attention-feed')).toHaveCount(0)
   const popup = await open('popup.html')
-  await permission(button(popup, 'Enable Facebook protection'), false)
+  await popup.getByRole('button', { name: 'Choose sites to filter' }).click()
+  const facebookSwitch = popup.getByRole('switch', { name: 'Facebook', exact: true })
+  await permission(facebookSwitch, false)
   await expect(popup.getByRole('alert')).toContainText('Allow access')
+  await expect(facebookSwitch).toBeVisible()
+  await expect(facebookSwitch).not.toBeChecked()
   expect((await state(tab)).sites.facebook.enabled).toBe(false)
   await expect(page.locator('attention-feed')).toHaveCount(0)
-  await permission(button(popup, 'Enable Facebook protection'))
-  await expect(popup.getByRole('status')).toContainText('Facebook protection on')
+  await permission(facebookSwitch)
+  await expect(popup.getByRole('status')).toContainText('Filtering 1 site')
   await popup.close()
   await page.bringToFront()
   const ui = await accessible(page)
@@ -84,7 +107,7 @@ test('Facebook requires a grant, updates an open tab and detaches after external
   await expect.poll(ui.names).toContain('Quote options')
   expect((await state(tab)).sites.facebook.snoozedUntil).toBe(0)
   await tab.bringToFront()
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   await tab.getByRole('combobox', { name: 'Pause duration' }).selectOption('15')
   const beforePause = Date.now()
@@ -119,7 +142,7 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   await setGoal(tab, goal, 'https://work.example/target')
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
   const page = await open(facebook + '/reels/88')
