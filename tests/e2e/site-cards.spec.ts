@@ -145,3 +145,50 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
   expect(checked).toHaveLength(12)
   await ui.session.detach()
 })
+
+test('Substack and Threads hide server content while scripts load and paint only on the final column', async ({
+  app: { tab, context },
+}) => {
+  await button(tab, 'Settings').click()
+  await button(tab, 'Feed filters & quotes').click()
+  const page = await context.newPage()
+  await page.addInitScript(watchPaint)
+  for (const [id, name, origin, delay] of [
+    ['substack', 'Substack', 'https://substack.com', 60],
+    ['threads', 'Threads', 'https://www.threads.com', 275],
+  ] as const) {
+    const control = tab.getByRole('switch', { name, exact: true })
+    await permission(control)
+    await expect(control).toBeChecked()
+    const [path, feed] = fixtures[id].main
+    await page.route(origin + '/**', async (route) => {
+      if (route.request().resourceType() === 'script') {
+        // Let readyState become interactive while a deferred script is still loading.
+        await new Promise((resolve) => setTimeout(resolve, 900))
+        return route.fulfill({
+          contentType: 'text/javascript',
+          body: `window.addEventListener('load', () => setTimeout(() => {
+            const column = document.querySelector('#column')
+            column.innerHTML = ${JSON.stringify(feed)}
+            column.className = 'ready'
+          }, ${delay}))`,
+        })
+      }
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><script defer src="/boot.js"></script><div id="column">${feed}</div>`,
+      })
+    })
+    await page.bringToFront()
+    await page.goto(origin + path, { waitUntil: 'commit' })
+    await expect(page.locator('#hit')).toBeAttached()
+    await expect(page.locator('#hit')).toBeHidden()
+    await expect(page.locator('#column.ready attention-feed')).toBeVisible()
+    await page.waitForTimeout(210)
+    const frames = await page.evaluate(() => (window as Window & { framesSeen?: string[] }).framesSeen!)
+    console.log('Deferred column', id, JSON.stringify(frames))
+    expect(frames).toHaveLength(2)
+    expect(frames[0]).toBe('')
+    await expect(page.locator('#hit')).toBeHidden()
+  }
+})

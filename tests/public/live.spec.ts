@@ -54,8 +54,8 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
     try {
       const response = await probe.goto('https://' + address, { waitUntil: 'commit', timeout: 10_000 })
       await probe.waitForTimeout(4100)
-      if (id === 'abc-news-au') {
-        // ABC's server-rendered sections remain untouched until pageshow.
+      if (['abc-news-au', 'substack', 'threads'].includes(id)) {
+        // These server-rendered feeds stay hidden without a card until pageshow.
         await probe.waitForLoadState('load', { timeout: 6500 }).catch(() => {})
         await probe.waitForTimeout(1300)
       }

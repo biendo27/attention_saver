@@ -1,6 +1,6 @@
 // The feed itself is display:none. Its column still reflects the width, the
 // composer above it and any temporary layout that the site is replacing.
-export function watchColumn() {
+export function watchColumn(quietMs: number) {
   let candidate: Element | undefined
   let previous = ''
   let started = 0
@@ -23,7 +23,7 @@ export function watchColumn() {
       // Cap the wait even if the site forgets to clear its loading flag.
       if (now - started >= 1000) return true
       return (
-        document.readyState !== 'loading' && now - changed >= 200 && !anchor.closest('[aria-busy="true"]')
+        document.readyState !== 'loading' && now - changed >= quietMs && !anchor.closest('[aria-busy="true"]')
       )
     },
   }

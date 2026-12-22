@@ -41,23 +41,34 @@ for (const site of sites)
       })
   })
 
-it('hides ABC News immediately but leaves its server-rendered markup intact until pageshow', () => {
+it.each([
+  ['abc-news-au', 'news-home-feed'],
+  ['threads', 'main'],
+  ['substack', 'main'],
+])('hides %s right away but waits for the page to finish replacing its server markup', (siteId, region) => {
   vi.useFakeTimers()
   const ready = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive')
   try {
-    history.replaceState(null, '', '/news')
-    document.body.innerHTML = '<main><div data-component="Section" id="hit"></div></main>'
+    const [path, html] = fixtures[siteId][region]
+    history.replaceState(null, '', path)
+    document.body.innerHTML = html
     const cardVisible = vi.fn()
-    const abc = { ...view, siteId: 'abc-news-au' }
-    attached = mountFeed(abc, cardVisible)
+    const page = { ...view, siteId }
+    attached = mountFeed(page, cardVisible)
     expect(display('hit')).toBe('none')
+    vi.advanceTimersByTime(1300)
     expect(cardVisible).not.toHaveBeenCalled()
     expect(document.querySelector('attention-feed')).toBeNull()
     ready.mockReturnValue('complete')
     window.dispatchEvent(new Event('pageshow'))
-    vi.advanceTimersByTime(300)
+    if (siteId === 'threads') {
+      vi.advanceTimersByTime(275)
+      expect(cardVisible).not.toHaveBeenCalled()
+      document.body.innerHTML = html
+    }
+    vi.advanceTimersByTime(650)
     expect(cardVisible).toHaveBeenCalledExactlyOnceWith(true)
-    attached.update(abc)
+    attached.update(page)
     expect(document.querySelectorAll('attention-feed')).toHaveLength(1)
     expect(display('hit')).toBe('none')
   } finally {

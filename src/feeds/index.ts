@@ -11,7 +11,8 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
   const sheet = document.createElement('style')
   const card = createCard()
   let anchor: Element | null = null
-  const column = watchColumn()
+  // Threads may replace the provisional feed shortly after the load event.
+  const column = watchColumn(view.siteId === 'threads' ? 400 : 200)
   let clearance: ReturnType<typeof clearToolbars>
   let quote: 'absent' | 'pending' | 'ready' = 'absent'
   let target = ''
@@ -72,9 +73,10 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
       .filter((r) => r.replace)
       .map((r) => r.selector)
       .join(', ')
-    // ABC hydrates its server-rendered sections after DOMContentLoaded.
-    // Hide them now, but let pageshow trigger the first card insertion.
-    if (view.siteId === 'abc-news-au' && document.readyState !== 'complete') target = ''
+    // These sites replace server-rendered feeds while loading their scripts.
+    // Apply the CSS now, but wait for pageshow to start measuring the column.
+    if (document.readyState !== 'complete' && ['abc-news-au', 'substack', 'threads'].includes(view.siteId))
+      target = ''
     let css = active.map((r) => r.selector + ' { display:none !important; }').join('\n')
     if (view.siteId === 'facebook') css += centerShortcuts(active)
     // YouTube leaves a second glass band for its hidden home filter chips.
