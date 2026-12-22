@@ -37,28 +37,30 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
           git merge-base --is-ancestor HEAD origin/main
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: TZ=America/New_York pnpm exec vitest run tests/core tests/dashboard/helpers.test.ts tests/feeds/quotes.test.ts
-      - name: Package and verify
-        run: |
-          pnpm release
-          cd release
-          sha256sum -c attention-*.sha256
+      - run: make setup
+      - run: bash -n scripts/chrome-store.sh && shellcheck scripts/chrome-store.sh
+      - run: make check
+      - run: make test
+      - run: make package
       - name: Install browser and native input tools
         run: |
           sudo apt-get update
           sudo apt-get install -y xauth xvfb xdotool
           pnpm exec playwright install --with-deps chromium --no-shell
-      - run: pnpm e2e
-        env:
-          ATTENTION_BUNDLE: release/attention
+      - run: make e2e
+      - name: Capture Store previews
+        run: make screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-previews
+          path: release/store-assets/*.png
+          if-no-files-found: error
+          retention-days: 7
       - if: inputs.live
-        run: pnpm test:live
-        env:
-          ATTENTION_BUNDLE: release/attention
+        run: make live
+      - name: Collect verified packages
+        run: |
+          cp release/store-*/*.zip release/store-*/*.sha256 release/
       - name: Include corresponding source
         run: |
           git archive --format=tar.gz --prefix=attention/ -o release/attention-source.tar.gz HEAD -- . ':!plans'
