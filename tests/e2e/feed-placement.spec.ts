@@ -190,6 +190,11 @@ test('late stacked toolbars, natural margins and scrolling do not hide or push d
   await expect(card).toBeVisible()
   const padding = () => card.evaluate((el) => parseFloat(getComputedStyle(el).paddingTop))
   expect(await padding()).toBe(0)
+  // The tray can appear before the header grows to meet it.
+  await page.evaluate(() => document.body.prepend(document.createElement('nav')))
+  await expect.poll(padding).toBe(68)
+  await page.locator('nav').evaluate((el) => el.remove())
+  await expect.poll(padding).toBe(0)
   await page.locator('header').evaluate((el) => (el.style.height = '90px'))
   await expect.poll(padding).toBe(34)
   await page.evaluate(() => document.body.prepend(document.createElement('nav')))

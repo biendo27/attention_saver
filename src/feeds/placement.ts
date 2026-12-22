@@ -49,8 +49,9 @@ export function clearToolbars(host: HTMLElement) {
     const limit = Math.min(240, innerHeight * 0.45)
     // Include the existing toolbar even when native spacing fits it exactly.
     // It can grow later without changing the width or position of the column.
-    let y = 1
-    for (let i = 0; i < 4 && y < limit; i++) {
+    // The next fixed tray may leave a gap below the first toolbar.
+    // Probe at most 15 points, skipping any area already cleared.
+    for (let y = 1; y < limit; y = Math.max(y + 16, edge + 1)) {
       for (const el of document.elementsFromPoint(x, y)) {
         if (el === host || el.contains(host)) break
         const position = getComputedStyle(el).position
@@ -63,8 +64,6 @@ export function clearToolbars(host: HTMLElement) {
           sizes.observe(el)
         }
       }
-      if (edge + 1 <= y) break
-      y = edge + 1
     }
     for (const bar of bars) {
       if (!bar.isConnected) {
@@ -99,7 +98,7 @@ export function clearToolbars(host: HTMLElement) {
             r.type === 'childList' &&
             (r.target.contains(host) ||
               Array.from(r.addedNodes).some(
-                (n) => n instanceof Element && n.matches('header,[role="banner"]'),
+                (n) => n instanceof Element && n.matches('header,nav,[role="banner"],[role="navigation"]'),
               )),
         )
       )
