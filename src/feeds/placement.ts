@@ -40,8 +40,8 @@ function watchPosition(host: HTMLElement, update: () => void) {
   return () => {
     window.removeEventListener('resize', update)
     observer.disconnect()
-    for (const name of ['padding-top', '--attention-start', '--attention-center'])
-      host.style.removeProperty(name)
+    host.style.removeProperty('padding-top')
+    host.style.removeProperty('--attention-center')
   }
 }
 
@@ -50,7 +50,6 @@ function align(host: HTMLElement, center: number, top: number, edge: number) {
   const padding = edge > top ? Math.ceil(edge - top) : 0
   const values = {
     'padding-top': padding ? padding + 'px' : '',
-    '--attention-start': Math.max(0, top + padding) + 'px',
     '--attention-center': center + 'px',
   }
   for (const [key, value] of Object.entries(values))

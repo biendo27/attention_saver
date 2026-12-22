@@ -61,13 +61,13 @@ async function geometry(page: Page) {
   })
 }
 
-async function centerError(page: Page, session: CDPSession) {
+async function placementError(page: Page, session: CDPSession) {
   const card = await feedBounds(session)
-  const { x, y } = await page.evaluate(() => ({
+  const { x, top } = await page.evaluate(() => ({
     x: document.documentElement.clientWidth / 2,
-    y: (document.getElementById('bar')!.getBoundingClientRect().bottom + innerHeight) / 2,
+    top: document.getElementById('bar')!.getBoundingClientRect().bottom + 16,
   }))
-  return Math.max(Math.abs(card.x - x), Math.abs(card.y - y))
+  return Math.max(Math.abs(card.x - x), Math.abs(card.top - top))
 }
 
 test('all 12 feed cards settle once, clear changing headers and detach on SPA navigation', async ({
@@ -116,7 +116,7 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
             column.style.width = margin ? 'auto' : ''
             column.style.margin = margin
           }, margin)
-          await expect.poll(() => centerError(page, ui.session)).toBeLessThanOrEqual(2)
+          await expect.poll(() => placementError(page, ui.session)).toBeLessThanOrEqual(2)
         })
       }
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -127,7 +127,7 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
       for (const width of [768, 375]) {
         await page.setViewportSize({ width, height: 850 })
         await expect.poll(() => geometry(page)).toEqual(clear)
-        await expect.poll(() => centerError(page, ui.session)).toBeLessThanOrEqual(2)
+        await expect.poll(() => placementError(page, ui.session)).toBeLessThanOrEqual(2)
         for (const p of [await ui.point(goal, 'heading'), await ui.point('Back to work')]) {
           expect(
             await page.evaluate(
@@ -144,6 +144,7 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
         document.getElementById('bar')!.style.height = '88px'
       })
       await expect.poll(() => geometry(page)).toEqual(clear)
+      await expect.poll(() => placementError(page, ui.session)).toBeLessThanOrEqual(2)
       await page.evaluate(() => history.pushState(null, '', '/attention-test/individual/post/'))
       await expect(card).toHaveCount(0)
       await expect

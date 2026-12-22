@@ -77,9 +77,11 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
           const bounds = card?.getBoundingClientRect()
           const presentation = (window as Window & { attentionProbe?: { paints: number; moves: number } })
             .attentionProbe
-          const top = section ? section.top + 18 : -1
+          const probeY = section ? section.top + 18 : -1
           const hit =
-            section && top >= 0 && top < innerHeight ? document.elementFromPoint(section.x, top) : null
+            section && probeY >= 0 && probeY < innerHeight
+              ? document.elementFromPoint(section.x, probeY)
+              : null
           let cover = hit
           let modal = false
           while (cover && cover !== card) {
@@ -99,7 +101,7 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
             bounds?.height && card
               ? {
                   ...presentation,
-                  top: Math.round(top),
+                  top: section ? Math.round(section.top) : undefined,
                   width: Math.round(section ? section.right - section.left : bounds.width),
                   centerOffset: section
                     ? Math.round(section.x - document.documentElement.clientWidth / 2)

@@ -254,10 +254,7 @@ test('YouTube clears just the glass over the feed card and restores it on naviga
         cardTop: rect?.top,
         clear:
           !!rect &&
-          document.elementFromPoint(
-            document.documentElement.clientWidth / 2,
-            (innerHeight + bar.bottom) / 2,
-          ) === host,
+          document.elementFromPoint(document.documentElement.clientWidth / 2, bar.bottom + 32) === host,
       }
     })
   for (const width of [2159, 1440, 1024, 768, 375]) {
@@ -268,13 +265,13 @@ test('YouTube clears just the glass over the feed card and restores it on naviga
       .poll(async () => {
         const b = await feedBounds(ui.session)
         const middle = await page.evaluate(() => document.documentElement.clientWidth / 2)
-        return Math.max(Math.abs(b.x - middle), Math.abs(b.y - (height + h) / 2))
+        return Math.max(Math.abs(b.x - middle), Math.abs(b.top - (h + 16)))
       })
       .toBeLessThanOrEqual(1)
     const b = await feedBounds(ui.session)
     expect(b.left).toBeGreaterThanOrEqual(width > 800 ? 240 : 0)
     expect(b.right).toBeLessThanOrEqual(width)
-    console.log('YouTube center', width, b.x, b.y)
+    console.log('YouTube center X and top', width, b.x, b.top)
     const actual = await layout()
     console.log('YouTube header', width, JSON.stringify(actual))
     expect(actual).toEqual({ toolbar: h, glass: h, cardTop: h, clear: true })
@@ -287,6 +284,7 @@ test('YouTube clears just the glass over the feed card and restores it on naviga
       await page.mouse.click(300, 320)
       await page.keyboard.press('Alt+q')
       await expect.poll(ui.names).toContain('Next quote')
+      expect((await feedBounds(ui.session)).top).toBe(b.top)
       await capture(page, 'youtube-tools')
       await page.mouse.click(300, 320)
       await expect.poll(ui.names).not.toContain('Next quote')
