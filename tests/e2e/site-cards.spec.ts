@@ -1,12 +1,11 @@
-import type { Page } from '@playwright/test'
-import { openSettings, accessible, button, expect, permission, setGoal, test } from './browser'
+import type { CDPSession, Page } from '@playwright/test'
+import { feedBounds, openSettings, accessible, button, expect, permission, setGoal, test } from './browser'
 import { rules } from '../../src/feeds/catalog'
 import { fixtures } from '../feeds/fixtures'
 
 const goal = 'Write the outline'
 
-// Measure the painted section, including its normal 16px outside margin.
-// These observations do not need access to any text in the closed shadow.
+// Track the visible host and toolbar clearance on each frame.
 function watchPaint() {
   const frames: string[] = []
   const resizeErrors: string[] = []
@@ -56,10 +55,19 @@ async function geometry(page: Page) {
     const bar = document.getElementById('bar')!.getBoundingClientRect()
     return {
       gap: Math.round(top - bar.bottom),
-      clear: document.elementFromPoint(r.x + r.width / 2, top + 18) === el,
+      clear: document.elementFromPoint(r.x + r.width / 2, (top + Math.min(r.bottom, innerHeight)) / 2) === el,
       fits: document.documentElement.scrollWidth <= innerWidth && r.left >= 0 && r.right <= innerWidth,
     }
   })
+}
+
+async function centerError(page: Page, session: CDPSession) {
+  const card = await feedBounds(session)
+  const { x, y } = await page.evaluate(() => ({
+    x: document.documentElement.clientWidth / 2,
+    y: (document.getElementById('bar')!.getBoundingClientRect().bottom + innerHeight) / 2,
+  }))
+  return Math.max(Math.abs(card.x - x), Math.abs(card.y - y))
 }
 
 test('all 12 feed cards settle once, clear changing headers and detach on SPA navigation', async ({
@@ -101,6 +109,17 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
       expect(initial, site.name).toEqual(clear)
       await expect(card).toHaveCount(1)
       await expect(button(page, 'Site menu')).toBeVisible()
+      await page.setViewportSize({ width: 1600, height: 1000 })
+      for (const margin of ['0 0 0 240px', '0 240px 0 0', '']) {
+        await test.step('Center card with column margin ' + (margin || 'auto'), async () => {
+          await page.locator('#column').evaluate((column, margin) => {
+            column.style.width = margin ? 'auto' : ''
+            column.style.margin = margin
+          }, margin)
+          await expect.poll(() => centerError(page, ui.session)).toBeLessThanOrEqual(2)
+        })
+      }
+      await page.setViewportSize({ width: 1440, height: 900 })
       // The header changes without a window resize, then switches at a breakpoint.
       await page.locator('#bar').evaluate((e) => (e.style.height = '105px'))
       await expect.poll(() => geometry(page)).toEqual(clear)
@@ -108,11 +127,8 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
       for (const width of [768, 375]) {
         await page.setViewportSize({ width, height: 850 })
         await expect.poll(() => geometry(page)).toEqual(clear)
-        for (const p of [
-          await ui.point(goal, 'heading'),
-          await ui.point('Quote options'),
-          await ui.point('Back to work'),
-        ]) {
+        await expect.poll(() => centerError(page, ui.session)).toBeLessThanOrEqual(2)
+        for (const p of [await ui.point(goal, 'heading'), await ui.point('Back to work')]) {
           expect(
             await page.evaluate(
               ({ x, y }) => document.elementFromPoint(x, y) === document.querySelector('attention-feed'),

@@ -30,6 +30,33 @@ export function watchColumn(quietMs: number) {
 
 const toolbarSelector = 'header,nav,[role="banner"],[role="navigation"]'
 
+// A rail can move a column without changing its width. Observe just its
+// ancestors, never every style change on the page or the host's own writes.
+function watchPosition(host: HTMLElement, update: () => void) {
+  const observer = new MutationObserver(update)
+  for (let el = host.parentElement; el; el = el.parentElement)
+    observer.observe(el, { attributeFilter: ['class', 'style', 'dir'] })
+  window.addEventListener('resize', update)
+  return () => {
+    window.removeEventListener('resize', update)
+    observer.disconnect()
+    for (const name of ['padding-top', '--attention-start', '--attention-center'])
+      host.style.removeProperty(name)
+  }
+}
+
+function align(host: HTMLElement, center: number, top: number, edge: number) {
+  const style = host.style
+  const padding = edge > top ? Math.ceil(edge - top) : 0
+  const values = {
+    'padding-top': padding ? padding + 'px' : '',
+    '--attention-start': Math.max(0, top + padding) + 'px',
+    '--attention-center': center + 'px',
+  }
+  for (const [key, value] of Object.entries(values))
+    if (style.getPropertyValue(key) !== value) style.setProperty(key, value)
+}
+
 // Facebook applies preloaded background images as it mounts its navigation.
 // Even a hit test or a scroll offset read can flush those styles in Chrome's
 // isolated world. Sample the card, page origin and navigation in one frame.
@@ -53,7 +80,8 @@ function facebookClearance(host: HTMLElement) {
       // A second tray may float below the header with a gap between them.
       if (box.height && box.bottom <= limit) edge = Math.max(edge, box.bottom)
     }
-    host.style.paddingTop = edge > top ? Math.ceil(edge - top) + 'px' : ''
+    const viewport = entries[0].rootBounds ?? page
+    align(host, viewport.width / 2 - card.left, top, edge)
     host.style.removeProperty('visibility')
   })
   function sample() {
@@ -80,7 +108,7 @@ function facebookClearance(host: HTMLElement) {
   host.style.visibility = 'hidden'
   sizes.observe(host)
   refresh()
-  window.addEventListener('resize', sample)
+  const stop = watchPosition(host, sample)
   return {
     changed(records: MutationRecord[]) {
       if (
@@ -98,11 +126,10 @@ function facebookClearance(host: HTMLElement) {
         refresh()
     },
     dispose() {
-      window.removeEventListener('resize', sample)
+      stop()
       sizes.disconnect()
       layout.disconnect()
       host.style.removeProperty('visibility')
-      host.style.removeProperty('padding-top')
     },
   }
 }
@@ -112,7 +139,7 @@ function facebookClearance(host: HTMLElement) {
 export function clearToolbars(host: HTMLElement, siteId: string) {
   if (typeof ResizeObserver === 'undefined') return
   if (siteId === 'facebook') return facebookClearance(host)
-  const sizes = new ResizeObserver(measure)
+  const sizes = new ResizeObserver(schedule)
   const bars = new Set<Element>()
   let frame = 0
 
@@ -150,8 +177,7 @@ export function clearToolbars(host: HTMLElement, siteId: string) {
         bars.delete(bar)
       }
     }
-    const padding = edge > top ? Math.ceil(edge - top) + 'px' : ''
-    if (host.style.paddingTop !== padding) host.style.paddingTop = padding
+    align(host, document.documentElement.clientWidth / 2 - rect.left, top, edge)
   }
 
   function schedule() {
@@ -167,7 +193,7 @@ export function clearToolbars(host: HTMLElement, siteId: string) {
   // Watching the whole parent would feed our own adjustment back into
   // ResizeObserver during the same delivery.
   sizes.observe(host)
-  window.addEventListener('resize', schedule)
+  const stop = watchPosition(host, schedule)
   return {
     changed(records: MutationRecord[]) {
       // A SPA can add a toolbar long after mounting its feed.
@@ -182,10 +208,9 @@ export function clearToolbars(host: HTMLElement, siteId: string) {
         schedule()
     },
     dispose() {
-      window.removeEventListener('resize', schedule)
+      stop()
       cancelAnimationFrame(frame)
       sizes.disconnect()
-      host.style.removeProperty('padding-top')
     },
   }
 }
