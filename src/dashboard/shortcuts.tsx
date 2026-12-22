@@ -25,9 +25,8 @@ const keys = {
 }
 type Shortcut = keyof typeof keys
 
-export function useShortcuts(active: boolean, onKey: (key: Shortcut) => void) {
+export function useShortcuts(panel: Panel | null, onKey: (key: Shortcut) => void) {
   useLayoutEffect(() => {
-    if (!active) return
     function handle(e: KeyboardEvent) {
       if (
         e.defaultPrevented ||
@@ -42,19 +41,20 @@ export function useShortcuts(active: boolean, onKey: (key: Shortcut) => void) {
         return
       if (
         e.target instanceof HTMLElement &&
-        (e.target.isContentEditable || e.target.closest('input,textarea,select,[role=menu]'))
+        (e.target.isContentEditable ||
+          e.target.closest('input:not([type=checkbox]),textarea,select,[role=menu]'))
       )
         return
       if (document.querySelector(':popover-open')) return
       const action = (Object.keys(keys) as Shortcut[]).find((key) => keys[key] === e.key.toUpperCase())
-      if (action) {
+      if (action && (!panel || panel === action)) {
         e.preventDefault()
         onKey(action)
       }
     }
     document.addEventListener('keydown', handle)
     return () => document.removeEventListener('keydown', handle)
-  }, [active, onKey])
+  }, [panel, onKey])
 }
 
 export function ToolList({ t, show, failed }: { t: Translate; show: (tool: Tool) => void; failed: boolean }) {

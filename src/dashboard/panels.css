@@ -205,6 +205,9 @@
   width: 17px;
   height: 17px;
 }
+.ad-entry label span {
+  cursor: text;
+}
 .ad-dialog .ad-entry label {
   font-size: var(--panel-type);
   line-height: 1.42;

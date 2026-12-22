@@ -142,7 +142,17 @@ function Entry({ item, promotion, edit, t, run }: Omit<Props, 'items'> & { item:
             aria-keyshortcuts="Alt+Enter"
             onChange={() => run({ type: 'task-save', task: { ...item, done: !item.done } })}
           />
-          <span className={item.done ? 'ad-done' : ''}>{item.text}</span>
+          <span
+            className={item.done ? 'ad-done' : ''}
+            onClick={(e) => {
+              // A double click must never submit two completion changes.
+              e.preventDefault()
+              e.currentTarget.closest('label')?.control?.focus()
+            }}
+            onDoubleClick={edit}
+          >
+            {item.text}
+          </span>
         </label>
       ) : (
         <a href={safeUrl(item.url) ? item.url : undefined} target="_blank" rel="noopener noreferrer">

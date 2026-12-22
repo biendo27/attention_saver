@@ -91,7 +91,8 @@ export function Dashboard({
       .querySelector<HTMLElement>('#ad-goal, .ad-launch, .ad-priority .ad-primary, .ad-check')
       ?.focus({ preventScroll: true })
   }
-  useShortcuts(!panel, (key) => {
+  useShortcuts(panel, (key) => {
+    if (panel) return show(null)
     if (key === 'goal') {
       if (state.goal && !draft) setDraft(goalDraft(state, 'text'))
       else focusGoal()
