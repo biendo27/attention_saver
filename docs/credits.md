@@ -13,9 +13,15 @@ Attention includes these photos from [Unsplash](https://unsplash.com/license) fo
 - [island — Dennis Zhang](https://unsplash.com/photos/calm-ocean-waves-at-sunset-with-distant-island-VjEy-OLpUgM)
 - [hills — carlo marzetti](https://unsplash.com/photos/a-grassy-field-with-trees-and-hills-in-the-background-j5zuMYe4oeE)
 
+## Sunrise and sunset
+
+[SunCalc](https://github.com/mourner/suncalc) computes sunrise and sunset locally for the selected city. Its license is included in the [third-party notices](../public/third-party-notices.txt).
+
 ## Quotations
 
-Attention pairs short passages from these works with Vietnamese translations prepared for this extension. The excerpts use sentence capitalization, modern apostrophes and running lines. The other eight general reminders and eight Facebook questions are original writing. No quotes or photos are fetched at runtime.
+Attention pairs short passages from these works with Vietnamese translations prepared for this extension. The excerpts use sentence capitalization, modern apostrophes and running lines. The other eight new-tab reminders and the feed prompts are original writing. Each of the 12 sites uses eight site-specific lines and 192 shared prompts adapted to 20 activities on that site. The three additional sets for goals, active focus sessions and repeat visits each combine 50 bilingual templates with four activities per template. No quotes or photos are fetched at runtime.
+
+The feed prompts draw on ideas about avoiding difficult work, designing a habit and choosing what to cut. See Tim Vũ’s [Bận rộn “ảo”. Nỗ lực “ảo”](https://timvu.vn/ban-ron), [Hệ thống thói quen](https://timvu.vn/thoi-quen) and [Not-to-do list](https://timvu.vn/not). Attention’s jokes and profanity are original and should not be attributed to the author.
 
 - William James, [The Principles of Psychology, Chapter XI](https://www.gutenberg.org/files/57628/57628-h/57628-h.htm)
 - Benjamin Franklin, [Autobiography, daily schedule](https://www.gutenberg.org/files/148/148-h/148-h.htm)
