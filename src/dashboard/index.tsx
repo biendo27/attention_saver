@@ -16,6 +16,7 @@ import { Collections, useQuoteEditor } from '../feeds/collections'
 import type { DashboardProps, Action } from '../core/contracts'
 import { translate } from './labels'
 import { FocusStage } from './focus-stage'
+import { Welcome } from './welcome'
 import { Priority, useSession } from './priority'
 import { goalDraft } from './goal-editor'
 import { Weather } from './weather'
@@ -28,6 +29,7 @@ import { PanelWindow } from './panel-window'
 import './style.css'
 import './priority.css'
 import './focus-clock.css'
+import './welcome.css'
 import './dialog.css'
 import './panels.css'
 
@@ -139,35 +141,10 @@ export function Dashboard({
     opener.current = null
   }, [panel])
   const date = new Date(now)
-  const hour = date.getHours()
-  const greeting = t(hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
   const wide = panel === 'feeds' || panel === 'quotes'
   const parent = wide ? 'settings' : viaTools.current && panel && panel in toolItems ? 'tools' : null
   const searching = panel === 'search'
   const hasPanel = !!panel && !searching
-  const clock = (
-    <>
-      {prefs.showClock && (
-        <time>
-          {new Intl.DateTimeFormat(language, {
-            hour: prefs.clock24 ? '2-digit' : 'numeric',
-            minute: '2-digit',
-            hourCycle: prefs.clock24 ? 'h23' : 'h12',
-          })
-            .formatToParts(date)
-            .map((part, i) =>
-              part.type === 'dayPeriod' ? <small key={i}>{part.value}</small> : part.value.trim(),
-            )}
-        </time>
-      )}
-      {prefs.showGreeting && (
-        <span>
-          {greeting}
-          {prefs.name ? ', ' + prefs.name : ''}.
-        </span>
-      )}
-    </>
-  )
   const commands = { t, run }
   const failure = error && (
     <p className="ad-error" role="alert">
@@ -238,7 +215,7 @@ export function Dashboard({
       </header>
       <FocusStage expanded={!!session.expanded}>
         {!session.expanded && (prefs.showClock || prefs.showGreeting) && (
-          <div className="ad-welcome">{clock}</div>
+          <Welcome {...{ date, prefs, language, t, run }} editingGoal={!!draft} />
         )}
         <Priority {...commands} state={state} now={now} draft={draft} setDraft={setDraft} session={session} />
         {!hasPanel && failure}

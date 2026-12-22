@@ -1,0 +1,90 @@
+.ad-time-wrap {
+  position: relative;
+}
+.ad-time-wrap time {
+  display: block;
+}
+.ad-time-more {
+  position: absolute;
+  top: calc(50% - var(--hit) / 2);
+  left: 100%;
+  border-radius: 50%;
+  padding: 0;
+  opacity: 0;
+  transition:
+    opacity 170ms ease,
+    background-color 170ms ease;
+}
+.ad-time-more svg {
+  height: 26px;
+  width: 26px;
+}
+.ad-time-wrap:has(small) .ad-time-more {
+  left: calc(100% + max(32px, var(--clock-size) * 0.3));
+}
+.ad-time-wrap:has(small) .ad-time-more::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  width: max(32px, var(--clock-size) * 0.3);
+  height: 100%;
+}
+.ad-time-wrap:is(:hover, :focus-within, :has(:popover-open)) .ad-time-more {
+  opacity: 1;
+}
+.ad-welcome .ad-time-more:is(:hover, :focus-visible) {
+  outline-color: var(--on-photo);
+  background: var(--glass);
+}
+.ad-clock-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 16px);
+  width: max-content;
+  padding: 6px;
+  text-shadow: none;
+  font-size: 15px;
+  font-weight: 460;
+}
+.ad-clock-menu label.ad-switch {
+  padding: 0 12px;
+  gap: 22px;
+  border-radius: 7px;
+}
+.ad-clock-menu label:is(:focus-within, :hover) {
+  background: var(--ui-hover);
+}
+.ad-greeting[role='button'] {
+  cursor: text;
+  border-radius: 6px;
+  outline-offset: 6px;
+  outline-color: var(--on-photo);
+}
+.ad-greeting input {
+  display: inline-block;
+  width: 6ch;
+  max-width: min(70vw, 640px);
+  min-width: 2.7ch;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-shadow: inherit;
+  text-align: center;
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 2px 0 currentColor;
+  outline: 0;
+}
+@supports (field-sizing: content) {
+  .ad-greeting input {
+    field-sizing: content;
+    width: auto;
+  }
+}
+@media (hover: none) {
+  .ad-time-more {
+    opacity: 0.8;
+  }
+}

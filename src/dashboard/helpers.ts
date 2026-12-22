@@ -5,6 +5,11 @@ import type { Translate } from './labels'
 
 export type Commands = { t: Translate; run: (action: Action) => Promise<boolean> }
 
+export function greetingPeriod(hour: number) {
+  if (hour < 4 || hour >= 17) return 'evening'
+  return hour < 12 ? 'morning' : 'afternoon'
+}
+
 export function safeUrl(value: string) {
   try {
     url(value)

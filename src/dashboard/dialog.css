@@ -155,14 +155,14 @@ body:has(.ad-dialog[open]) {
 .ad-body textarea {
   min-height: 160px;
 }
-.ad-dialog label:has(input[type='checkbox']) {
+:is(.ad-dialog, .ad-clock-menu) label:has(input[type='checkbox']) {
   min-height: var(--ui-touch);
   display: flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
 }
-.ad-dialog input[type='checkbox'] {
+:is(.ad-dialog, .ad-clock-menu) input[type='checkbox'] {
   appearance: none;
   flex: none;
   margin: 0;
@@ -196,7 +196,7 @@ body:has(.ad-dialog[open]) {
   flex-direction: row-reverse;
   justify-content: space-between;
 }
-.ad-dialog .ad-switch input[type='checkbox'] {
+:is(.ad-dialog, .ad-clock-menu) .ad-switch input[type='checkbox'] {
   display: flex;
   align-items: center;
   justify-content: start;
@@ -207,11 +207,11 @@ body:has(.ad-dialog[open]) {
   background: var(--ui-hover);
   border: 1px solid var(--ui-control);
 }
-.ad-dialog .ad-switch input:checked {
+:is(.ad-dialog, .ad-clock-menu) .ad-switch input:checked {
   background: var(--ui-switch);
   border-color: transparent;
 }
-.ad-dialog .ad-switch input::before {
+:is(.ad-dialog, .ad-clock-menu) .ad-switch input::before {
   content: '';
   width: 14px;
   height: 14px;
@@ -221,19 +221,19 @@ body:has(.ad-dialog[open]) {
     transform var(--ui-press),
     background-color var(--ui-press);
 }
-.ad-dialog .ad-switch input:checked::before {
+:is(.ad-dialog, .ad-clock-menu) .ad-switch input:checked::before {
   transform: translateX(14px);
   background: var(--ui-on-accent);
 }
-.ad-dialog .ad-switch input:checked::after {
+:is(.ad-dialog, .ad-clock-menu) .ad-switch input:checked::after {
   display: none;
 }
 @media (forced-colors: active) {
-  .ad-dialog .ad-switch input[type='checkbox'] {
+  :is(.ad-dialog, .ad-clock-menu) .ad-switch input[type='checkbox'] {
     appearance: auto;
     width: 20px;
   }
-  .ad-dialog .ad-switch input::before {
+  :is(.ad-dialog, .ad-clock-menu) .ad-switch input::before {
     display: none;
   }
 }
@@ -325,7 +325,7 @@ body:has(.ad-dialog[open]) {
   }
 }
 @media (forced-colors: active) {
-  .ad-dialog input[type='checkbox'] {
+  :is(.ad-dialog, .ad-clock-menu) input[type='checkbox'] {
     appearance: auto;
   }
   .ad-dialog input[type='checkbox']::after {

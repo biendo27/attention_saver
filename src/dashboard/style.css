@@ -364,7 +364,6 @@ body {
 @media (max-width: 1080px) {
   .attention-dashboard {
     --clock-size: clamp(80px, 16vw, 144px);
-    --dial-size: min(76dvh, 100vw - 2 * var(--edge), 900px);
     --greeting: clamp(26px, 4.7vw, 44px);
     --question: clamp(21px, 3.3vw, 32px);
     --goal: clamp(26px, 4.6vw, 39px);
@@ -474,7 +473,6 @@ body {
 }
 @media (max-height: 560px) {
   .attention-dashboard {
-    --dial-size: min(76dvh, 100vw - 2 * var(--edge), 900px);
     --greeting: clamp(20px, 6.2vh, 32px);
     --clock-size: clamp(58px, 18vh, 100px);
     --between: clamp(14px, 5vh, 30px);

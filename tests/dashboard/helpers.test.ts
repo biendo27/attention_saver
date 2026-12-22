@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { countdown, historyDays, safeUrl } from '../../src/dashboard/helpers'
+import { countdown, greetingPeriod, historyDays, safeUrl } from '../../src/dashboard/helpers'
 import type { Timer } from '../../src/core/contracts'
 
 const timer: Timer = {
@@ -45,4 +45,17 @@ it('allows only absolute web URLs without credentials', () => {
     expect(safeUrl(value)).toBe(false)
   for (const value of ['https://example.com/?id=2', 'http://localhost:8080/'])
     expect(safeUrl(value)).toBe(true)
+})
+
+it('changes greetings with the local day at 04:00, noon and 17:00', () => {
+  expect([0, 3, 4, 11, 12, 16, 17, 23].map(greetingPeriod)).toEqual([
+    'evening',
+    'evening',
+    'morning',
+    'morning',
+    'afternoon',
+    'afternoon',
+    'evening',
+    'evening',
+  ])
 })

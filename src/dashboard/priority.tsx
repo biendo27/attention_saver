@@ -152,6 +152,15 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
                   ? [{ label: t('replace'), icon: Plus, invoke: () => setDraft(goalDraft(state, 'new')) }]
                   : []),
                 { label: t('edit'), icon: Pencil, invoke: () => setDraft(goalDraft(state, 'text')) },
+                ...(!goal.done
+                  ? [
+                      {
+                        label: t(timer?.phase === 'focus' ? 'work' : 'startSession'),
+                        icon: Scan,
+                        invoke: start,
+                      },
+                    ]
+                  : []),
                 {
                   label: t(goal.url ? 'editLink' : 'addLink'),
                   icon: Link2,
