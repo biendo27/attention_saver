@@ -397,12 +397,6 @@
     display: none;
   }
 }
-.attention-dashboard[data-room='left'] main {
-  padding-inline-start: min(360px, 33vw);
-}
-.attention-dashboard[data-room='right'] main {
-  padding-inline-end: min(360px, 33vw);
-}
 .attention-dashboard[data-room='cover'] .ad-dialog::backdrop {
   background-color: #051a1866;
   backdrop-filter: blur(12px);

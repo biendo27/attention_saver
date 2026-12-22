@@ -1,7 +1,7 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import type { Panel } from './shortcuts'
 
-// Leave the photo and the goal still whenever the panel already fits beside them.
+// Dim the scene behind an overlapping panel without reflowing the clock or goal.
 export function usePanelPlacement(dialog: RefObject<HTMLDialogElement | null>, panel: Panel | null) {
   useLayoutEffect(() => {
     const node = dialog.current
@@ -12,7 +12,6 @@ export function usePanelPlacement(dialog: RefObject<HTMLDialogElement | null>, p
     }
     function place() {
       if (!node || !root) return
-      reset()
       const box = node.getBoundingClientRect()
       const items = root.querySelectorAll('.ad-priority > :not(.ad-minimize), .ad-welcome > *')
       const areas = Array.from(items, (el) => el.getBoundingClientRect())
@@ -23,11 +22,8 @@ export function usePanelPlacement(dialog: RefObject<HTMLDialogElement | null>, p
           r.bottom > box.top - 20 &&
           r.top < box.bottom + 20,
       )
-      if (innerWidth >= 940) {
-        if (collides) root.dataset.room = node.dataset.edge?.endsWith('left') ? 'left' : 'right'
-        return
-      }
       if (collides) root.dataset.room = 'cover'
+      else reset()
     }
     place()
     const observer = new ResizeObserver(place)

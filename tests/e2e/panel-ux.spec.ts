@@ -49,7 +49,9 @@ test('corner panels keep the dashboard still and controls within reach', async (
             [el, ...el.querySelectorAll('.ad-body')].every((n) => n.scrollWidth <= n.clientWidth + 1),
           ),
         ).toBe(true)
-        if (width < 940) expect((await clock.boundingBox())!.y).toEqual(before!.y)
+        const current = (await clock.boundingBox())!
+        expect(current.x + current.width / 2).toBeCloseTo(before!.x + before!.width / 2, 0)
+        expect(current.y).toBe(before!.y)
         if (key === ',') {
           const rows = panel.locator('label')
           await expect(rows).toHaveCount(9)
@@ -80,4 +82,28 @@ test('Tools keeps its corner while navigating, even when panel contents scroll',
   expect(shortcuts!.y).toEqual(tools!.y)
   await button(panel, 'Back').click()
   await expect(panel.getByRole('searchbox')).toBeFocused()
+})
+
+test('a panel beside a long daily goal never nudges the clock or rewraps the goal', async ({
+  app: { tab },
+}) => {
+  await tab.setViewportSize({ width: 1000, height: 760 })
+  await setGoal(tab, 'Revise the first section of the proposal and send the final version to the team')
+  await tab.evaluate(() => document.fonts.ready)
+  const layout = () =>
+    tab.evaluate(() =>
+      ['time', 'main h1'].map((selector) => {
+        const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect()
+        return [Math.round(x + width / 2), Math.round(y), Math.round(height)]
+      }),
+    )
+  const original = await layout()
+  for (const name of ['Settings', 'Notes']) {
+    await button(tab, name).click()
+    await expect(tab.getByRole('dialog')).toBeVisible()
+    expect(await layout()).toEqual(original)
+    await tab.keyboard.press('Escape')
+    await expect(tab.getByRole('dialog')).toHaveCount(0)
+    expect(await layout()).toEqual(original)
+  }
 })
