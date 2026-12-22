@@ -29,6 +29,7 @@ it('recovers when a rollover signal supersedes the first reply and the worker di
   const sendMessage = vi
     .fn()
     .mockResolvedValueOnce({ ok: true, data: previous })
+    .mockResolvedValueOnce({ ok: true, data: previous })
     .mockImplementationOnce(async () => {
       notify({ kind: 'attention-refresh' })
       return fresh
@@ -55,7 +56,9 @@ it('recovers when a rollover signal supersedes the first reply and the worker di
   const title = (root.mock.results[0].value as ShadowRoot).querySelector('h2')!
   expect(title.textContent).toBe('Yesterday')
   await vi.advanceTimersByTimeAsync(1000)
-  expect(sendMessage).toHaveBeenCalledTimes(3)
+  expect(sendMessage).toHaveBeenNthCalledWith(1, { kind: 'site-view', card: false })
+  expect(sendMessage).toHaveBeenNthCalledWith(2, { kind: 'site-view', card: true })
+  expect(sendMessage).toHaveBeenCalledTimes(4)
   await vi.advanceTimersByTimeAsync(60_000)
   expect(title.textContent).toBe('Choose your priority for today')
   notify!({ kind: 'attention-detach' })

@@ -1,9 +1,21 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
-import { SlidersHorizontal, LayoutGrid, ChevronRight, PanelsTopLeft } from 'lucide-react'
+import {
+  Settings as Gear,
+  LayoutGrid,
+  ChevronRight,
+  PanelsTopLeft,
+  Scan,
+  Search,
+  ListChecks,
+  NotebookPen,
+  ChevronDown,
+} from 'lucide-react'
+import { focusTotals } from '../core/state-clock'
+import { QuoteLine } from './quote-line'
 import { Collections, useQuoteEditor } from '../feeds/collections'
 import type { DashboardProps, Action } from '../core/contracts'
 import { translate } from './labels'
-import { Priority } from './priority'
+import { Priority, useSession } from './priority'
 import { goalDraft } from './goal-editor'
 import { Weather } from './weather'
 import { Stats, SearchForm } from './tools'
@@ -20,8 +32,10 @@ import './panels.css'
 export function Dashboard({
   state,
   dispatch,
-  photoUrl,
+  photo,
   quote,
+  hiddenQuotes,
+  changeQuote,
   feedSettings,
   initialPanel,
   search,
@@ -36,6 +50,7 @@ export function Dashboard({
   const [now, setNow] = useState(Date.now)
   const [panel, setPanel] = useState<Panel | null>(initialPanel ?? null)
   const quoteEditor = useQuoteEditor()
+  const viaTools = useRef(false)
   const opener = useRef<HTMLElement | null>(null)
   const returnToGoal = useRef(false)
   const [error, setError] = useState(false)
@@ -50,6 +65,12 @@ export function Dashboard({
       return false
     }
   }
+  const session = useSession({ state, t, run, draft })
+  const minutes = Math.floor((focusTotals(state, now)[state.day] ?? 0) / 60000)
+  const duration =
+    language === 'vi'
+      ? (minutes >= 60 ? Math.floor(minutes / 60) + ' giờ ' : '') + (minutes % 60) + ' phút'
+      : (minutes >= 60 ? Math.floor(minutes / 60) + 'h ' : '') + (minutes % 60) + 'm'
   function show(next: Panel | null) {
     if (!panel && next && document.activeElement instanceof HTMLElement)
       opener.current = document.activeElement
@@ -58,16 +79,19 @@ export function Dashboard({
     if (panel === 'notes') notes.flush()
     if (panel === 'quotes') quoteEditor.keep()
     setError(false)
+    viaTools.current = panel === 'tools'
     setPanel(next)
   }
   function focusGoal() {
-    document.querySelector<HTMLElement>('#ad-goal, .ad-priority .ad-primary')?.focus({ preventScroll: true })
+    document
+      .querySelector<HTMLElement>('#ad-goal, .ad-launch, .ad-priority .ad-primary, .ad-check')
+      ?.focus({ preventScroll: true })
   }
   useShortcuts(!panel, (key) => {
     if (key === 'goal') {
       if (state.goal && !draft) setDraft(goalDraft(state, 'text'))
       else focusGoal()
-    } else show(key === 'search' ? 'tools' : key)
+    } else show(key === 'search' && session.expanded ? 'tools' : key)
   })
   async function promoteTask(text: string) {
     if (text.length > 200) setDraft(goalDraft(state, 'new', text))
@@ -107,15 +131,15 @@ export function Dashboard({
   const hour = date.getHours()
   const greeting = t(hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
   const wide = panel === 'feeds' || panel === 'quotes'
-  const parent = wide ? 'settings' : panel && panel in toolItems ? 'tools' : null
-  const welcome = !state.goal && !state.timer
-  const showCompactClock = !welcome && (prefs.showClock || prefs.showGreeting)
+  const parent = wide ? 'settings' : viaTools.current && panel && panel in toolItems ? 'tools' : null
+  const searching = panel === 'search'
+  const hasPanel = !!panel && !searching
   const clock = (
     <>
       {prefs.showClock && (
         <time>
           {new Intl.DateTimeFormat(language, {
-            hour: '2-digit',
+            hour: prefs.clock24 ? '2-digit' : 'numeric',
             minute: '2-digit',
             hourCycle: prefs.clock24 ? 'h23' : 'h12',
           })
@@ -143,50 +167,100 @@ export function Dashboard({
     <div
       className="attention-dashboard"
       lang={language}
-      style={prefs.showPhoto && photoUrl ? { backgroundImage: 'url("' + photoUrl + '")' } : undefined}
+      data-tone={prefs.showPhoto ? photo.tone : undefined}
+      style={prefs.showPhoto ? { backgroundImage: 'url("' + photo.url + '")' } : undefined}
     >
-      {(showCompactClock || prefs.showWeather) && (
-        <header className="ad-header">
-          {showCompactClock && <div>{clock}</div>}
+      <header className="ad-header" inert={hasPanel}>
+        <nav className="ad-launchers">
+          <button aria-label={t('links')} title={t('links')} onClick={() => show('links')}>
+            <span>{t('linksLabel')}</span>
+            <ChevronDown className="ad-chevron" />
+          </button>
+          {session.startButton || (
+            <button
+              title={t('focusAction')}
+              aria-label={t('focusAction')}
+              onClick={() => (state.goal?.done && !draft ? setDraft(goalDraft(state, 'new')) : focusGoal())}
+            >
+              <Scan />
+              <span>{t('focusAction')}</span>
+            </button>
+          )}
+          <button
+            className="ad-icon"
+            aria-haspopup="dialog"
+            title={t('tools')}
+            aria-label={t('tools')}
+            onClick={() => show('tools')}
+          >
+            <LayoutGrid />
+          </button>
+          {searching ? (
+            <SearchForm search={search} t={t} close={() => show(null)} />
+          ) : (
+            <button
+              className="ad-icon"
+              title={t('search')}
+              aria-label={t('search')}
+              onClick={() => show('search')}
+            >
+              <Search />
+            </button>
+          )}
+        </nav>
+        <div className="ad-widgets">
+          <button
+            className="ad-statistic"
+            title={t('stats')}
+            aria-label={t('stats')}
+            onClick={() => show('stats')}
+          >
+            <strong>{duration}</strong>
+            <span>{t('focused')}</span>
+          </button>
           {prefs.showWeather && (
             <Weather
-              {...{
-                t,
-                getWeather,
-                city: prefs.city,
-                celsius: prefs.celsius,
-                open: () => show('weather'),
-              }}
+              {...{ t, getWeather, city: prefs.city, celsius: prefs.celsius, open: () => show('weather') }}
             />
           )}
-        </header>
-      )}
+        </div>
+      </header>
       <main>
-        {welcome && (prefs.showClock || prefs.showGreeting) && <div className="ad-welcome">{clock}</div>}
-        <Priority {...commands} state={state} now={now} draft={draft} setDraft={setDraft} />
-        {!panel && failure}
-      </main>
-      <footer className="ad-footer">
-        <button aria-haspopup="dialog" aria-expanded={panel === 'settings'} onClick={() => show('settings')}>
-          <SlidersHorizontal />
-          {t('settings')}
-        </button>
-        {prefs.showQuote && quote && (
-          <blockquote>
-            “{quote.text}”{quote.author && <cite> — {quote.author}</cite>}
-          </blockquote>
+        {!session.expanded && (prefs.showClock || prefs.showGreeting) && (
+          <div className="ad-welcome">{clock}</div>
         )}
-        <button
-          aria-haspopup="dialog"
-          aria-expanded={panel === 'tools' || parent === 'tools'}
-          onClick={() => show('tools')}
-        >
-          <LayoutGrid />
-          {t('tools')}
-          {notes.failed && ' !'}
-        </button>
+        <Priority {...commands} state={state} now={now} draft={draft} setDraft={setDraft} session={session} />
+        {!hasPanel && failure}
+      </main>
+      <footer className="ad-footer" inert={hasPanel}>
+        <div className="ad-credit">
+          <button
+            className="ad-icon"
+            aria-haspopup="dialog"
+            aria-label={t('settings')}
+            title={t('settings')}
+            onClick={() => show('settings')}
+          >
+            <Gear />
+          </button>
+          {prefs.showPhoto && <span title={t('photoBy') + ' ' + photo.credit}>{photo.credit}</span>}
+        </div>
+        {prefs.showQuote && quote && (
+          <QuoteLine quote={quote} language={language} change={changeQuote} settings={() => show('quotes')} />
+        )}
+        <div className="ad-organize">
+          <button title={t('notes')} aria-label={t('notes')} onClick={() => show('notes')}>
+            <NotebookPen />
+            <span>{t('notes')}</span>
+            {notes.failed && ' !'}
+          </button>
+          <button title={t('tasks')} aria-label={t('tasks')} onClick={() => show('tasks')}>
+            <ListChecks />
+            <span>{t('tasks')}</span>
+          </button>
+        </div>
       </footer>
-      {panel && (
+      {panel && panel !== 'search' && (
         <PanelWindow
           panel={panel}
           parent={parent}
@@ -198,7 +272,14 @@ export function Dashboard({
           {panel === 'feeds' ? (
             feedSettings
           ) : panel === 'quotes' ? (
-            <Collections language={language} quotes={state.quotes} dispatch={dispatch} editor={quoteEditor} />
+            <Collections
+              language={language}
+              quotes={state.quotes}
+              dispatch={dispatch}
+              editor={quoteEditor}
+              hiddenQuotes={hiddenQuotes}
+              restore={() => changeQuote('restore')}
+            />
           ) : (
             <div className="ad-body" key={panel}>
               {panel === 'tools' && (

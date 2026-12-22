@@ -1,12 +1,16 @@
-import type { Action, AppState } from '../core/contracts'
+import type { Action, AppState, DisplayQuote, QuoteChoice } from '../core/contracts'
 import type { UiMessage, SiteMessage, SiteSnapshot } from '../core/protocol'
 import { sites } from '../feeds/catalog'
-import { dailyQuote } from '../feeds/quotes'
 
 export type Request = {
   siteId?: string
   tabId?: number
   action?: Action
+  dashboard?: boolean
+  command?: QuoteChoice | 'restore'
+  expected?: string
+  card?: boolean
+  openQuotes?: boolean
 }
 
 // Only Chrome's sender metadata identifies a site. Never accept caller-provided
@@ -21,9 +25,15 @@ export function authorize(
   const page = url.href.split(/[?#]/)[0]
   const popup = page === chrome.runtime.getURL('popup.html')
   if (popup || page === chrome.runtime.getURL('newtab.html')) {
-    if (message.kind === 'read') return {}
+    if (message.kind === 'read') return { dashboard: !popup }
+    if (
+      !popup &&
+      message.kind === 'tab-quote' &&
+      ['next', 'hide', 'show', 'restore'].includes(message.command)
+    )
+      return { dashboard: true, command: message.command, expected: message.expected }
     if (message.kind !== 'change' || (!popup && message.action.type === 'language')) throw Error()
-    return { action: message.action }
+    return { action: message.action, dashboard: !popup }
   }
 
   const tabId = sender.tab?.id
@@ -37,7 +47,16 @@ export function authorize(
     throw Error()
   const siteId = sites.find((site) => site.hosts.includes(url.host))?.id
   if (!siteId) throw Error()
-  if (message.kind === 'site-view') return { siteId, tabId }
+  if (message.kind === 'site-view') return { siteId, tabId, card: message.card === true }
+  if (message.kind === 'site-quote') {
+    const { command, expected } = message
+    const card = { siteId, tabId, card: true }
+    if (command === 'settings') return { ...card, openQuotes: true }
+    if (command === 'dark' || command === 'light')
+      return { ...card, action: { type: 'site', siteId, patch: { theme: command } } }
+    if (command === 'next' || command === 'hide' || command === 'show') return { ...card, command, expected }
+    throw Error()
+  }
   if (message.kind === 'work') {
     const { requestId, goalId } = message
     return { siteId, tabId, action: { type: 'start', requestId, goalId } }
@@ -48,9 +67,8 @@ export function authorize(
   throw Error()
 }
 
-export function snapshot(state: AppState, siteId: string, now: number): SiteSnapshot {
+export function snapshot(state: AppState, siteId: string, quote: DisplayQuote | null): SiteSnapshot {
   const { goal, language, revision } = state
-  const quote = dailyQuote(language, state.quotes, now, siteId)
   return {
     revision,
     language,
@@ -58,6 +76,6 @@ export function snapshot(state: AppState, siteId: string, now: number): SiteSnap
     preferences: state.sites[siteId],
     goal: goal && { text: goal.text, done: goal.done },
     goalId: goal?.id ?? null,
-    quote: quote && { text: quote.text, author: quote.author },
+    quote,
   }
 }

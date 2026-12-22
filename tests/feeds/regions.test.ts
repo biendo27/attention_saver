@@ -10,7 +10,8 @@ let attached: Attachment<FeedView>
 const view: FeedView = {
   language: 'en',
   siteId: 'facebook',
-  quote: { text: 'Private quote', author: 'Private author' },
+  quote: { text: 'Private quote', author: 'Private author', enabled: true, hasNext: true },
+  changeQuote: vi.fn(),
   preferences: { enabled: true, theme: 'system', regions: {}, snoozedUntil: 0 },
   goal: { text: 'Private goal', done: false },
   snooze: vi.fn(),
@@ -39,6 +40,28 @@ for (const site of sites)
         expect(region.label.en).toBeTruthy()
       })
   })
+
+it('hides ABC News immediately but leaves its server-rendered markup intact until pageshow', () => {
+  const ready = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive')
+  try {
+    history.replaceState(null, '', '/news')
+    document.body.innerHTML = '<main><div data-component="Section" id="hit"></div></main>'
+    const cardVisible = vi.fn()
+    const abc = { ...view, siteId: 'abc-news-au' }
+    attached = mountFeed(abc, cardVisible)
+    expect(display('hit')).toBe('none')
+    expect(cardVisible).not.toHaveBeenCalled()
+    expect(document.querySelector('attention-feed')).toBeNull()
+    ready.mockReturnValue('complete')
+    window.dispatchEvent(new Event('pageshow'))
+    expect(cardVisible).toHaveBeenCalledExactlyOnceWith(true)
+    attached.update(abc)
+    expect(document.querySelectorAll('attention-feed')).toHaveLength(1)
+    expect(display('hit')).toBe('none')
+  } finally {
+    ready.mockRestore()
+  }
+})
 
 it('keeps group reading, individual posts, search and messaging intact on route changes', () => {
   vi.useFakeTimers()
@@ -83,7 +106,7 @@ it('requires holding and does not activate return on snooze', () => {
   const spy = vi.spyOn(HTMLElement.prototype, 'attachShadow')
   attached = mountFeed(view)
   const root: ShadowRoot = spy.mock.results[0].value
-  const [back, hold] = root.querySelectorAll('button')
+  const [back, hold] = root.querySelectorAll<HTMLButtonElement>('footer button')
   const start = () => hold.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
   start()
   vi.advanceTimersByTime(1100)

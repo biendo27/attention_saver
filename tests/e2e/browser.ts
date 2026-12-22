@@ -73,12 +73,12 @@ export async function state(page: Page): Promise<AppState> {
   return page.evaluate(async () => (await chrome.runtime.sendMessage({ kind: 'read' })).data)
 }
 
-export function button(page: Page, name: string) {
+export function button(page: Page | Locator, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
 export async function setGoal(page: Page, text: string, url?: string) {
-  const prompt = page.getByRole('textbox', { name: 'What matters most today?' })
+  const prompt = page.getByRole('textbox', { name: 'What is your main goal for today?' })
   await prompt.fill(text)
   await prompt.press('Enter')
   if (url) {
@@ -123,9 +123,9 @@ export async function accessible(page: Page) {
   const tree = async () => (await session.send('Accessibility.getFullAXTree')).nodes
   const names = async () =>
     (await tree()).filter((node) => node.role?.value === 'button').map((node) => String(node.name?.value))
-  async function point(name: string) {
-    const node = (await tree()).find((n) => n.role?.value === 'button' && n.name?.value === name)
-    if (!node?.backendDOMNodeId) throw Error('Missing button ' + name)
+  async function point(name: string, role = 'button') {
+    const node = (await tree()).find((n) => n.role?.value === role && n.name?.value === name)
+    if (!node?.backendDOMNodeId) throw Error('Missing ' + role + ' ' + name)
     const { model } = await session.send('DOM.getBoxModel', { backendNodeId: node.backendDOMNodeId })
     return { x: (model.border[0] + model.border[4]) / 2, y: (model.border[1] + model.border[5]) / 2 }
   }
@@ -137,7 +137,7 @@ export async function accessible(page: Page) {
     const timer = (await names()).find((name) => /^\d\d:\d\d$/.test(name))
     return timer ? Number(timer.slice(0, 2)) * 60 + Number(timer.slice(3)) : null
   }
-  return { tree, names, click, seconds, session }
+  return { tree, names, click, seconds, session, point }
 }
 
 export async function capture(page: Page, name: string) {

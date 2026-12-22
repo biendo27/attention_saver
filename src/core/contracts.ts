@@ -7,6 +7,9 @@ export type Task = { id: string; text: string; done: boolean }
 export type QuickLink = { id: string; title: string; url: string }
 export type City = { name: string; latitude: number; longitude: number }
 export type Quote = { text: string; author: string }
+export type DisplayQuote = Quote & { enabled: boolean; hasNext: boolean }
+export type QuoteChoice = 'next' | 'hide' | 'show'
+export type SiteQuoteChoice = QuoteChoice | 'settings' | 'light' | 'dark'
 export type QuoteList = { id: string; name: string; enabled: boolean; quotes: Quote[] }
 export type Quotes = { builtIn: boolean; lists: QuoteList[] }
 
@@ -75,10 +78,12 @@ export type Dispatch = (action: Action) => Promise<void>
 export interface DashboardProps {
   state: AppState
   dispatch: Dispatch
-  photoUrl: string
-  quote: Quote | null
+  photo: { url: string; credit: string; tone: 'low-light' | 'daylight' }
+  quote: DisplayQuote | null
+  hiddenQuotes: number
+  changeQuote: (command: QuoteChoice | 'restore') => Promise<void>
   feedSettings: import('react').ReactNode
-  initialPanel?: 'feeds' | 'settings'
+  initialPanel?: 'feeds' | 'settings' | 'quotes'
   // Weather helpers handle optional browser grants and requests to Open-Meteo.
   findCities: (query: string) => Promise<City[]>
   getWeather: (city: City) => Promise<{ temperatureC: number; code: number; isDay: boolean }>
@@ -104,7 +109,8 @@ export interface VideoView {
 export interface FeedView extends VideoView {
   siteId: string
   preferences: SitePreference
-  quote: Quote | null
+  quote: DisplayQuote | null
+  changeQuote: (command: SiteQuoteChoice) => Promise<void>
   snooze: (minutes: number) => void
 }
 export interface Attachment<T> {

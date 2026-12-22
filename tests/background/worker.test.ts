@@ -7,7 +7,7 @@ const getURL = (page: string) => 'chrome-extension://attention/' + page
 const ui = { id: 'attention', url: getURL('newtab.html#feeds'), frameId: 0 }
 const host = { ...ui, url: 'https://www.facebook.com/', tab: { id: 7 } }
 const read = { kind: 'read' }
-const view = { kind: 'site-view' }
+const view = { kind: 'site-view', card: true }
 const enable = { kind: 'change', action: { type: 'site', siteId: 'facebook', patch: { enabled: true } } }
 
 function startBrowser() {
@@ -40,16 +40,25 @@ function startBrowser() {
     },
     executeScript: vi.fn(async () => {}),
   }
+  const memory: Record<string, unknown> = {}
+  const session = {
+    get: async (key: string) => ({ [key]: structuredClone(memory[key]) }),
+    set: async (values: Record<string, unknown>) => {
+      Object.assign(memory, structuredClone(values))
+    },
+  }
+  let quoteVisibility: unknown
   const local = {
     setAccessLevel: async ({ accessLevel }: { accessLevel: string }) => {
       trusted = accessLevel === 'TRUSTED_CONTEXTS'
     },
     get: async () => {
       expect(trusted).toBe(true)
-      return structuredClone({ attention })
+      return structuredClone({ attention, quoteVisibility })
     },
-    set: async (value: { attention: AppState }) => {
-      attention = structuredClone(value.attention)
+    set: async (value: { attention?: AppState; quoteVisibility?: unknown }) => {
+      if (value.attention) attention = structuredClone(value.attention)
+      if (value.quoteVisibility) quoteVisibility = structuredClone(value.quoteVisibility)
     },
   }
   const alarms = {
@@ -59,7 +68,7 @@ function startBrowser() {
     },
     onAlarm: event(),
   }
-  vi.stubGlobal('chrome', { runtime, permissions, tabs, scripting, storage: { local }, alarms })
+  vi.stubGlobal('chrome', { runtime, permissions, tabs, scripting, storage: { local, session }, alarms })
   installWorker()
   function send(message: unknown, sender: unknown = ui) {
     const listener = runtime.onMessage.addListener.mock.calls.at(-1)![0]
@@ -67,6 +76,7 @@ function startBrowser() {
   }
   return {
     send,
+    session,
     permissions,
     tabs,
     scripting,
@@ -194,4 +204,108 @@ it('routes work without a URL in the sender tab and clears expired snoozes on al
   await send(read)
   expect(state().sites.facebook.snoozedUntil).toBe(0)
   expect(alarm()).toBe(timerDeadline)
+})
+
+it('allows quote commands only in the appropriate document and never exposes the collection to a site', async () => {
+  const { send, state, permissions, tabs } = startBrowser()
+  const site = { ...host, documentId: 'doc-host' }
+  const dashboard = { ...ui, documentId: 'doc-ui', tab: { id: 11 } }
+  const popup = { ...ui, url: getURL('popup.html') }
+  const next = { kind: 'tab-quote', command: 'next' }
+  const card = { kind: 'site-quote', command: 'next' }
+  expect((await send(next, site)).ok).toBe(false)
+  expect((await send(next, popup)).ok).toBe(false)
+  expect((await send(card, dashboard)).ok).toBe(false)
+  expect((await send({ ...card, command: 'restore' }, site)).ok).toBe(false)
+  expect(await send({ ...card, command: 'settings' }, site)).toEqual({ ok: true, data: null })
+  expect(tabs.create).not.toHaveBeenCalled()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable, dashboard)
+  const reply = await send(view, site)
+  expect(reply.ok).toBe(true)
+  if (!reply.ok) throw Error()
+  const first = (reply.data as { quote: { text: string } }).quote.text
+  const result = await send({ ...card, command: 'dark', siteId: 'youtube' }, site)
+  expect(result).toMatchObject({
+    ok: true,
+    data: { siteId: 'facebook', quote: { text: first }, preferences: { theme: 'dark' } },
+  })
+  if (result.ok) {
+    for (const name of ['quotes', 'quoteVisibility', 'hiddenQuotes', 'displayedQuote', 'notes', 'prefs'])
+      expect(result.data).not.toHaveProperty(name)
+  }
+  expect(state().sites.youtube.theme).toBe('system')
+  expect((await send({ ...card, command: 'hide', expected: 'wrong' }, site)).ok).toBe(false)
+  expect(await send(card, site)).not.toMatchObject({ data: { quote: { text: first } } })
+  expect((await send({ ...card, command: 'hide', expected: first }, site)).ok).toBe(false)
+  expect((await send({ ...card, command: 'settings' }, site)).ok).toBe(true)
+  expect(tabs.create).toHaveBeenCalledWith({ url: getURL('newtab.html#quotes') })
+  expect(await send(read, dashboard)).toMatchObject({ ok: true, data: { hiddenQuotes: 0 } })
+})
+
+it('keeps one choice through worker restarts, honors per-line visibility across documents, and prunes deleted custom text', async () => {
+  const { send, state } = startBrowser()
+  const doc = { ...ui, tab: { id: 4 }, documentId: 'first' }
+  const next = { ...doc, documentId: 'second' }
+  const list = {
+    id: 'only',
+    name: 'Own',
+    enabled: true,
+    quotes: [{ text: 'A private reminder', author: 'Test' }],
+  }
+  const update = (lists: (typeof list)[]) => ({
+    kind: 'change',
+    action: { type: 'quotes', value: { builtIn: false, lists } },
+  })
+  expect(await send(update([list]), doc)).toMatchObject({
+    ok: true,
+    data: { displayedQuote: { text: 'A private reminder', hasNext: false } },
+  })
+  const revision = state().revision
+  const hide = { kind: 'tab-quote', command: 'hide', expected: list.quotes[0].text }
+  expect(await send(hide, doc)).toMatchObject({
+    ok: true,
+    data: { hiddenQuotes: 1, displayedQuote: { enabled: false } },
+  })
+  installWorker()
+  expect(await send(read, doc)).toMatchObject({
+    ok: true,
+    data: { hiddenQuotes: 1, displayedQuote: { text: list.quotes[0].text, enabled: false } },
+  })
+  expect(await send(read, next)).toMatchObject({ ok: true, data: { hiddenQuotes: 1, displayedQuote: null } })
+  expect(state().revision).toBe(revision)
+  expect(await send(update([]), next)).toMatchObject({
+    ok: true,
+    data: { hiddenQuotes: 0, displayedQuote: null },
+  })
+  expect(await send(update([list]), next)).toMatchObject({
+    ok: true,
+    data: { hiddenQuotes: 0, displayedQuote: { enabled: true } },
+  })
+})
+
+it('keeps a session-storage error from shuffling a visible line or breaking a local save', async () => {
+  const { send, session, state } = startBrowser()
+  vi.spyOn(session, 'get').mockRejectedValue(Error('read unavailable'))
+  vi.spyOn(session, 'set').mockRejectedValue(Error('quota'))
+  const first = await send(read)
+  expect(first).toMatchObject({ ok: true, data: { displayedQuote: { enabled: true } } })
+  for (let i = 0; i < 4; i++) expect(await send(read)).toEqual(first)
+  expect((await send({ kind: 'change', action: { type: 'notes', text: 'Saved', previous: '' } })).ok).toBe(
+    true,
+  )
+  expect(state().notes).toBe('Saved')
+  expect(session.get).toHaveBeenCalledTimes(1)
+  expect(session.set).toHaveBeenCalledTimes(1)
+})
+
+it('prunes closed tabs while retaining the quote of an older open tab', async () => {
+  const { send, session } = startBrowser()
+  // The fake browser lists tab 7 as the only surviving tab.
+  const doc = (id: number) => ({ ...ui, tab: { id }, documentId: 'page-' + id })
+  const original = await send(read, doc(7))
+  for (let id = 20; id <= 147; id++) expect((await send(read, doc(id))).ok).toBe(true)
+  const key = 'quoteSlots:newtab'
+  expect((await session.get(key))[key]).toMatchObject([{ tab: 147 }, { tab: 7 }])
+  expect(await send(read, doc(7))).toEqual(original)
 })

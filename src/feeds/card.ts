@@ -1,5 +1,5 @@
 import type { FeedView, Labels } from '../core/contracts'
-import { landscape } from '../ui/landscape'
+import { createQuoteWidget } from './quote-widget'
 import css from './card.css?inline'
 
 const copy = {
@@ -19,7 +19,7 @@ export function createCard() {
   const section = document.createElement('section')
   const title = document.createElement('small')
   const goal = document.createElement('h2')
-  const quote = document.createElement('p')
+  const widget = createQuoteWidget()
   const back = document.createElement('button')
   back.setAttribute('aria-live', 'polite')
   const hold = document.createElement('button')
@@ -27,16 +27,17 @@ export function createCard() {
   const footer = document.createElement('footer')
   title.className = 'mark'
   back.className = 'primary'
-  goal.dir = quote.dir = 'auto'
+  goal.dir = 'auto'
   hold.className = 'hold'
   footer.append(back, hold)
-  section.append(landscape(), title, goal, quote, footer)
+  section.append(widget.element, title, goal, footer)
   root.append(style, section)
 
   const dark = window.matchMedia?.('(prefers-color-scheme: dark)')
   function theme() {
     const preference = view.preferences.theme
     section.className = preference === 'system' ? (dark?.matches ? 'dark' : 'light') : preference
+    widget.render(view, section.className === 'dark')
   }
   let view: FeedView
   let timer = 0
@@ -88,8 +89,7 @@ export function createCard() {
       title.textContent = (priority?.done ? copy.done : copy.goal)[l]
       goal.textContent = priority?.text || copy.empty[l]
       goal.classList.toggle('long', goal.textContent.length > 64)
-      quote.hidden = !q
-      quote.textContent = q ? '“' + q.text + '”' + (q.author ? ' — ' + q.author : '') : ''
+      goal.hidden = !priority && !!q
       back.textContent = view.retryLabel ?? (priority && !priority.done ? copy.back : copy.open)[l]
       hold.textContent = copy.hold[l]
     },

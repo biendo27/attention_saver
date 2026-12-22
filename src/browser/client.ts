@@ -1,14 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { AppState, Dispatch } from '../core/contracts'
-import { send } from '../core/protocol'
+import type { DashboardProps, Dispatch } from '../core/contracts'
+import { send, type UiView } from '../core/protocol'
 import { watchDay } from './day-boundary'
 
 export function useAttention() {
-  const [state, setState] = useState<AppState | null>(null)
+  const [state, setState] = useState<UiView | null>(null)
   const [unavailable, setUnavailable] = useState(false)
-  const accept = useCallback((next: AppState) => {
+  const accept = useCallback((next: UiView) => {
     setUnavailable(false)
-    setState((previous) => (!previous || previous.revision < next.revision ? next : previous))
+    setState((previous) => {
+      if (!previous || previous.revision < next.revision) return next
+      if (
+        previous.revision === next.revision &&
+        (previous.hiddenQuotes !== next.hiddenQuotes ||
+          previous.displayedQuote?.text !== next.displayedQuote?.text ||
+          previous.displayedQuote?.enabled !== next.displayedQuote?.enabled ||
+          previous.displayedQuote?.hasNext !== next.displayedQuote?.hasNext)
+      )
+        return next
+      return previous
+    })
   }, [])
   const read = useCallback(async () => {
     try {
@@ -21,17 +32,15 @@ export function useAttention() {
   }, [accept])
   useEffect(() => {
     const observe = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === 'local' && changes.attention?.newValue) read()
+      if (area === 'local' && (changes.attention?.newValue || changes.quoteVisibility)) read()
     }
     chrome.storage.onChanged.addListener(observe)
-    document.addEventListener('visibilitychange', read)
     window.addEventListener('focus', read)
     const unwatch = watchDay(read)
     read()
     return () => {
       unwatch()
       chrome.storage.onChanged.removeListener(observe)
-      document.removeEventListener('visibilitychange', read)
       window.removeEventListener('focus', read)
     }
   }, [read])
@@ -45,5 +54,8 @@ export function useAttention() {
     (siteId: string, enabled: boolean) => dispatch({ type: 'site', siteId, patch: { enabled } }),
     [dispatch],
   )
-  return { state, unavailable, dispatch, toggleSite, read }
+  const changeQuote: DashboardProps['changeQuote'] = async (command) => {
+    accept(await send({ kind: 'tab-quote', command, expected: state?.displayedQuote?.text }))
+  }
+  return { state, unavailable, dispatch, toggleSite, read, changeQuote }
 }

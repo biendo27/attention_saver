@@ -1,21 +1,43 @@
+import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter/index.css'
 import { Dashboard } from '../../dashboard'
 import { FeedSettings } from '../../feeds/settings'
-import { dailyQuote } from '../../feeds/quotes'
 import { photoForDay } from '../../browser/photos'
 import { useAttention } from '../../browser/client'
 import { findCities, getWeather } from '../../browser/weather'
 
 const initialPanel =
-  location.hash === '#feeds' ? 'feeds' : location.hash === '#settings' ? 'settings' : undefined
+  location.hash === '#quotes'
+    ? 'quotes'
+    : location.hash === '#feeds'
+      ? 'feeds'
+      : location.hash === '#settings'
+        ? 'settings'
+        : undefined
 
 async function search(query: string) {
   if (query.trim()) await chrome.search.query({ text: query.trim(), disposition: 'CURRENT_TAB' })
 }
 
 function NewTab() {
-  const { state, unavailable, dispatch, toggleSite, read } = useAttention()
+  const { state, unavailable, dispatch, toggleSite, read, changeQuote } = useAttention()
+  useEffect(() => {
+    // Switching tabs can focus Chrome’s address bar instead of the page.
+    // Refresh only this tab so a new tab can avoid the last visible line.
+    let ownTab: number | undefined
+    void chrome.tabs
+      .getCurrent()
+      .then((tab) => {
+        ownTab = tab?.id
+      })
+      .catch(() => {})
+    const activate = ({ tabId }: chrome.tabs.OnActivatedInfo) => {
+      if (tabId === ownTab) void read()
+    }
+    chrome.tabs.onActivated.addListener(activate)
+    return () => chrome.tabs.onActivated.removeListener(activate)
+  }, [read])
   if (unavailable && !state) {
     return (
       <main style={{ textAlign: 'center', padding: '15vh 2rem', font: '1.1rem system-ui' }}>
@@ -33,8 +55,10 @@ function NewTab() {
       state={state}
       dispatch={dispatch}
       initialPanel={initialPanel}
-      quote={dailyQuote(state.language, state.quotes, Date.now())}
-      photoUrl={photoForDay(state.day)}
+      quote={state.displayedQuote ?? null}
+      hiddenQuotes={state.hiddenQuotes ?? 0}
+      changeQuote={changeQuote}
+      photo={photoForDay(state.day)}
       feedSettings={<FeedSettings state={state} dispatch={dispatch} toggleSite={toggleSite} />}
       findCities={findCities}
       getWeather={getWeather}

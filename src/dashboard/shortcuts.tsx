@@ -10,7 +10,7 @@ export const toolItems = {
   shortcuts: { icon: Keyboard, key: '?' },
 }
 export type Tool = keyof typeof toolItems
-export type Panel = 'weather' | 'settings' | 'tools' | 'feeds' | 'quotes' | Tool
+export type Panel = 'search' | 'weather' | 'settings' | 'tools' | 'feeds' | 'quotes' | Tool
 
 const keys = {
   goal: 'G',

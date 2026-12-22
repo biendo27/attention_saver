@@ -1,49 +1,75 @@
+.ad-welcome {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(0px, 0.6vh, 8px);
+  margin-bottom: var(--between);
+  min-width: 0;
+}
+.ad-welcome time,
+.ad-counter {
+  font-size: var(--clock-size);
+  line-height: 1;
+  letter-spacing: -0.052em;
+  font-weight: 530;
+  white-space: nowrap;
+  font-feature-settings: 'ss01';
+}
+.ad-welcome time {
+  position: relative;
+  padding-right: 0.045em;
+}
+.ad-welcome time small {
+  position: absolute;
+  bottom: 14%;
+  margin-left: 0.36em;
+  font-size: max(14px, 0.15em);
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.ad-welcome span,
+.ad-phase {
+  font-size: var(--greeting);
+  line-height: 1.18;
+  font-weight: 520;
+  letter-spacing: -0.038em;
+  max-width: min(92vw, 1130px);
+  text-wrap: balance;
+}
 .ad-priority {
-  --gap: clamp(24px, 4.5vh, 44px);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  position: relative;
-  gap: var(--gap);
-  width: min(100%, 1060px);
+  width: min(100%, 1040px);
   min-width: 0;
+  gap: 7px;
+}
+.ad-priority:not(.ad-focus) {
+  --line-height: calc(var(--question) * 1.32);
+  --field-height: max(var(--hit), var(--line-height) + 12px);
+  min-height: calc(var(--line-height) + var(--field-height) + 7px);
 }
 .ad-over {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  font-size: clamp(12px, 1vw, 14px);
-  font-weight: 640;
+  font-size: clamp(16px, min(1.43vw, 2.5vh), 24px);
+  font-weight: 680;
   text-transform: uppercase;
-  letter-spacing: 0.19em;
-  line-height: 1.4;
-}
-.ad-over::before {
-  content: '';
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--warm);
-  box-shadow: 7px 0 var(--warm);
-  transform: skewX(-12deg);
-  margin-inline-end: 7px;
-  flex: none;
+  letter-spacing: 0.025em;
+  line-height: 1.36;
 }
 .ad-priority h1 {
-  font-size: clamp(38px, min(6vw, 10vh), 88px);
-  line-height: 1.1;
-  letter-spacing: -0.058em;
-  font-weight: 570;
+  font-size: var(--goal);
+  line-height: 1.21;
+  font-weight: 490;
+  letter-spacing: -0.03em;
   max-width: 100%;
   margin: 0;
   text-wrap: balance;
-  text-shadow: 0 3px 32px #04221c54;
+  min-width: 0;
 }
 .ad-priority h1 button {
   display: block;
-  padding: 0;
+  padding: 0 4px;
   font-weight: inherit;
   letter-spacing: inherit;
   overflow-wrap: anywhere;
@@ -55,216 +81,195 @@
 }
 .ad-goal-row {
   display: grid;
-  grid-template-columns: var(--ui-touch) minmax(0, auto) var(--ui-touch);
-  gap: clamp(5px, 1vw, 16px);
+  grid-template-columns: var(--hit) minmax(0, auto) var(--hit);
   align-items: center;
   max-width: 100%;
+  gap: 4px;
 }
 .ad-goal-row :is(.ad-check, .ad-more) {
-  border-radius: 50%;
   padding: 0;
+  border-radius: 50%;
   transition:
     opacity var(--ui-press),
     background-color var(--ui-press);
 }
 .ad-goal-row :is(.ad-check, .ad-more) svg {
-  width: clamp(23px, 2.1vw, 30px);
-  height: clamp(23px, 2.1vw, 30px);
-  stroke-width: 1.65;
+  width: clamp(22px, 2.1vw, 30px);
+  height: clamp(22px, 2.1vw, 30px);
+  stroke-width: 1.85;
 }
-@media (hover: hover) and (pointer: fine) {
-  .ad-goal-row:not(:hover, :focus-within) :is(.ad-check, .ad-more),
-  .ad-entry:not(:hover, :focus-within) > .ad-more {
-    opacity: 0;
-  }
+.ad-goal-row .ad-check:hover:enabled {
+  background: none;
 }
-.ad-priority .ad-primary {
-  background: var(--on-photo);
-  color: #102923;
+.ad-priority .ad-primary,
+.ad-priority .ad-mini,
+.ad-controls button {
+  background-color: var(--frost);
   border-radius: 99px;
-  text-shadow: none;
-  font-weight: 630;
-  font-size: 16px;
-  min-height: 54px;
-  padding: 12px 26px;
-  gap: 18px;
-  letter-spacing: -0.018em;
-  box-shadow: 0 4px 16px #05120b1f;
-}
-.ad-priority .ad-primary:hover:enabled {
-  background: #ffebcb;
-}
-.ad-primary svg {
-  width: 19px;
-  height: 19px;
-  transition: transform var(--ui-press);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ad-primary:hover .lucide-arrow-right {
-    transform: translateX(3px);
-  }
+  font-size: 15px;
+  font-weight: 510;
+  text-shadow: var(--shade);
+  padding-inline: 20px;
 }
 .ad-priority .ad-mini {
-  border-radius: 99px;
-  background-color: var(--frost);
-  font-size: var(--ui-body);
   font-variant-numeric: tabular-nums;
+  margin-top: 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ad-goal-row:not(:hover, :focus-within, :has(:popover-open)) :is(.ad-check, .ad-more),
+  .ad-entry:not(:hover, :focus-within, :has(:popover-open)) > .ad-more {
+    opacity: 0;
+  }
+  .ad-goal-row:has(.ad-done) .ad-check {
+    opacity: 1;
+  }
 }
 .ad-focus {
-  --gap: clamp(16px, 3.2vh, 32px);
+  gap: 18px;
 }
-.ad-focus h1 {
-  font-size: clamp(28px, 3.6vw, 50px);
-  letter-spacing: -0.04em;
+.ad-clock-face {
+  position: relative;
 }
 .ad-counter {
-  font-size: clamp(68px, min(9.6vw, 16vh), 138px);
-  font-weight: 350;
-  letter-spacing: -0.055em;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  font-size: min(var(--clock-size), 24vw);
 }
 .ad-track {
+  width: 88%;
+  margin: 12px auto 0;
   height: 3px;
-  width: min(82%, 340px);
-  border-radius: 4px;
+  border-radius: 99px;
+  background: #fff4;
   overflow: hidden;
-  background-color: #ffffff38;
 }
 .ad-track span {
   display: block;
   height: 100%;
-  background: var(--warm);
+  background: var(--on-photo);
   transform-origin: left;
 }
-.ad-controls button {
-  border-radius: 99px;
-  gap: 10px;
-  font-size: 15px;
-  min-height: 48px;
+.ad-focus h1 {
+  font-size: var(--question);
+  font-weight: 460;
+  margin-top: clamp(12px, 3vh, 42px);
 }
-.ad-controls button:not(.ad-primary) {
-  background: var(--frost);
-  padding-inline: 20px;
-}
-.ad-focus {
-  position: static;
+.ad-controls {
+  margin-top: 6px;
 }
 .ad-focus .ad-minimize {
   position: absolute;
-  top: clamp(20px, 3.6vh, 44px);
-  right: calc(var(--edge) - 12px);
+  top: var(--top);
+  right: var(--edge);
   border-radius: 50%;
   padding: 0;
 }
 .ad-focus .ad-minimize svg {
-  width: 21px;
-  height: 21px;
+  height: 22px;
+  width: 22px;
 }
 .ad-priority h1[data-length] {
-  font-size: clamp(24px, min(4vw, 6.5vh), 55px);
-  line-height: 1.2;
-  letter-spacing: -0.035em;
+  font-size: clamp(23px, min(2.3vw, 4.1vh), 38px);
+  line-height: 1.22;
 }
 .ad-priority h1[data-length='long'] {
-  font-size: clamp(20px, min(3vw, 5vh), 42px);
-}
-.ad-welcome {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  text-align: center;
-  margin-bottom: clamp(32px, 6vh, 68px);
-}
-.ad-welcome time {
-  font-size: clamp(64px, min(12vw, 20vh), 170px);
-  line-height: 1;
-  font-weight: 520;
-  letter-spacing: -0.058em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.ad-welcome span {
-  font-size: clamp(23px, 2.9vw, 46px);
-  font-weight: 520;
-  line-height: 1.22;
-  letter-spacing: -0.04em;
-  max-width: min(82vw, 880px);
-  text-wrap: balance;
+  font-size: clamp(19px, min(1.95vw, 3.25vh), 32px);
 }
 .ad-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: 7px;
   justify-items: center;
-  width: min(570px, 100%);
+  width: min(max(510px, 42vw), 100%, 690px);
 }
 .ad-editor label {
-  font-size: clamp(20px, 2vw, 30px);
-  font-weight: 480;
-  line-height: 1.3;
-  letter-spacing: -0.032em;
+  font-size: var(--question);
+  line-height: 1.32;
+  font-weight: 460;
+  letter-spacing: -0.026em;
   text-wrap: balance;
   cursor: text;
 }
 .ad-editor :is(input, textarea) {
-  border: none;
+  border: 0;
   background: transparent;
-  text-align: center;
   min-width: 0;
   width: 100%;
+  text-align: center;
+  color: inherit;
+  text-shadow: inherit;
 }
 .ad-editor textarea {
-  resize: none;
   field-sizing: content;
-  padding: 6px 0 10px;
-  max-height: 30vh;
-  min-height: calc(1.25em + 18px);
-  line-height: 1.25;
-  font-size: clamp(24px, 2.6vw, 38px);
-  font-weight: 520;
-  letter-spacing: -0.035em;
-  border-bottom: 2px solid #ffffffbd;
-  text-shadow: inherit;
-  transition: border-color var(--ui-press);
+  max-height: 28vh;
+  min-height: var(--field-height);
+  padding: 0 5px 10px;
+  resize: none;
+  line-height: 1.32;
+  font-size: var(--question);
+  letter-spacing: -0.022em;
+  font-weight: 480;
+  border-radius: 0;
+  border-bottom: 2px solid #ffffffe6;
+  transition:
+    border-color var(--ui-press),
+    box-shadow var(--ui-press);
 }
-.ad-editor textarea:focus {
-  outline: none;
-  border-color: var(--warm);
+.ad-editor textarea:focus,
+.ad-url:focus-within {
+  outline: 0;
+  border-color: var(--on-photo);
+  box-shadow: 0 1px 0 var(--on-photo);
 }
 .ad-url {
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 2px solid #ffffffbd;
+  border-bottom: 2px solid #ffffffdc;
   min-height: 50px;
-  width: min(100%, 440px);
-  padding: 0 6px;
-  margin-top: 10px;
-}
-.ad-url:focus-within {
-  border-color: var(--warm);
+  width: min(100%, 480px);
+  padding-inline: 6px;
 }
 .ad-url input {
   text-align: left;
-  font-size: 18px;
+  font-size: 19px;
   height: 44px;
-  outline: none;
+  outline: 0;
 }
 .ad-editor ::placeholder {
-  color: #f3f9f6dc;
+  color: #ffffffd9;
 }
 .ad-editor .ad-warning {
-  margin-top: 10px;
+  margin-top: 8px;
   padding: 8px 14px;
-  background: #772b21;
+  background: #762d33;
   border-radius: var(--ui-radius);
 }
-@media (max-height: 540px) {
-  .ad-priority {
-    --gap: 16px;
+@media (max-width: 640px) {
+  .ad-welcome time:has(small) {
+    font-size: min(17vw, var(--clock-size));
   }
-  .attention-dashboard main {
-    padding-block: 22px 60px;
+  .ad-over {
+    font-size: 15px;
+  }
+  .ad-goal-row {
+    gap: 0;
+  }
+  .ad-focus .ad-controls {
+    gap: 4px;
+  }
+  .ad-controls button {
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+}
+@media (max-height: 600px) {
+  .ad-focus {
+    gap: 10px;
+  }
+  .ad-welcome span {
+    font-size: min(var(--greeting), 5.8vh);
+  }
+  .ad-editor textarea {
+    padding-bottom: 4px;
   }
 }

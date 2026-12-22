@@ -80,7 +80,8 @@ test('look up a sample city through the optional live weather provider', async (
   await city.click()
   await expect.poll(async () => (await state(tab)).prefs.city).toBeTruthy()
   await button(tab, 'Close').click()
-  await expect(tab.locator('header button')).toContainText(/\d+° · /, { timeout: 10_000 })
+  await expect(tab.locator('.ad-weather button strong')).toHaveText(/\d+°/, { timeout: 10_000 })
+  await expect(tab.locator('.ad-city')).toContainText(/Hanoi/i)
   await expect(tab.getByRole('link', { name: 'Open-Meteo' })).toHaveAttribute(
     'href',
     'https://open-meteo.com/',

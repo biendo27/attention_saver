@@ -1,4 +1,6 @@
-# Background photography
+# Sources
+
+## Background photography
 
 Attention includes these photos from [Unsplash](https://unsplash.com/license) for offline use. The extension never contacts the photography service.
 
@@ -10,3 +12,18 @@ Attention includes these photos from [Unsplash](https://unsplash.com/license) fo
 - [aurora — Klaudia Borowiec](https://unsplash.com/photos/aurora-borealis-shimmers-above-snow-capped-mountains-d5DwhtXE34E)
 - [island — Dennis Zhang](https://unsplash.com/photos/calm-ocean-waves-at-sunset-with-distant-island-VjEy-OLpUgM)
 - [hills — carlo marzetti](https://unsplash.com/photos/a-grassy-field-with-trees-and-hills-in-the-background-j5zuMYe4oeE)
+
+## Quotations
+
+Attention pairs short passages from these works with Vietnamese translations prepared for this extension. The excerpts use sentence capitalization, modern apostrophes and running lines. The other eight general reminders and eight Facebook questions are original writing. No quotes or photos are fetched at runtime.
+
+- William James, [The Principles of Psychology, Chapter XI](https://www.gutenberg.org/files/57628/57628-h/57628-h.htm)
+- Benjamin Franklin, [Autobiography, daily schedule](https://www.gutenberg.org/files/148/148-h/148-h.htm)
+- Marcus Aurelius, [Meditations, Book VII, translated by George Long](https://classics.mit.edu/Antoninus/meditations.7.seven.html)
+- Henry David Thoreau, [Walden, Where I Lived, and What I Lived For](https://www.gutenberg.org/files/205/205-h/205-h.htm)
+- Ralph Waldo Emerson, [Essays, Circles](https://www.gutenberg.org/files/16643/16643-h/16643-h.htm)
+- Louisa May Alcott, [Little Women](https://www.gutenberg.org/files/514/514-h/514-h.htm)
+- Lao Tzu, [Tao Teh King, Chapter 64, translated by James Legge](https://www.gutenberg.org/files/216/216-h/216-h.htm)
+- William Shakespeare, [The Merry Wives of Windsor, Act II, Scene 2](https://shakespeare.mit.edu/merry_wives/merry_wives.2.2.html)
+- Epictetus, [The Enchiridion, Section 4](https://classics.mit.edu/Epictetus/epicench.html)
+- Frances Hodgson Burnett, [The Secret Garden](https://www.gutenberg.org/files/113/113-h/113-h.htm)

@@ -38,11 +38,15 @@ export function Collections({
   quotes,
   dispatch,
   editor: { draft, edit, discarding, keep },
+  hiddenQuotes = 0,
+  restore,
 }: {
   language: Language
   quotes: Quotes
   dispatch: Dispatch
   editor: ReturnType<typeof useQuoteEditor>
+  hiddenQuotes?: number
+  restore?: () => Promise<void>
 }) {
   const upload = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<'invalid' | 'limit' | 'error' | null>(null)
@@ -208,6 +212,15 @@ export function Collections({
             />
             {m.originals[l]}
           </label>
+          {hiddenQuotes > 0 && restore && (
+            <button
+              type="button"
+              className="af-restore"
+              onClick={() => restore().catch(() => setError('error'))}
+            >
+              {m.restore[l]} ({hiddenQuotes})
+            </button>
+          )}
           {quotes.lists.map((list, i) => (
             <div className="af-row" key={list.id}>
               <label>

@@ -1,7 +1,7 @@
 import { button, expect, state, test } from './browser'
 
 test('the daily question stays put while typing, and Enter saves then starts', async ({ app: { tab } }) => {
-  const prompt = tab.getByRole('textbox', { name: 'What matters most today?' })
+  const prompt = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
   await expect(prompt).toBeVisible()
   const before = await prompt.boundingBox()
   await prompt.click()
@@ -19,7 +19,7 @@ test('the daily question stays put while typing, and Enter saves then starts', a
 })
 
 test('work link and edits are contextual, reversible and preserve completion', async ({ app: { tab } }) => {
-  const text = tab.getByRole('textbox', { name: 'What matters most today?' })
+  const text = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
   await text.fill('Bản thảo')
   await text.press('Enter')
   const menu = button(tab, 'Goal options')
@@ -57,8 +57,8 @@ test('work link and edits are contextual, reversible and preserve completion', a
 
 test('a stale editor cannot overwrite a newer goal in another tab', async ({ app: { tab, open } }) => {
   const other = await open('newtab.html')
-  const first = tab.getByRole('textbox', { name: 'What matters most today?' })
-  const second = other.getByRole('textbox', { name: 'What matters most today?' })
+  const first = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
+  const second = other.getByRole('textbox', { name: 'What is your main goal for today?' })
   await tab.bringToFront()
   await first.fill('Draft on first tab')
   await other.bringToFront()
@@ -75,7 +75,7 @@ test('a stale editor cannot overwrite a newer goal in another tab', async ({ app
 })
 
 test('the cursor and draft survive a toolbar language change', async ({ app: { tab, open } }) => {
-  const text = tab.getByRole('textbox', { name: 'What matters most today?' })
+  const text = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
   await text.fill('Viết nốt phần kết')
   const popup = await open('popup.html')
   await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
@@ -96,4 +96,50 @@ test('the cursor and draft survive a toolbar language change', async ({ app: { t
   await tab.getByRole('menuitem', { name: 'Gỡ link công việc' }).click()
   await tab.keyboard.press('Escape')
   expect((await state(tab)).goal?.url).toBe('https://example.org/doc')
+})
+
+test('saving a one-line goal keeps the clock and greeting centered, with the quote toolbar below it', async ({
+  app: { tab },
+}) => {
+  await tab.evaluate(() => document.fonts.ready)
+  const prompt = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
+  const heading = tab.getByRole('heading', { name: 'Send proposal' })
+  const clock = tab.locator('time')
+  const greeting = tab.locator('.ad-welcome > span')
+  const before = []
+  const sizes = [
+    [375, 812],
+    [768, 1024],
+    [1366, 768],
+    [1440, 900],
+    [1920, 1080],
+  ]
+  for (const [width, height] of sizes) {
+    await tab.setViewportSize({ width, height })
+    await expect(prompt).toBeVisible()
+    expect((await prompt.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    before.push([(await clock.boundingBox())!.y, (await greeting.boundingBox())!.y])
+  }
+  await prompt.fill('Send proposal')
+  await prompt.press('Enter')
+  await expect(heading).toBeVisible()
+  for (const [i, [width, height]] of sizes.entries()) {
+    await tab.setViewportSize({ width, height })
+    const today = await heading.boundingBox()
+    const time = await clock.boundingBox()
+    const hello = await greeting.boundingBox()
+    for (const area of [today, time, hello]) {
+      expect(Math.abs(area!.x + area!.width / 2 - width / 2)).toBeLessThan(1)
+    }
+    expect(Math.abs(time!.y - before[i][0])).toBeLessThan(1)
+    expect(Math.abs(hello!.y - before[i][1])).toBeLessThan(1)
+    await button(tab, 'Quote options').click()
+    const toolbar = await tab.getByRole('dialog', { name: 'Quote options' }).boundingBox()
+    const quote = await tab.locator('blockquote').boundingBox()
+    expect(toolbar!.y).toBeGreaterThan(today!.y + today!.height)
+    expect(toolbar!.y + toolbar!.height).toBeLessThan(quote!.y)
+    expect(toolbar!.x).toBeGreaterThanOrEqual(0)
+    expect(toolbar!.x + toolbar!.width).toBeLessThanOrEqual(width)
+    await tab.keyboard.press('Escape')
+  }
 })

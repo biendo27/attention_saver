@@ -27,14 +27,15 @@ export function usePanelPlacement(dialog: RefObject<HTMLDialogElement | null>, p
           r.top < box.bottom + 20,
       )
       if (innerWidth >= 940) {
-        if (collides) root.dataset.room = node.dataset.edge === 'left' ? 'left' : 'right'
+        if (collides) root.dataset.room = node.dataset.edge?.endsWith('left') ? 'left' : 'right'
         return
       }
       const top = Math.min(...areas.map((r) => r.top))
       const bottom = Math.max(...areas.map((r) => r.bottom))
       const lift = Math.max(0, bottom + 28 - box.top)
       const headerBottom = root.querySelector('header')?.getBoundingClientRect().bottom ?? 0
-      if (collides && top - lift < headerBottom + 12) root.dataset.room = 'cover'
+      if (collides && (node.dataset.edge?.startsWith('top-') || top - lift < headerBottom + 12))
+        root.dataset.room = 'cover'
       else if (collides) root.style.setProperty('--shift', -lift + 'px')
     }
     place()

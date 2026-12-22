@@ -2,7 +2,7 @@ import { test, expect, protect, setGoal, button, accessible, capture, state, per
 import { facebook, facebookPages, expectLocked, player } from './facebook'
 import { originsFor } from '../../src/core/protocol'
 import { sites } from '../../src/feeds/catalog'
-import { dailyQuote } from '../../src/feeds/quotes'
+import { quotePool } from '../../src/feeds/quotes'
 
 test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows the Facebook prompt', async ({
   app,
@@ -43,8 +43,8 @@ test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows 
   const ui = await accessible(page)
   await expect.poll(ui.names).toContain('Quay lại làm việc')
   const copy = (await ui.tree()).filter((n) => n.role?.value === 'StaticText').map((n) => n.name?.value)
-  const quote = dailyQuote('vi', (await state(tab)).quotes, Date.now(), 'facebook')!
-  expect(copy).toContain('“' + quote.text + '”')
+  const prompts = quotePool('vi', (await state(tab)).quotes, 'facebook')
+  expect(prompts.filter((q) => copy.includes('“' + q.text + '”'))).toHaveLength(1)
   expect(copy).toContain(task)
   await capture(page, 'facebook-feed-vi')
 })
@@ -82,7 +82,7 @@ test('Facebook requires a grant, updates an open tab and detaches after external
   await page.goto(facebook + '/watch/?v=17')
   await expectLocked(page)
   await ui.click('Get back to work')
-  await expect(page.getByRole('textbox', { name: 'What matters most today?' })).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'What is your main goal for today?' })).toBeFocused()
   expect((await state(tab)).timer).toBeNull()
   await page.goto(facebook + '/reel/25')
   await expectLocked(page)

@@ -20,6 +20,7 @@ export default defineUnlistedScript(() => {
   let starting = false
   let failed = false
   let request = 0
+  let needsQuote = false
   const abort = new AbortController()
   const returnToWork = async () => {
     if (disposed || starting) return
@@ -73,6 +74,11 @@ export default defineUnlistedScript(() => {
       preferences,
       quote,
       siteId,
+      async changeQuote(command) {
+        const ticket = ++request
+        const result = await send({ kind: 'site-quote', command, expected: quote?.text })
+        if (ticket === request) render(result)
+      },
       snooze(minutes) {
         void send({ kind: 'snooze', minutes })
           .then(render)
@@ -80,13 +86,21 @@ export default defineUnlistedScript(() => {
       },
     }
     if (feed) feed.update(view)
-    else feed = mountFeed(view)
+    else
+      feed = mountFeed(view, (visible) => {
+        needsQuote = visible
+        if (!visible) return
+        void refresh().then((updated) => {
+          // If the worker disconnects, still offer the work action.
+          if (!updated && current) render(current)
+        })
+      })
   }
 
   async function refresh() {
     const ticket = ++request
     try {
-      const snapshot = await send({ kind: 'site-view' })
+      const snapshot = await send({ kind: 'site-view', card: needsQuote })
       // A newer request might itself lose the worker. Leave the day check pending
       // until a response has actually been used.
       if (request !== ticket) return false

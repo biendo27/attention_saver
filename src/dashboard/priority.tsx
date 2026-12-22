@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
-  CheckCircle2,
-  Circle,
+  SquareCheck,
+  Plus,
+  Scan,
   Pencil,
   Play,
   Pause,
@@ -9,7 +10,6 @@ import {
   SkipForward,
   Trash2,
   ArrowUpRight,
-  ArrowRight,
   Link2,
   Unlink,
   Minimize2,
@@ -18,8 +18,7 @@ import { countdown, elapsed } from './helpers'
 import { ActionMenu } from '../ui/action-menu'
 import { GoalEditor, goalDraft, type EditorProps } from './goal-editor'
 
-export function Priority(props: EditorProps & { now: number }) {
-  const { state, now, t, run, draft, setDraft } = props
+export function useSession({ state, t, run, draft }: Pick<EditorProps, 'state' | 't' | 'run' | 'draft'>) {
   const { timer, goal } = state
   const hasGoal = !!goal && !goal.done
   const primary = useRef<HTMLButtonElement>(null)
@@ -35,43 +34,54 @@ export function Priority(props: EditorProps & { now: number }) {
   }, [hasGoal, timer?.id, timer?.phase])
   const [pending, setPending] = useState(false)
   const expanded = timer && timer.id !== hidden && !draft
-  const length = goal?.text.length ?? 0
-  const size = length > 130 ? 'long' : length > 65 ? 'medium' : undefined
   async function start() {
     if (!goal || goal.done) return
     setPending(true)
     if (await run({ type: 'start', goalId: goal.id, requestId: crypto.randomUUID() })) setHidden(null)
     setPending(false)
   }
-  const startButton = (
+  const label = t(timer?.phase === 'focus' ? 'work' : 'start')
+  const startButton = hasGoal && !editing && !expanded && (
     <button
       ref={primary}
-      title={goal?.url ? new URL(goal.url).hostname : undefined}
-      className="ad-primary"
+      title={goal?.url ? new URL(goal.url).hostname : label}
+      aria-label={label}
+      className="ad-launch ad-primary"
       disabled={pending}
       onClick={start}
       onKeyDown={(e) => {
         if (e.repeat && e.key === 'Enter') e.preventDefault()
       }}
     >
-      {t(timer?.phase === 'focus' ? 'work' : 'start')}
-      {goal?.url ? <ArrowUpRight /> : <ArrowRight />}
+      {goal?.url ? <ArrowUpRight /> : <Scan />}
+      <span>{label}</span>
     </button>
   )
+  return { startButton, primary, pending, expanded, setHidden, start }
+}
+
+export function Priority(props: EditorProps & { now: number; session: ReturnType<typeof useSession> }) {
+  const { state, now, t, run, draft, setDraft, session } = props
+  const { timer, goal } = state
+  const { primary, pending, expanded, setHidden, start } = session
+  const length = goal?.text.length ?? 0
+  const size = length > 130 ? 'long' : length > 65 ? 'medium' : undefined
   const clock = timer && countdown(timer, now)
   const phase = timer && t(timer.startedAt === null ? 'paused' : timer.phase === 'focus' ? 'focus' : 'rest')
-  if (expanded) {
+  if (expanded && timer) {
     const progress = 1 - (timer.remainingMs - elapsed(timer, now)) / timer.durationMs
     return (
       <section className="ad-priority ad-focus">
-        <div className="ad-over">{phase}</div>
+        <div className="ad-clock-face">
+          <div className="ad-counter" role="timer">
+            {clock}
+          </div>
+          <div className="ad-track" aria-hidden="true">
+            <span style={{ transform: 'scaleX(' + progress + ')' }} />
+          </div>
+        </div>
+        <div className="ad-phase">{phase}</div>
         {goal && timer.phase === 'focus' && <h1 data-length={size}>{goal.text}</h1>}
-        <div className="ad-counter" role="timer">
-          {clock}
-        </div>
-        <div className="ad-track" aria-hidden="true">
-          <span style={{ transform: 'scaleX(' + progress + ')' }} />
-        </div>
         <div className="ad-row ad-controls">
           {timer.phase === 'focus' && goal?.url && !goal.done && (
             <button
@@ -122,15 +132,16 @@ export function Priority(props: EditorProps & { now: number }) {
         <GoalEditor {...props} />
       ) : (
         <>
-          <div className="ad-over">{t(goal.done ? 'completed' : 'one')}</div>
+          <div className="ad-over">{t(goal.done ? 'completed' : 'today')}</div>
           <div className="ad-goal-row">
             <button
+              ref={goal.done ? primary : undefined}
               className="ad-check"
               title={t(goal.done ? 'undo' : 'done')}
               aria-label={t(goal.done ? 'undo' : 'done')}
               onClick={() => run({ type: 'goal-done', id: goal.id, done: !goal.done })}
             >
-              {goal.done ? <CheckCircle2 /> : <Circle />}
+              {goal.done ? <SquareCheck /> : <Square />}
             </button>
             <h1 data-length={size} className={goal.done ? 'ad-done' : ''}>
               <button title={t('edit')} onClick={() => setDraft(goalDraft(state, 'text'))}>
@@ -141,6 +152,9 @@ export function Priority(props: EditorProps & { now: number }) {
               key={goal.id}
               label={t('goalMenu')}
               actions={[
+                ...(goal.done
+                  ? [{ label: t('replace'), icon: Plus, invoke: () => setDraft(goalDraft(state, 'new')) }]
+                  : []),
                 { label: t('edit'), icon: Pencil, invoke: () => setDraft(goalDraft(state, 'text')) },
                 {
                   label: t(goal.url ? 'editLink' : 'addLink'),
@@ -167,13 +181,6 @@ export function Priority(props: EditorProps & { now: number }) {
               ]}
             />
           </div>
-          {goal.done ? (
-            <button ref={primary} className="ad-primary" onClick={() => setDraft(goalDraft(state, 'new'))}>
-              {t('replace')}
-            </button>
-          ) : (
-            startButton
-          )}
         </>
       )}
       {timer && !draft && (

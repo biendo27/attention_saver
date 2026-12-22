@@ -34,7 +34,15 @@ export function PanelWindow({ panel, parent, show, onBack, t, children }: Props)
       ref={dialog}
       className={'ad-dialog ' + (wide ? 'ad-wide' : '')}
       data-panel={panel}
-      data-edge={panel === 'weather' ? 'weather' : panel === 'settings' ? 'left' : 'right'}
+      data-edge={
+        panel === 'weather' || panel === 'stats'
+          ? 'top-right'
+          : panel === 'links' || panel === 'tools'
+            ? 'top-left'
+            : panel === 'settings'
+              ? 'left'
+              : 'right'
+      }
       aria-label={t(panel)}
       onCancel={(event) => {
         event.preventDefault()

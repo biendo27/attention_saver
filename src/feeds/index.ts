@@ -5,11 +5,12 @@ import { createCard } from './card'
 
 let current: Attachment<FeedView> | undefined
 
-export function mountFeed(view: FeedView): Attachment<FeedView> {
+export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): Attachment<FeedView> {
   current?.dispose()
   const sheet = document.createElement('style')
   const card = createCard()
   let anchor: Element | null = null
+  let showing = false
   let target = ''
   let path = ''
   let wake = 0
@@ -22,7 +23,16 @@ export function mountFeed(view: FeedView): Attachment<FeedView> {
     if (sheet.textContent && !sheet.isConnected) document.documentElement.append(sheet)
     anchor = target ? document.querySelector(target) : null
     if (!anchor) {
+      if (showing) onCard?.(false)
+      showing = false
       card.remove()
+      return
+    }
+    // Defer selecting a quote until a real feed needs a replacement. A
+    // message thread, video or delayed SPA feed may share this document.
+    if (!showing && onCard) {
+      showing = true
+      onCard(true)
       return
     }
     if (anchor.previousElementSibling !== card.host) {
@@ -48,6 +58,9 @@ export function mountFeed(view: FeedView): Attachment<FeedView> {
       .filter((r) => r.replace)
       .map((r) => r.selector)
       .join(', ')
+    // ABC hydrates its server-rendered sections after DOMContentLoaded.
+    // Hide them now, but let pageshow trigger the first card insertion.
+    if (view.siteId === 'abc-news-au' && document.readyState !== 'complete') target = ''
     let css = active.map((r) => r.selector + ' { display:none !important; }').join('\n')
     if (view.siteId === 'facebook') css += centerShortcuts(active)
     if (!css) sheet.remove()

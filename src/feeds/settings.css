@@ -208,6 +208,13 @@
   min-width: 0;
   flex: 1;
 }
+.af-quotes .af-restore {
+  font-weight: 500;
+  color: var(--ui-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding-inline: 0;
+}
 .af-quotes .af-add button {
   padding-inline: 12px;
 }

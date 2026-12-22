@@ -1,18 +1,23 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
+import { photoTone } from '../../src/browser/photos'
 import { bundle, expect, setGoal, test } from './browser'
 
 // Sample the composited photo and gradients behind the actual text boxes. Hiding
 // the foreground preserves layout and avoids counting white glyphs as background.
 async function contrast(tab: Page, photo: string) {
-  await tab.evaluate(async (name) => {
-    const image = new Image()
-    image.src = chrome.runtime.getURL('photos/' + name)
-    await image.decode()
-    const root = document.querySelector<HTMLElement>('.attention-dashboard')!
-    root.style.backgroundImage = 'url("' + image.src + '")'
-  }, photo)
+  await tab.evaluate(
+    async ({ name, tone }) => {
+      const image = new Image()
+      image.src = chrome.runtime.getURL('photos/' + name)
+      await image.decode()
+      const root = document.querySelector<HTMLElement>('.attention-dashboard')!
+      root.dataset.tone = tone
+      root.style.backgroundImage = 'url("' + image.src + '")'
+    },
+    { name: photo, tone: photoTone(photo.replace(/\.webp$/, '')) },
+  )
   const pixels = await tab.screenshot({ style: '.attention-dashboard > * { visibility: hidden !important }' })
   return tab.evaluate(async (data) => {
     const image = new Image()
@@ -32,32 +37,45 @@ async function contrast(tab: Page, photo: string) {
     const labels = [
       'time',
       '.ad-header span',
+      '.ad-header strong',
+      '.ad-header button svg',
       '.ad-welcome span',
       '.ad-editor label',
       '.ad-editor textarea',
       '.ad-over',
       'h1 button',
-      'blockquote',
-      '.ad-footer button',
+      'blockquote button>span',
+      '.ad-credit span',
+      '.ad-footer .ad-organize span',
+      '.ad-footer :is(.ad-credit,.ad-organize) button svg',
     ]
     return labels.flatMap((selector) =>
-      [...document.querySelectorAll(selector)].map((item) => {
-        const style = getComputedStyle(item)
-        const [red, green, blue] = style.color.match(/\d+/g)!.map(Number)
-        const range = document.createRange()
-        range.selectNodeContents(item)
-        let brightest = 0
-        const bounds = item instanceof HTMLTextAreaElement ? item.getClientRects() : range.getClientRects()
-        for (const rect of bounds) {
-          if (rect.width < 1 || rect.height < 1) continue
-          const { data } = context.getImageData(rect.x, rect.y, rect.width, rect.height)
-          for (let i = 0; i < data.length; i += 4) {
-            brightest = Math.max(brightest, luminance(data[i], data[i + 1], data[i + 2]))
+      [...document.querySelectorAll(selector)]
+        .filter((item) => item.getClientRects().length > 0)
+        .map((item) => {
+          const style = getComputedStyle(item)
+          const [red, green, blue] = style.color.match(/\d+/g)!.map(Number)
+          const range = document.createRange()
+          range.selectNodeContents(item)
+          let brightest = 0
+          const bounds =
+            item instanceof HTMLTextAreaElement || item instanceof SVGElement
+              ? item.getClientRects()
+              : range.getClientRects()
+          for (const rect of bounds) {
+            if (rect.width < 1 || rect.height < 1) continue
+            const { data } = context.getImageData(rect.x, rect.y, rect.width, rect.height)
+            for (let i = 0; i < data.length; i += 4) {
+              brightest = Math.max(brightest, luminance(data[i], data[i + 1], data[i + 2]))
+            }
           }
-        }
-        const ratio = (luminance(red, green, blue) + 0.05) / (brightest + 0.05)
-        return { selector, ratio, minimum: parseFloat(style.fontSize) >= 24 ? 3 : 4.5 }
-      }),
+          const ratio = (luminance(red, green, blue) + 0.05) / (brightest + 0.05)
+          return {
+            selector,
+            ratio,
+            minimum: item instanceof SVGElement || parseFloat(style.fontSize) >= 24 ? 3 : 4.5,
+          }
+        }),
     )
   }, pixels.toString('base64'))
 }
@@ -76,12 +94,31 @@ for (const screen of ['question', 'priority'])
         [768, 1024],
         [1366, 768],
         [1440, 900],
+        [1920, 1080],
       ]) {
         await tab.setViewportSize({ width, height })
         let label = Infinity
         for (const photo of photos) {
           const readings = await contrast(tab, photo)
-          expect(readings).toHaveLength(7)
+          const selectors = readings.map((r) => r.selector)
+          expect(selectors).toEqual(
+            expect.arrayContaining([
+              'time',
+              '.ad-welcome span',
+              '.ad-header strong',
+              '.ad-header span',
+              '.ad-header button svg',
+              'blockquote button>span',
+              '.ad-footer :is(.ad-credit,.ad-organize) button svg',
+              ...(screen === 'question'
+                ? ['.ad-editor label', '.ad-editor textarea']
+                : ['.ad-over', 'h1 button']),
+            ]),
+          )
+          if (width >= 1366)
+            expect(selectors).toEqual(
+              expect.arrayContaining(['.ad-credit span', '.ad-footer .ad-organize span']),
+            )
           for (const { selector, ratio, minimum } of readings) {
             expect(ratio, [photo, width, selector].join(' ')).toBeGreaterThanOrEqual(minimum)
             if (selector === '.ad-over' || selector === '.ad-editor label') label = Math.min(label, ratio)

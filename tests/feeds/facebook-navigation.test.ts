@@ -12,6 +12,7 @@ function filter(markup: string) {
     preferences: { enabled: true, regions: {}, theme: 'system', snoozedUntil: 0 },
     goal: null,
     quote: null,
+    changeQuote: vi.fn(),
     returnToWork: vi.fn(),
     snooze: vi.fn(),
   })

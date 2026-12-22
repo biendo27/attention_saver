@@ -3,11 +3,24 @@ import { Search } from 'lucide-react'
 import type { AppState, DashboardProps } from '../core/contracts'
 import { historyDays, type Commands } from './helpers'
 
-export function SearchForm({ t, search }: Pick<Commands, 't'> & Pick<DashboardProps, 'search'>) {
+export function SearchForm({
+  t,
+  search,
+  close,
+}: Pick<Commands, 't'> & Pick<DashboardProps, 'search'> & { close?: () => void }) {
   const [failed, setFailed] = useState(false)
   return (
     <form
       className="ad-search"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && close && !e.nativeEvent.isComposing) {
+          e.preventDefault()
+          close()
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) close?.()
+      }}
       onSubmit={async (e) => {
         e.preventDefault()
         const query = String(new FormData(e.currentTarget).get('query')).trim()
@@ -24,6 +37,7 @@ export function SearchForm({ t, search }: Pick<Commands, 't'> & Pick<DashboardPr
         <Search />
         <input
           data-initial
+          autoFocus={!!close}
           type="search"
           required
           name="query"

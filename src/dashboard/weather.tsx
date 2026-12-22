@@ -52,9 +52,10 @@ export function Weather({
         {!city ? (
           <span className="ad-city-prompt">{t('city')}</span>
         ) : data ? (
-          Math.round(celsius ? data.temperatureC : data.temperatureC * 1.8 + 32) +
-          '° · ' +
-          city.name.split(',')[0]
+          <>
+            <strong>{Math.round(celsius ? data.temperatureC : data.temperatureC * 1.8 + 32)}°</strong>
+            <span className="ad-city">{city.name.split(',')[0]}</span>
+          </>
         ) : (
           t(data === null ? 'unavailable' : 'loading')
         )}

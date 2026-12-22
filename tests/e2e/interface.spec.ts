@@ -18,7 +18,7 @@ test('keyboard users can save and start immediately, then return from the tools 
   app: { tab },
 }) => {
   await tab.keyboard.press('g')
-  const input = tab.getByRole('textbox', { name: 'What matters most today?' })
+  const input = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
   await expect(input).toBeFocused()
   await input.fill('Write a one-page proposal')
   await input.press('Enter')
@@ -33,7 +33,7 @@ test('keyboard users can save and start immediately, then return from the tools 
   await expect(tab.getByRole('dialog')).toHaveCount(0)
   await expect(button(tab, 'Tools')).toBeFocused({ timeout: 1500 })
   await tab.keyboard.press('Enter')
-  await button(tab, 'Focus time').click()
+  await button(tab.getByRole('dialog'), 'Focus time').click()
   await expect(tab.getByRole('heading', { name: 'Last 7 days < 1 min', exact: true })).toBeVisible()
   const today = tab.getByRole('meter').first()
   await expect(today).toHaveAttribute('aria-valuetext', '< 1 min')
@@ -87,7 +87,7 @@ test('cover keeps keyboard focus on its action and the current video locked', as
   await page.keyboard.press('Escape')
   await expectLocked(page)
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('textbox', { name: 'What matters most today?' })).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'What is your main goal for today?' })).toBeFocused()
 })
 
 test('filters, popup and video controls stay usable at narrow widths in Vietnamese and dark mode', async ({

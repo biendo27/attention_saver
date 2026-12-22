@@ -5,6 +5,7 @@ import { url as validateUrl } from '../core/state-validation'
 import { sites } from '../feeds/catalog'
 import { authorize, snapshot, type Request } from './messages'
 import { granted, syncScripts } from './scripts'
+import { pageQuote, pruneVisibility, type QuoteHistory } from './page-quotes'
 
 const alarmName = 'attention'
 
@@ -23,10 +24,10 @@ type Event =
   | { message: UiMessage | SiteMessage; sender: chrome.runtime.MessageSender }
   | { wake: 'boot' | 'alarm' | 'permissions' | 'install' }
 
-async function transaction(event: Event) {
+async function transaction(event: Event, history: QuoteHistory) {
   const local = chrome.storage.local
   await local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
-  const { attention } = await local.get('attention')
+  const { attention, quoteVisibility } = await local.get(['attention', 'quoteVisibility'])
   const now = Date.now()
   const before = restoreState(attention, now)
   let state = advance(before, now)
@@ -58,14 +59,20 @@ async function transaction(event: Event) {
   // Commit before opening a destination. A retry after worker suspension
   // observes lastStartId and cannot issue the same navigation twice.
   const stored = attention as Partial<AppState> | undefined
+  const pruned = before.quotes !== state.quotes ? pruneVisibility(state, quoteVisibility) : undefined
   if (stored?.schemaVersion !== state.schemaVersion || stored.revision !== state.revision) {
-    await local.set({ attention: state })
+    await local.set({ attention: state, ...(pruned && { quoteVisibility: pruned }) })
   }
   const when = nextWake(state, now)
   if ((await chrome.alarms.get(alarmName))?.scheduledTime !== when) {
     await chrome.alarms.create(alarmName, { when })
   }
+  const selection =
+    !inactive && !denied && 'message' in event && (request.dashboard || request.card)
+      ? await pageQuote(state, pruned ?? quoteVisibility, event.sender, request, history)
+      : null
   const refresh =
+    selection?.changed ||
     before.goal !== state.goal ||
     before.day !== state.day ||
     before.language !== state.language ||
@@ -79,13 +86,17 @@ async function transaction(event: Event) {
     await chrome.permissions.remove({ origins: originsFor(site) })
   }
   if (start) await navigate(state, tabId)
-  return siteId ? snapshot(state, siteId, now) : state
+  if (request.openQuotes) await chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#quotes') })
+  if (siteId) return snapshot(state, siteId, selection?.quote ?? null)
+  if (selection) return { ...state, displayedQuote: selection.quote, hiddenQuotes: selection.hiddenQuotes }
+  return state
 }
 
 export function installWorker() {
+  const history: QuoteHistory = new Map()
   let queue = Promise.resolve()
   function enqueue(event: Event) {
-    const result = queue.then(() => transaction(event))
+    const result = queue.then(() => transaction(event, history))
     queue = result.then(
       () => {},
       () => {},
