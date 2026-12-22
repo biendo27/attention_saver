@@ -68,6 +68,7 @@ export type Action =
   | { type: 'task-remove'; id: string }
   | { type: 'link-save'; link: QuickLink }
   | { type: 'link-remove'; id: string }
+  | { type: 'move-item'; list: 'tasks' | 'links'; id: string; anchor: string; after: boolean }
   | { type: 'notes'; text: string; previous: string }
   | { type: 'start'; goalId: string | null; requestId: string }
   | { type: 'pause' | 'resume' | 'stop' | 'skip-break'; timerId: string }

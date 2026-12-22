@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link2, Pencil, Plus, Target, Trash2 } from 'lucide-react'
 import type { Task, QuickLink } from '../core/contracts'
+import { useRowOrder } from './row-order'
 import { ActionMenu, type MenuHandle, type MenuAction } from '../ui/action-menu'
 import { safeUrl, type Commands } from './helpers'
 
@@ -103,7 +104,13 @@ function EntryField({
   )
 }
 
-function Entry({ item, promotion, edit, t, run }: Omit<Props, 'items'> & { item: Item; edit: () => void }) {
+type EntryProps = Omit<Props, 'items'> & {
+  item: Item
+  edit: () => void
+  order: ReturnType<typeof useRowOrder>[number]
+}
+
+function Entry({ item, promotion, edit, t, run, order }: EntryProps) {
   const menu = useRef<MenuHandle>(null)
   const task = 'text' in item
   const promote: MenuAction | null =
@@ -119,6 +126,7 @@ function Entry({ item, promotion, edit, t, run }: Omit<Props, 'items'> & { item:
   return (
     <div
       className="ad-line ad-entry"
+      {...order.target}
       onKeyDown={(e) => {
         if (
           !promote ||
@@ -139,11 +147,13 @@ function Entry({ item, promotion, edit, t, run }: Omit<Props, 'items'> & { item:
           <input
             type="checkbox"
             checked={item.done}
-            aria-keyshortcuts="Alt+Enter"
+            aria-keyshortcuts="Alt+Enter Alt+ArrowUp Alt+ArrowDown"
+            onKeyDown={order.onKeyDown}
             onChange={() => run({ type: 'task-save', task: { ...item, done: !item.done } })}
           />
           <span
             className={item.done ? 'ad-done' : ''}
+            {...order.source}
             onClick={(e) => {
               // A double click must never submit two completion changes.
               e.preventDefault()
@@ -155,7 +165,14 @@ function Entry({ item, promotion, edit, t, run }: Omit<Props, 'items'> & { item:
           </span>
         </label>
       ) : (
-        <a href={safeUrl(item.url) ? item.url : undefined} target="_blank" rel="noopener noreferrer">
+        <a
+          href={safeUrl(item.url) ? item.url : undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          {...order.source}
+          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+          onKeyDown={order.onKeyDown}
+        >
           {item.title}
         </a>
       )}
@@ -181,6 +198,7 @@ function Entry({ item, promotion, edit, t, run }: Omit<Props, 'items'> & { item:
 export function Collection({ items, promotion, ...commands }: Props) {
   const [editing, setEditing] = useState<string | null>(null)
   const active = items.some((item) => item.id === editing)
+  const order = useRowOrder(promotion ? 'tasks' : 'links', items, active, commands.run)
   const list = useRef<HTMLDivElement>(null)
   const lastEdit = useRef<number | null>(null)
   useLayoutEffect(() => {
@@ -224,6 +242,7 @@ export function Collection({ items, promotion, ...commands }: Props) {
             key={item.id}
             item={item}
             promotion={promotion}
+            order={order[index]}
             edit={() => {
               lastEdit.current = index
               setEditing(item.id)

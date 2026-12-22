@@ -16,6 +16,7 @@ const fields: Record<Action['type'], string[]> = {
   'task-remove': ['id'],
   'link-save': ['link'],
   'link-remove': ['id'],
+  'move-item': ['list', 'id', 'anchor', 'after'],
   notes: ['text', 'previous'],
   start: ['goalId', 'requestId'],
   pause: ['timerId'],
@@ -88,6 +89,24 @@ function change(state: AppState, action: Action, now: number): Partial<AppState>
     case 'link-remove':
       string(action.id, 128)
       return { links: state.links.filter((item) => item.id !== action.id) }
+    case 'move-item': {
+      // Resolve both IDs against the latest list so another tab's edits survive.
+      const { list, id, anchor, after } = action
+      check(list === 'tasks' || list === 'links')
+      string(id, 128)
+      string(anchor, 128)
+      check(id !== anchor && typeof after === 'boolean')
+      const rows = state[list]
+      const from = rows.findIndex((item) => item.id === id)
+      const target = rows.findIndex((item) => item.id === anchor)
+      check(from >= 0 && target >= 0, stale)
+      const to = target + Number(after) - Number(from < target)
+      if (from === to) return null
+      const ordered = [...rows]
+      ordered.splice(from, 1)
+      ordered.splice(to, 0, rows[from])
+      return { [list]: ordered }
+    }
     case 'start': {
       const { requestId: lastStartId, goalId } = action
       string(lastStartId, 128)

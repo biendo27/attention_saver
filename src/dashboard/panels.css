@@ -208,6 +208,27 @@
 .ad-entry label span {
   cursor: text;
 }
+.ad-entry [draggable='true'] {
+  cursor: grab;
+}
+.ad-entry[data-insert] {
+  position: relative;
+}
+.ad-entry[data-insert]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ui-control);
+  pointer-events: none;
+}
+.ad-entry[data-insert='before']::after {
+  top: -1px;
+}
+.ad-entry[data-insert='after']::after {
+  bottom: -1px;
+}
 .ad-dialog .ad-entry label {
   font-size: var(--panel-type);
   line-height: 1.42;

@@ -74,16 +74,20 @@ export function ToolList({ t, show, failed }: { t: Translate; show: (tool: Tool)
 export function Shortcuts({ t }: { t: Translate }) {
   return (
     <dl className="ad-shortcuts">
-      {Object.entries({ ...keys, chooseRow: '↑ ↓', promote: 'Alt + ↵', close: 'Esc' }).map(
-        ([key, shortcut]) => (
-          <div key={key}>
-            <dt>{t(key as Shortcut | 'chooseRow' | 'promote' | 'close')}</dt>
-            <dd>
-              <kbd>{shortcut}</kbd>
-            </dd>
-          </div>
-        ),
-      )}
+      {Object.entries({
+        ...keys,
+        chooseRow: '↑ ↓',
+        reorder: 'Alt + ↑ ↓',
+        promote: 'Alt + ↵',
+        close: 'Esc',
+      }).map(([key, shortcut]) => (
+        <div key={key}>
+          <dt>{t(key as Shortcut | 'chooseRow' | 'reorder' | 'promote' | 'close')}</dt>
+          <dd>
+            <kbd>{shortcut}</kbd>
+          </dd>
+        </div>
+      ))}
     </dl>
   )
 }

@@ -87,6 +87,7 @@ const labels = {
   weather: ['Weather', 'Thời tiết'],
   showOnTab: ['Show on new tab', 'Hiện trên tab mới'],
   chooseRow: ['Select a task', 'Chọn một việc'],
+  reorder: ['Move a task or link', 'Di chuyển việc hoặc link'],
   minutesError: ['Enter whole minutes from 1 to', 'Nhập số phút nguyên từ 1 đến'],
   title: ['Link name', 'Tên liên kết'],
   address: ['Web address', 'Địa chỉ web'],

@@ -217,6 +217,36 @@ describe('serialized writes', () => {
     expect(state).toMatchObject({ tasks: [], links: [] })
   })
 
+  it('moves by ID without copying an old title, reviving removed items or touching the other list', () => {
+    const ids = ['a', 'b', 'c']
+    const tasks = ids.map((id) => ({ id, text: id, done: false }))
+    const links = ids.map((id) => ({ id, title: id, url: draft.url + id }))
+    const initial = { ...planned, tasks, links }
+    const place = { type: 'move-item', list: 'tasks', id: 'a', anchor: 'c', after: true } as const
+    const edit = { ...tasks[0], text: 'Revised elsewhere', done: true }
+    const changed = applyAction(initial, { type: 'task-save', task: edit }, now)
+    const ordered = applyAction(changed, place, now)
+    expect(ordered.tasks).toEqual([tasks[1], tasks[2], edit])
+    expect(ordered.links).toBe(links)
+    expect(ordered.goal).toBe(planned.goal)
+    expect(applyAction(ordered, place, now)).toBe(ordered)
+    const next = applyAction(ordered, { ...place, list: 'links', id: 'c', anchor: 'b', after: false }, now)
+    expect(next.links).toEqual([links[0], links[2], links[1]])
+    expect(next.tasks).toBe(ordered.tasks)
+    expect(initial.tasks).toEqual(tasks)
+    const removed = applyAction(next, { type: 'task-remove', id: 'c' }, now)
+    expect(() => applyAction(removed, place, now)).toThrow()
+    expect(removed.tasks).toEqual([tasks[1], edit])
+    for (const invalid of [
+      { list: 'notes' },
+      { anchor: 'a' },
+      { after: 1 },
+      { id: '' },
+      { text: 'override' },
+    ])
+      expect(() => applyAction(initial, { ...place, ...invalid } as Action, now)).toThrow()
+  })
+
   it('rejects malformed messages atomically', () => {
     const list = { id: 'a', name: 'Words', enabled: true, quotes: [{ text: 'Go', author: '' }] }
     const value = { builtIn: false, lists: [list] }

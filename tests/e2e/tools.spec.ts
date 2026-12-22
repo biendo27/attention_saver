@@ -221,3 +221,81 @@ test('task text edits on double click and panel shortcuts only toggle outside te
   await tab.keyboard.press('f')
   await expect(dialog).toHaveCount(0)
 })
+
+test('dragging tasks changes their order without checking a box or losing a pending draft', async ({
+  app: { tab },
+}) => {
+  await tab.keyboard.press('t')
+  const add = tab.getByLabel('New task')
+  for (const title of ['First', 'Second', 'Third']) {
+    await add.fill(title)
+    await add.press('Enter')
+    await expect(add).toHaveValue('')
+  }
+  await add.fill('Keep this draft')
+  const dialog = tab.getByRole('dialog')
+  const order = () => dialog.locator('.ad-entry label span')
+  const first = dialog.getByText('First', { exact: true })
+  const last = dialog.locator('.ad-entry').last()
+  // A preview is reversible. Esc cancels the drag without writing the list.
+  const from = (await first.boundingBox())!
+  const to = (await last.boundingBox())!
+  const before = (await state(tab)).revision
+  await tab.mouse.move(from.x + 5, from.y + 6)
+  await tab.mouse.down()
+  await tab.mouse.move(to.x + 62, to.y + 36, { steps: 12 })
+  await tab.mouse.move(to.x + 70, to.y + 36)
+  await expect(last).toHaveAttribute('data-insert', 'after')
+  await tab.keyboard.press('Escape')
+  await tab.mouse.up()
+  await expect(dialog.locator('[data-insert]')).toHaveCount(0)
+  await expect(order()).toHaveText(['First', 'Second', 'Third'])
+  expect((await state(tab)).revision).toBe(before)
+  await first.dragTo(last, { targetPosition: { x: 70, y: 36 } })
+  await expect(order()).toHaveText(['Second', 'Third', 'First'])
+  await expect(add).toHaveValue('Keep this draft')
+  await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(0)
+  const moved = dialog.getByRole('checkbox', { name: 'First' })
+  await moved.press('Alt+ArrowUp')
+  await expect(order()).toHaveText(['Second', 'First', 'Third'])
+  await expect(moved).toBeFocused()
+  await tab.keyboard.press('Alt+ArrowDown')
+  await expect(order()).toHaveText(['Second', 'Third', 'First'])
+  await expect(moved).toBeFocused()
+  const revision = (await state(tab)).revision
+  await tab.keyboard.press('Alt+ArrowDown')
+  expect((await state(tab)).revision).toBe(revision)
+  await tab.keyboard.press('Alt+Enter')
+  await expect(button(tab, 'First')).toBeVisible()
+  await tab.reload()
+  await expect(button(tab, 'First')).toBeVisible()
+  await tab.keyboard.press('t')
+  await expect(order()).toHaveText(['Second', 'Third', 'First'])
+})
+
+test('dragging a link moves it without opening a tab and keyboard moves keep the URL', async ({
+  app: { tab, context },
+}) => {
+  await tab.keyboard.press('l')
+  const add = tab.getByLabel('Web address')
+  for (const name of ['one', 'two', 'three']) {
+    await add.fill('https://' + name + '.example.org/work')
+    await add.press('Enter')
+    await expect(add).toHaveValue('')
+  }
+  const before = context.pages().length
+  const dialog = tab.getByRole('dialog')
+  const links = dialog.getByRole('link')
+  const last = dialog.getByRole('link', { name: 'three.example.org' })
+  await last.dragTo(dialog.locator('.ad-entry').first(), { targetPosition: { x: 63, y: 6 } })
+  await expect(links).toHaveText(['three.example.org', 'one.example.org', 'two.example.org'])
+  await last.press('Alt+ArrowDown')
+  await expect(links).toHaveText(['one.example.org', 'three.example.org', 'two.example.org'])
+  await expect(last).toBeFocused()
+  await expect(last).toHaveAttribute('href', 'https://three.example.org/work')
+  expect(context.pages()).toHaveLength(before)
+  await tab.reload()
+  await expect(button(tab, 'Quick links')).toBeVisible()
+  await tab.keyboard.press('l')
+  await expect(links).toHaveText(['one.example.org', 'three.example.org', 'two.example.org'])
+})
