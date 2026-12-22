@@ -21,7 +21,7 @@ Open `chrome://extensions/`, enable **Developer mode**, choose **Load unpacked**
 
 ## Contribute
 
-Start with the [development guide](docs/development.md) and [branch and release workflow](docs/development.md#branches-and-releases). For bug reports, include Chrome and Attention versions and steps using sample data. Leave out goals, browsing history, private links and profile exports.
+Run `make help` to see local checks and release commands. Start with the [development guide](docs/development.md) and [branch and release workflow](docs/development.md#branches-and-releases). For bug reports, include Chrome and Attention versions and steps using sample data. Leave out goals, browsing history, private links and profile exports.
 
 ## License
 

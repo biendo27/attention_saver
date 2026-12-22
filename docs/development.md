@@ -8,15 +8,14 @@ Attention connects the goal on a new tab to the reminder on a filtered feed. The
 
 Use the pnpm version in [package.json](../package.json). Use the [Node.js version tested in CI](../.node-version) on Linux. The [WXT configuration](../wxt.config.ts) defines Chrome compatibility, Manifest V3 permissions and the extension page security policy.
 
-Run the commands below from the repository root. In an AgentKit workspace, prefix installation, build and test commands with `ak host gate --`, for example `ak host gate -- pnpm build`.
+Run `make help` from the repository root for the [development and delivery commands](../Makefile). Use GNU Make, unzip and the [Linux browser dependencies](#test-the-right-build). In an AgentKit workspace, prefix heavy commands with `ak host gate --`.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm format:check
-pnpm typecheck
-pnpm test
-pnpm build
+make setup browser
+make dev
 ```
+
+Stop the development server before running `make ci`. Use `make candidate` to include Store screenshots. Both commands leave your installed `release/attention` untouched.
 
 Use `pnpm dev` for interactive changes. Use the production output in `.output/chrome-mv3` for acceptance checks. Keep `pnpm-lock.yaml` in sync with dependency changes.
 
@@ -31,12 +30,10 @@ For a release, bump [package.json](../package.json) in the PR. After merge and g
 ```sh
 git switch main
 git pull --ff-only origin main
-tag="v$(node -p "require('./package.json').version")"
-git tag -a "$tag" -m "Attention $tag"
-git push origin "refs/tags/$tag"
+make draft
 ```
 
-Check the tag run and [draft release](https://github.com/biendo27/attention_saver/releases). Download all four assets into an empty directory and run `sha256sum -c *.sha256`. Review notes, permissions and migration steps. Publish the ZIP and corresponding source together. Link the matching public release from the Store listing and submit only the verified ZIP through the [Store process](#prepare-a-chrome-web-store-candidate). Publishing a tag does not submit to Google or change Pages.
+Check the tag run and [draft release](https://github.com/biendo27/attention_saver/releases). Download all four assets into an empty directory and run `sha256sum -c *.sha256`. Review notes, permissions and migration steps. Publish the ZIP and corresponding source together. Link the matching public release from the Store listing and use the [Store workflow](#chrome-web-store-automation) or [manual submission](#prepare-a-chrome-web-store-candidate). Publishing a tag does not submit to Google or change Pages.
 
 If validation fails, keep the draft unpublished. Rerun transient failures on the same commit. For a code defect, fix or revert through a PR and release a higher version. Never move a published tag or downgrade a profile with a newer storage schema.
 
@@ -59,18 +56,23 @@ For a local update, follow [Update an unpacked installation](./README.md#update-
 Use the separate Store output when a personal profile loads `release/attention`. Packaging verifies the same production files without replacing the local installation. Use the same build for all checks and only upload the ZIP. The screenshots contain sample data from a temporary English profile. Run the live checks on a network where access to the listed sites and weather provider is appropriate.
 
 ```sh
-pnpm zip
-node scripts/package-release.mjs --store
-v=$(node -p "require('./package.json').version")
-(cd "release/store-$v" && sha256sum -c "attention-$v.sha256")
-export ATTENTION_BUNDLE="$PWD/release/store-$v/attention"
-pnpm e2e
-pnpm test:live
-node scripts/store-screenshots.mjs
+make candidate
+make live
 file release/store-assets/*.png
 ```
 
 In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), check that Attention is free, **Public** and available in **All regions**. Keep the **Mature** rating while the reminders contain strong language. Complete the release checks before submitting and select automatic publication after approval. Once the dashboard shows **Published**, verify the listing and installation with an eligible account outside the publisher team before adding the Store link to the [user guide](./README.md#install-attention).
+
+### Chrome Web Store automation
+
+Create the initial listing and complete its disclosures in the Developer Dashboard. The [Store workflow](../.github/workflows/store.yml) updates that existing item. Follow [Google’s OAuth setup](https://developer.chrome.com/docs/webstore/using-api) with the publisher account and the `chromewebstore` scope. A repository admin configures **Settings → Environments → chrome-web-store** with `main` as the only deployment branch. Set environment variables `CWS_PUBLISHER_ID` and `CWS_EXTENSION_ID`, plus environment secrets `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` and `CWS_REFRESH_TOKEN`. Keep credentials out of local files and logs.
+
+With GitHub CLI authenticated for write access, run `make store-status` and check the **Chrome Web Store** run in Actions. Choose one operation for a published stable release, replacing the example tag.
+
+- `make store-upload TAG=v1.7.0` replaces the Store draft. Review it and submit manually in the dashboard.
+- `make store-submit TAG=v1.7.0` uploads the ZIP and requests review with automatic publication after approval. Avoid editing the draft during the run.
+
+These commands queue work on GitHub. Verify the run and dashboard before retrying a timeout. The [API script](../scripts/chrome-store.sh) stops on warnings during submission. If processing is asynchronous, verify the uploaded version in the dashboard before submitting there. Keep listing text and screenshots current manually. The CI preview artifact contains sample data.
 
 ### Publish the privacy policy
 
