@@ -50,7 +50,6 @@ export function createQuoteWidget() {
     header.hidden = !open
     actions.hidden = !open
     error.hidden = true
-    element.classList.toggle('expanded', open)
     more.setAttribute('aria-expanded', String(open))
   }
   function controls() {
@@ -59,8 +58,8 @@ export function createQuoteWidget() {
     next.disabled = !q?.hasNext
     element.setAttribute('aria-busy', String(busy))
     theme.setAttribute('aria-checked', String(dark))
-    theme.title = theme.ariaLabel = m.dark[view.language]
-    theme.textContent = dark ? '☾' : '☀'
+    const icon = dark ? '☾' : '☀'
+    if (theme.textContent !== icon) theme.textContent = icon
   }
   async function request(command: SiteQuoteChoice) {
     if (busy) {
@@ -104,6 +103,7 @@ export function createQuoteWidget() {
   return {
     element,
     render(value: FeedView, isDark: boolean) {
+      const updateLabels = !view?.quote || view.language !== value.language
       view = value
       dark = isDark
       const { language: l, quote: q } = view
@@ -113,16 +113,19 @@ export function createQuoteWidget() {
         expand(false)
         return
       }
-      more.title = more.ariaLabel = m.optionsQuote[l]
-      close.textContent = m.closeTools[l]
-      next.textContent = m.next[l] + ' ›'
-      next.ariaLabel = m.next[l]
-      settings.textContent = m.settings[l] + '…'
-      settings.ariaLabel = m.settings[l]
-      caption.textContent = m.future[l]
+      if (updateLabels) {
+        theme.title = theme.ariaLabel = m.dark[l]
+        more.title = more.ariaLabel = m.optionsQuote[l]
+        close.textContent = m.closeTools[l]
+        next.textContent = m.next[l] + ' ›'
+        next.ariaLabel = m.next[l]
+        settings.textContent = m.settings[l] + '…'
+        settings.ariaLabel = m.settings[l]
+        caption.textContent = m.future[l]
+      }
       const line = '“' + q.text + '”'
       if (text.textContent !== line) text.textContent = line
-      author.textContent = q.author
+      if (author.textContent !== q.author) author.textContent = q.author
       author.hidden = !q.author
       controls()
     },

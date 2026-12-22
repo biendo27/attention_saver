@@ -111,7 +111,6 @@ export interface FeedView extends VideoView {
   preferences: SitePreference
   quote: DisplayQuote | null
   changeQuote: (command: SiteQuoteChoice) => Promise<void>
-  snooze: (minutes: number) => void
 }
 export interface Attachment<T> {
   update: (view: T) => void

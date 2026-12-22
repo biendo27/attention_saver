@@ -31,7 +31,7 @@ async function transaction(event: Event, history: QuoteHistory) {
   const now = Date.now()
   const before = restoreState(attention, now)
   let state = advance(before, now)
-  const request: Request = 'message' in event ? authorize(event.message, event.sender, now) : {}
+  const request: Request = 'message' in event ? authorize(event.message, event.sender) : {}
   const { siteId, tabId, action } = request
   const requested = action?.type === 'site' && action.patch.enabled ? action.siteId : undefined
   const checks = sites.filter((site) => state.sites[site.id].enabled || site.id === requested)
@@ -117,7 +117,7 @@ export function installWorker() {
       message.action.type === 'site' &&
       message.action.patch.enabled === true
     ) {
-      authorize(message, sender, Date.now())
+      authorize(message, sender)
       const { siteId } = message.action
       const site = sites.find((entry) => entry.id === siteId)
       if (!site) throw Error()

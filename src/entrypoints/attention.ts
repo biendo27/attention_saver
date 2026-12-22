@@ -79,11 +79,6 @@ export default defineUnlistedScript(() => {
         const result = await send({ kind: 'site-quote', command, expected: quote?.text })
         if (ticket === request) render(result)
       },
-      snooze(minutes) {
-        void send({ kind: 'snooze', minutes })
-          .then(render)
-          .catch(() => void refresh())
-      },
     }
     if (feed) feed.update(view)
     else

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Attachment, FeedView } from '../../src/core/contracts'
+import { createCard } from '../../src/feeds/card'
 import { sites } from '../../src/feeds/catalog'
 import { mountFeed } from '../../src/feeds'
 
@@ -14,7 +15,6 @@ const view: FeedView = {
   changeQuote: vi.fn(),
   preferences: { enabled: true, theme: 'system', regions: {}, snoozedUntil: 0 },
   goal: { text: 'Private goal', done: false },
-  snooze: vi.fn(),
   returnToWork: vi.fn(),
 }
 afterEach(() => {
@@ -99,32 +99,40 @@ it('replaces lazy content exactly once, restores snoozed feeds and cleans up aft
   expect(document.querySelector('attention-feed')).toBeNull()
 })
 
-it('requires holding and does not activate return on snooze', () => {
-  vi.useFakeTimers()
-  history.replaceState(null, '', '/')
-  document.body.innerHTML = '<div role="feed"></div>'
+it('shows the priority before the quote, with a single work action above the landscape', () => {
   const spy = vi.spyOn(HTMLElement.prototype, 'attachShadow')
-  attached = mountFeed(view)
+  const card = createCard()
   const root: ShadowRoot = spy.mock.results[0].value
-  const [back, hold] = root.querySelectorAll<HTMLButtonElement>('footer button')
-  const start = () => hold.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
-  start()
-  vi.advanceTimersByTime(1100)
-  hold.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }))
-  vi.advanceTimersByTime(1000)
-  expect(view.snooze).not.toHaveBeenCalled()
-  start()
-  vi.advanceTimersByTime(1200)
-  expect(view.snooze).toHaveBeenCalledWith(5)
-  expect(view.returnToWork).not.toHaveBeenCalled()
-  attached.update({ ...view, language: 'vi' })
-  expect(root.textContent).toContain('Việc quan trọng nhất')
-  expect(root.querySelector('small')?.hidden).toBe(false)
-  attached.update({ ...view, goal: null })
-  expect(root.querySelector('small')?.hidden).toBe(true)
-  expect(root.querySelector('h2')?.textContent).toBe('Choose your priority for today')
-  back.click()
-  expect(view.returnToWork).toHaveBeenCalledOnce()
+  spy.mockRestore()
+  try {
+    card.render(view)
+    const heading = root.querySelector('h2')!
+    expect(heading.textContent).toBe('Private goal')
+    expect(root.querySelector('h2 ~ .widget blockquote')?.textContent).toBe('“Private quote”')
+    expect(root.querySelector('figcaption')?.textContent).toBe('Private author')
+    expect(root.querySelector('footer ~ .horizon svg')).toBeTruthy()
+    const buttons = root.querySelectorAll<HTMLButtonElement>('footer button')
+    expect(buttons).toHaveLength(1)
+    const back = buttons[0]
+    expect(back.textContent).toBe('Back to work')
+    const goalText = heading.firstChild
+    const backText = back.firstChild
+    card.render({ ...view })
+    expect(heading.firstChild).toBe(goalText)
+    expect(back.firstChild).toBe(backText)
+    card.render({ ...view, language: 'vi' })
+    expect(root.textContent).toContain('Việc quan trọng nhất')
+    expect(root.querySelector('small')?.hidden).toBe(false)
+    card.render({ ...view, goal: null })
+    expect(root.querySelector('small')?.hidden).toBe(true)
+    expect(heading.hidden).toBe(false)
+    expect(heading.textContent).toBe('Choose your priority for today')
+    expect(back.textContent).toBe('Open Attention')
+    back.click()
+    expect(view.returnToWork).toHaveBeenCalledOnce()
+  } finally {
+    card.dispose()
+  }
 })
 
 it.each([

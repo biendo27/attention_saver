@@ -125,7 +125,7 @@ it('rejects forged callers, cross-role commands and ungranted enables', async ()
 })
 
 it('keeps private data local, injects on grant and detaches after withdrawal', async () => {
-  const { send, state, scripts, permissions, scripting, tabs, alarm } = startBrowser()
+  const { send, state, scripts, permissions, scripting, tabs } = startBrowser()
   vi.useFakeTimers()
   permissions.contains.mockResolvedValue(true)
   await send(enable)
@@ -142,9 +142,8 @@ it('keeps private data local, injects on grant and detaches after withdrawal', a
   expect(response).toMatchObject({ ok: true, data: { goal: { text: 'Write', done: false } } })
   expect(JSON.stringify(response)).not.toMatch(/private|notes|links|tasks|url|focusMs/)
   expect((await send({ kind: 'snooze', minutes: 60 }, host)).ok).toBe(false)
-  await send({ kind: 'snooze', minutes: 5 }, host)
-  expect(state().sites.facebook.snoozedUntil).toBe(Date.now() + 300000)
-  expect(alarm()).toBeLessThanOrEqual(Date.now() + 300000)
+  expect((await send({ kind: 'snooze', minutes: 5 }, host)).ok).toBe(false)
+  expect(state().sites.facebook.snoozedUntil).toBe(0)
   permissions.contains.mockResolvedValue(false)
   tabs.sendMessage.mockClear()
   permissions.onRemoved.addListener.mock.calls[0][0]()
@@ -197,7 +196,12 @@ it('routes work without a URL in the sender tab and clears expired snoozes on al
   await send({ kind: 'work', requestId: 'focus', goalId: state().goal!.id }, host)
   expect(tabs.update).toHaveBeenLastCalledWith(7, { url: getURL('newtab.html') })
   const timerDeadline = alarm()
-  await send({ kind: 'snooze', minutes: 5 }, host)
+  const pause = {
+    kind: 'change',
+    action: { type: 'site', siteId: 'facebook', patch: { snoozedUntil: Date.now() + 300000 } },
+  }
+  expect((await send(pause, host)).ok).toBe(false)
+  expect((await send(pause)).ok).toBe(true)
   expect(alarm()).toBe(Date.now() + 300000)
   vi.setSystemTime(alarm())
   alarms.onAlarm.addListener.mock.calls[0][0]({ name: 'attention' })

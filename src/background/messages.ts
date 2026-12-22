@@ -15,11 +15,7 @@ export type Request = {
 
 // Only Chrome's sender metadata identifies a site. Never accept caller-provided
 // site ids, destinations, or arbitrary actions from a content script.
-export function authorize(
-  message: UiMessage | SiteMessage,
-  sender: chrome.runtime.MessageSender,
-  now: number,
-): Request {
+export function authorize(message: UiMessage | SiteMessage, sender: chrome.runtime.MessageSender): Request {
   if (!sender.url || sender.id !== chrome.runtime.id || (sender.frameId ?? 0) !== 0) throw Error()
   const url = new URL(sender.url)
   const page = url.href.split(/[?#]/)[0]
@@ -60,9 +56,6 @@ export function authorize(
   if (message.kind === 'work') {
     const { requestId, goalId } = message
     return { siteId, tabId, action: { type: 'start', requestId, goalId } }
-  }
-  if (message.kind === 'snooze' && message.minutes === 5) {
-    return { siteId, tabId, action: { type: 'site', siteId, patch: { snoozedUntil: now + 300_000 } } }
   }
   throw Error()
 }

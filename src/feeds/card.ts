@@ -1,4 +1,5 @@
 import type { FeedView, Labels } from '../core/contracts'
+import { landscape } from '../ui/landscape'
 import { createQuoteWidget } from './quote-widget'
 import css from './card.css?inline'
 
@@ -8,8 +9,11 @@ const copy = {
   done: { en: 'Completed', vi: 'Đã hoàn thành' },
   back: { en: 'Back to work', vi: 'Quay lại làm việc' },
   open: { en: 'Open Attention', vi: 'Mở Attention' },
-  hold: { en: 'Hold to snooze · 5 min', vi: 'Nhấn giữ để tạm dừng · 5 phút' },
 } satisfies Record<string, Labels>
+
+function setText(element: HTMLElement, text: string) {
+  if (element.textContent !== text) element.textContent = text
+}
 
 export function createCard() {
   const host = document.createElement('attention-feed')
@@ -22,15 +26,13 @@ export function createCard() {
   const widget = createQuoteWidget()
   const back = document.createElement('button')
   back.setAttribute('aria-live', 'polite')
-  const hold = document.createElement('button')
-  back.type = hold.type = 'button'
+  back.type = 'button'
   const footer = document.createElement('footer')
   title.className = 'mark'
   back.className = 'primary'
   goal.dir = 'auto'
-  hold.className = 'hold'
-  footer.append(back, hold)
-  section.append(widget.element, title, goal, footer)
+  footer.append(back)
+  section.append(title, goal, widget.element, footer, landscape())
   root.append(style, section)
 
   const dark = window.matchMedia?.('(prefers-color-scheme: dark)')
@@ -40,38 +42,11 @@ export function createCard() {
     widget.render(view, section.className === 'dark')
   }
   let view: FeedView
-  let timer = 0
-  function cancel() {
-    window.clearTimeout(timer)
-    timer = 0
-    hold.classList.remove('holding')
-    window.removeEventListener('blur', cancel)
-  }
-  function begin() {
-    if (timer) return
-    hold.classList.add('holding')
-    window.addEventListener('blur', cancel)
-    timer = window.setTimeout(() => {
-      cancel()
-      if (host.isConnected) view.snooze(5)
-    }, 1200)
-  }
-  hold.onpointerdown = (e) => {
-    if (e.isPrimary && e.button === 0) begin()
-  }
-  hold.onkeydown = (e) => {
-    if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) {
-      e.preventDefault()
-      begin()
-    }
-  }
-  hold.onpointerup = hold.onpointerleave = hold.onpointercancel = hold.onkeyup = hold.onblur = cancel
   back.onclick = () => view.returnToWork()
 
   return {
     host,
     remove() {
-      cancel()
       host.remove()
     },
     dispose() {
@@ -80,18 +55,17 @@ export function createCard() {
     },
     render(next: FeedView) {
       view = next
-      const { language: l, preferences, goal: priority, quote: q } = view
+      const { language: l, preferences, goal: priority } = view
       section.lang = l
       if (preferences.theme === 'system') dark?.addEventListener('change', theme)
       else dark?.removeEventListener('change', theme)
       theme()
       title.hidden = !priority
-      title.textContent = (priority?.done ? copy.done : copy.goal)[l]
-      goal.textContent = priority?.text || copy.empty[l]
-      goal.classList.toggle('long', goal.textContent.length > 64)
-      goal.hidden = !priority && !!q
-      back.textContent = view.retryLabel ?? (priority && !priority.done ? copy.back : copy.open)[l]
-      hold.textContent = copy.hold[l]
+      setText(title, (priority?.done ? copy.done : copy.goal)[l])
+      const heading = priority?.text || copy.empty[l]
+      setText(goal, heading)
+      goal.classList.toggle('long', heading.length > 64)
+      setText(back, view.retryLabel ?? (priority && !priority.done ? copy.back : copy.open)[l])
     },
   }
 }

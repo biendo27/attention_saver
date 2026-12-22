@@ -14,7 +14,6 @@ function filter(markup: string) {
     quote: null,
     changeQuote: vi.fn(),
     returnToWork: vi.fn(),
-    snooze: vi.fn(),
   })
 }
 const hidden = (id: string) => getComputedStyle(document.getElementById(id)!).display === 'none'

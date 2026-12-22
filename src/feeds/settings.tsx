@@ -14,40 +14,19 @@ function Pause({
   save: (patch: Partial<SitePreference>) => void
 }) {
   const [minutes, setMinutes] = useState(5)
-  const [holding, setHolding] = useState(false)
-  const timer = useRef(0)
   const [, tick] = useState(0)
   const until = prefs.snoozedUntil
-  function cancel() {
-    window.clearTimeout(timer.current)
-    timer.current = 0
-    setHolding(false)
-  }
   useEffect(() => {
-    window.addEventListener('blur', cancel)
     const remaining = until - Date.now()
     const wake = remaining > 0 ? window.setTimeout(() => tick(Date.now()), remaining + 10) : 0
-    return () => {
-      window.clearTimeout(timer.current)
-      window.clearTimeout(wake)
-      window.removeEventListener('blur', cancel)
-    }
+    return () => window.clearTimeout(wake)
   }, [until])
-  function start() {
-    if (timer.current) return
-    setHolding(true)
-    timer.current = window.setTimeout(() => {
-      cancel()
-      save({ snoozedUntil: Date.now() + minutes * 60000 })
-    }, 1200)
-  }
   return until > Date.now() ? (
     <>
       <span>
         {m.until[l]} {new Date(until).toLocaleTimeString(l, { hour: '2-digit', minute: '2-digit' })}
       </span>
-      {/* The pointer-up from a long hold must not click the replacement button. */}
-      <button key="resume" type="button" onClick={() => save({ snoozedUntil: 0 })}>
+      <button type="button" onClick={() => save({ snoozedUntil: 0 })}>
         {m.resume[l]}
       </button>
     </>
@@ -60,25 +39,8 @@ function Pause({
           </option>
         ))}
       </select>
-      <button
-        type="button"
-        className={holding ? 'af-holding' : ''}
-        onPointerDown={(e) => {
-          if (e.button === 0 && e.isPrimary) start()
-        }}
-        onKeyDown={(e) => {
-          if (!e.repeat && [' ', 'Enter'].includes(e.key)) {
-            e.preventDefault()
-            start()
-          }
-        }}
-        onPointerCancel={cancel}
-        onPointerUp={cancel}
-        onPointerLeave={cancel}
-        onKeyUp={cancel}
-        onBlur={cancel}
-      >
-        {m.snooze[l]}
+      <button type="button" onClick={() => save({ snoozedUntil: Date.now() + minutes * 60000 })}>
+        {m.pause[l]}
       </button>
     </>
   )
