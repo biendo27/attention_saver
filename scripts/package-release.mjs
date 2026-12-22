@@ -53,6 +53,7 @@ try {
   const built = inventory(next)
   assert.deepEqual(built, inventory('.output/chrome-mv3'), 'Archive differs from production build')
   const manifest = JSON.parse(read(join(next, 'manifest.json')))
+  assert(read(join(next, 'license.txt')).toString().endsWith(read('LICENSE').toString()))
   assert.equal(manifest.manifest_version, 3)
   assert.equal(manifest.version, pkg.version)
   assert.equal(manifest.name, 'Attention')
