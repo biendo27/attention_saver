@@ -1,0 +1,56 @@
+Attention 1.1.0 · 2026-12-22 · 44f2484
+Google Chrome for Testing 161.0.8219.4
+bcceefbe42a25a337421220cdb6041417968627de020f8731f913c285abb4ae7  attention-1.1.0.zip
+34 files match the production build, ZIP and installed-files.json.
+Manifest identical to 1.0.1 except for version.
+
+pnpm format:check, pnpm typecheck, pnpm test, pnpm build and pnpm zip passed.
+ Test Files  13 passed (13)
+      Tests  106 passed (106)
+
+Playwright · 22 cases in temporary profiles on separate displays
+  ✓   1 tests/e2e/dashboard.spec.ts:3:1 › new tab, focus, a work destination and the language chosen only from the toolbar (5.4s)
+  ✓   2 tests/e2e/dashboard.spec.ts:77:1 › preferences and personal tools survive reload and keep a private draft (3.6s)
+  ✓   3 tests/e2e/dashboard.spec.ts:117:1 › CSV quotes, all site controls and an actual search through Chrome (2.0s)
+  ✓   4 tests/e2e/interface.spec.ts:17:1 › keyboard users can save and start immediately, then return from the tools dialog (1.2s)
+  ✓   5 tests/e2e/interface.spec.ts:45:1 › weather settings stay compact and opening the city picker never requests permission (1.3s)
+  ✓   6 tests/e2e/interface.spec.ts:71:1 › cover keeps keyboard focus on its action and the current video locked (2.0s)
+  ✓   7 tests/e2e/interface.spec.ts:91:1 › filters, popup and video controls stay usable at narrow widths in Vietnamese and dark mode (3.2s)
+  ✓   8 tests/e2e/lifecycle.spec.ts:14:1 › one-minute Pomodoro, background restart, automatic break and a minute on the ledger (1.0m)
+  ✓   9 tests/e2e/lifecycle.spec.ts:53:1 › the first read after an overnight shutdown clears only the old goal and preserves personal data (759ms)
+  ✓  10 tests/e2e/lifecycle.spec.ts:92:1 › two tabs cannot wait together, losing focus or restarting the worker never unlocks a video (12.3s)
+  ✓  11 tests/e2e/navigation.spec.ts:38:1 › Facebook collapses full shortcut slots, centers the survivors and restores native layout (6.2s)
+  ✓  12 tests/e2e/protection.spec.ts:7:1 › web.facebook.com hides both Reels shortcuts, keeps the composer and shows the Facebook prompt (2.6s)
+  ✓  13 tests/e2e/protection.spec.ts:52:1 › Facebook requires a grant, updates an open tab and detaches after external revocation (4.8s)
+  ✓  14 tests/e2e/protection.spec.ts:98:1 › Vietnamese warning names the goal, preserves private fields and resumes the same session in one click (2.4s)
+  ✓  15 tests/e2e/protection.spec.ts:167:1 › group, profile, direct links, history, reinsertion and chat isolation (2.1s)
+  ✓  16 tests/e2e/protection.spec.ts:221:1 › a live call stays uncovered beside a locked group video without camera access (1.7s)
+  ✓  17 tests/e2e/protection.spec.ts:249:1 › a late media source starts at three minutes, and a stale goal offers a safe retry (6.5s)
+  ✓  18 tests/e2e/sites.spec.ts:6:1 › 12 optional grants register only the chosen sites, each of 46 regions hides and restores independently (26.8s)
+  ✓  19 tests/e2e/toolbar.spec.ts:3:1 › the native toolbar popup can change language and grant Facebook access (3.0s)
+Minimum priority label contrast at 375 px 5.31
+Minimum priority label contrast at 768 px 6.92
+Minimum priority label contrast at 1366 px 5.31
+Minimum priority label contrast at 1440 px 5.31
+  ✓  1 tests/e2e/readability.spec.ts:54:1 › daily photos preserve contrast behind the priority, clock, greeting and footer (14.9s)
+New MediaSourceHandle required 180183 ms before the manual unlock
+  ✓  1 tests/e2e/media-source.spec.ts:47:1 › a real worker-owned Reel needs its own full wait and click even on a reused player (3.1m)
+Focused countdown resumed at 177 seconds
+Manual unlock available after 184114 ms including 3600 ms on another tab
+  ✓  1 tests/e2e/video-time.spec.ts:4:1 › requires all 180 seconds in foreground, then a real click for only one video (3.1m)
+
+Live weather
+  ✓  1 tests/public/live.spec.ts:73:1 › look up a sample city through the optional live weather provider (4.3s)
+
+Upgrade using the same temporary Chrome profile and unpacked directory
+Loaded Attention 1.0.1
+Seeded sample goal, work URL, notes, language, Facebook grant, theme and region preference
+Loaded Attention 1.1.0
+New site options present at startup before Reload: false
+New site options present after Reload: true
+Upgrade passed. Same profile and extension path preserved ID, saved fields and grants. New shortcuts collapsed on first page load.
+
+New tab render-check
+375x812 · page height 812 px · 0 findings
+768x1024 · page height 1024 px · 0 findings
+1440x900 · page height 900 px · 0 findings

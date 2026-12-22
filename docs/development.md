@@ -1,6 +1,6 @@
 # Phát triển Attention
 
-Mục tiêu chính của Attention là đưa người dùng từ tab mới, bảng tin hoặc màn chặn về cùng một việc. Xem [cách cài và dùng](./huong-dan.md) và [báo cáo kiểm thử Facebook 1.0.1](../plans/reports/facebook-1.0.1.md). Giao diện Facebook có thể thay đổi theo thời gian và theo tài khoản.
+Mục tiêu chính của Attention là đưa người dùng từ tab mới, bảng tin hoặc màn chặn về cùng một việc. Xem [cách cài và dùng](./huong-dan.md), [giao diện và thanh Facebook 1.1.0](../plans/reports/261222-0905-design-facebook-navigation.md) và [kiểm thử trình phát 1.0.1](../plans/reports/facebook-1.0.1.md). Giao diện Facebook có thể thay đổi theo thời gian và theo tài khoản.
 
 ## Dựng từ mã nguồn
 
@@ -46,13 +46,20 @@ Lệnh `pnpm test:live` là bước riêng có truy cập mạng. Nó mở lần
 | Mục tiêu, lưu trữ, thời gian | [Kiểu dữ liệu](../src/core/contracts.ts), [kiểm tra dữ liệu](../src/core/state-validation.ts), [khôi phục](../src/core/state-restore.ts), [đồng hồ](../src/core/state-clock.ts) | [Kiểm thử trạng thái](../tests/core/state.test.ts) và [vòng đời](../tests/e2e/lifecycle.spec.ts) |
 | Quyền và giới hạn dữ liệu | [Xác thực nơi gửi](../src/background/messages.ts), [xử lý tuần tự](../src/background/worker.ts), [đăng ký](../src/background/scripts.ts) | [Kiểm thử nền](../tests/background/worker.test.ts), [thanh công cụ](../tests/e2e/toolbar.spec.ts) và [quyền thực tế](../tests/e2e/protection.spec.ts) |
 | Bố cục một trang thay đổi | [Danh mục vùng](../src/feeds/catalog.ts) và [mẫu HTML](../tests/feeds/fixtures.ts) | [Từng vùng](../tests/feeds/regions.test.ts), [tích hợp 12 trang](../tests/e2e/sites.spec.ts) và quan sát công khai |
+| Điều hướng Facebook | [Nhận diện lối tắt và căn giữa](../src/feeds/facebook-navigation.ts), [gắn và gỡ CSS](../src/feeds/index.ts) | [Đo kích thước, đổi đường dẫn, tạm hiện và khôi phục](../tests/e2e/navigation.spec.ts) |
 | Khóa video | [Nhận diện](../src/video/media.ts), [điều khiển](../src/video/index.ts), [màn che](../src/video/cover.ts) | [Bộ chặn](../tests/video/guard.test.ts), [nguồn URL](../tests/e2e/video-time.spec.ts) và [nguồn từ worker](../tests/e2e/media-source.spec.ts). |
-| Ngôn ngữ và giao diện | [Tab mới](../src/dashboard/labels.ts), [bộ lọc](../src/feeds/labels.ts), [popup](../src/entrypoints/popup/main.tsx) và nội dung từng màn che | Thử cả hai ngôn ngữ, mục tiêu dài, URL, bàn phím và tên người dùng |
+| Ngôn ngữ và giao diện | [Tab mới](../src/dashboard/labels.ts), [bộ lọc](../src/feeds/labels.ts), [popup](../src/entrypoints/popup/main.tsx), [màu và kích thước](../src/ui/surfaces.css), [kiểu thẻ nhắc](../src/ui/prompt.css) và [hình nền SVG](../src/ui/landscape.ts) | [Tab mới và công cụ](../tests/e2e/dashboard.spec.ts), [bàn phím, cửa sổ hẹp và tiếng Việt](../tests/e2e/interface.spec.ts) |
 
 Dữ liệu hiện ở phiên bản 1. Mỗi thay đổi gửi một lệnh nhỏ đến tiến trình nền. Chỉ tiến trình này ghi trạng thái ứng dụng vào `chrome.storage.local`. Ghi chú mang theo nội dung trước khi sửa để phát hiện xung đột. Mỗi lần sửa vùng chỉ gửi khóa vừa đổi. Không trả nội dung đầy đủ cho mã chạy trên trang web.
 
 Khi đổi cấu trúc dữ liệu, tăng phiên bản và viết phép chuyển đổi cùng mẫu dữ liệu cũ trước khi nâng cấp. Giữ nguyên khóa định danh trang và vùng nếu chỉ cập nhật bộ chọn. Nếu thay khóa, bổ sung bước chuyển đổi. Dữ liệu đến từ phiên bản chưa được hỗ trợ phải được giữ nguyên. Dùng hồ sơ tạm để thử trước khi cập nhật hồ sơ sử dụng hằng ngày.
 
 Mỗi vùng mới cần một phần tử phải ẩn và một phần tử phải giữ trong bộ mẫu. Kiểm tra cả khi đổi đường dẫn mà trang không tải lại. Nếu số trang hoặc vùng thay đổi có chủ đích, cập nhật kiểm thử tổng số, quyền tùy chọn và tài liệu cùng lần sửa. Chỉ thêm tên miền HTTPS thực sự cần thiết.
+
+Khi thay ảnh hoặc sửa lớp nền, chạy [bài kiểm tra độ tương phản](../tests/e2e/readability.spec.ts) trên bản dựng. Bài này lần lượt nạp tám ảnh ở bốn kích thước, giữ bố cục và ẩn chữ để đo điểm sáng nhất trong vùng văn bản. Ảnh được đo ngay trong Chrome, không ghi ra đĩa.
+
+Với Facebook, kiểm tra kích thước của ô chứa liên kết. Khi chỉ liên kết biến mất, ô vẫn có thể chiếm chỗ. Giới hạn quy tắc căn giữa ở danh sách điều hướng đầu trang và giữ nguyên các liên kết trong bài viết, tìm kiếm, hộp thoại và trò chuyện. So sánh bố cục khi tạm hiện với bố cục trước khi bật. Thử cả đường dẫn tương đối lẫn tuyệt đối.
+
+Thẻ nhắc và màn chặn video dùng chung kiểu chữ và đường núi trong Shadow DOM. Màn chặn toàn trang dùng `dialog.showModal()` để giữ bàn phím trong màn chặn. Với video trong bài, chỉ che vùng phát để người dùng vẫn thao tác được với phần còn lại của trang.
 
 Màn chặn dùng thời gian đơn điệu và một trình phát được chọn. Khi ảnh bìa xuất hiện trước nguồn, hoặc trình duyệt còn nhớ địa chỉ nguồn đã bị bỏ, thời gian chờ phải đứng yên. Trên Reels, `video.srcObject` có thể là `MediaSourceHandle` và cả hai trường URL đều trống. Chỉ bắt đầu đếm khi có siêu dữ liệu, so sánh trực tiếp đối tượng nguồn qua từng lần kiểm tra và đặt lại khi đổi đối tượng. Giữ ngoại lệ `MediaStream` cho cuộc gọi. [Đặc tả Media Source Extensions](https://www.w3.org/TR/media-source-2/#mediasourcehandle). Luôn thử thay nguồn trên cùng một phần tử video, chuyển tab, thu hồi quyền và thao tác trong Messenger sau khi sửa phần này.

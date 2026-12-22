@@ -1,6 +1,6 @@
 # Attention 1.0.1 · Facebook, ngày 22/12/2026
 
-**Đã sửa lỗi Reels đứng ở 03:00 trên máy tính.** Khi thử lại trên Facebook sau đăng nhập, đồng hồ đã đếm, dừng khi mất tiêu điểm và tiếp tục khi quay lại. Màn chặn hiện câu hỏi mới và việc đã chọn. [Thư mục cài](../../release/attention/) · [ZIP 1.0.1](../../release/attention-1.0.1.zip) · [Hướng dẫn cập nhật](../../docs/huong-dan.md#cập-nhật-từ-100).
+**Đã sửa lỗi Reels đứng ở 03:00 trên máy tính.** Khi thử lại trên Facebook sau đăng nhập, đồng hồ đã đếm, dừng khi mất tiêu điểm và tiếp tục khi quay lại. Màn chặn hiện câu hỏi mới và việc đã chọn. [Thư mục cài](../../release/attention/) · [ZIP 1.0.1](../../release/attention-1.0.1.zip) · [Hướng dẫn cập nhật](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ).
 
 ## Trên Facebook thật
 
