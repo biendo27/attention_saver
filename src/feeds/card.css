@@ -1,15 +1,8 @@
 @import '../ui/prompt.css';
 @import './quote-tools.css';
 :host {
-  display: grid;
+  display: flow-root;
   pointer-events: none;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  box-sizing: content-box;
-  /* Leave space for page margins and scrollbars below the host. Balance the
-     same space above the section without making short pages scroll. */
-  --gutter: 32px;
-  min-height: max(0px, 100dvh - var(--attention-start, 100dvh) - var(--gutter));
   width: 100%;
   min-width: 0;
   flex: 1 1 auto;
@@ -17,7 +10,7 @@
 }
 section {
   pointer-events: auto;
-  /* Aim at the viewport center, staying inside the feed column. On intermediate
+  /* Center horizontally within the feed column's bounds. On intermediate
      widths allow a smaller card before giving up centering for readability. */
   --center: var(--attention-center, 50%);
   --room: min(var(--center), 100% - var(--center));
@@ -27,7 +20,7 @@ section {
   border-radius: var(--radius);
   border: 1px solid #122f2712;
   width: var(--width);
-  margin: var(--gutter) 0 0;
+  margin: 16px 0;
   margin-left: clamp(0px, var(--center) - var(--width) / 2, 100% - var(--width));
   padding: var(--inset) var(--inset) calc(var(--land-height) * 0.9 + 10px);
   overflow: hidden;
