@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { photoTone } from '../../src/browser/photos'
-import { bundle, expect, setGoal, test } from './browser'
+import { bundle, button, expect, setGoal, test } from './browser'
 
 // Sample the composited photo and gradients behind the actual text boxes. Hiding
 // the foreground preserves layout and avoids counting white glyphs as background.
@@ -36,6 +36,12 @@ async function contrast(tab: Page, photo: string) {
       0.2126 * channel[r] + 0.7152 * channel[g] + 0.0722 * channel[b]
     const labels = [
       'time',
+      '.ad-arc + .ad-counter',
+      '.ad-phase',
+      '.ad-focus h1',
+      '.ad-controls button',
+      '.ad-focus .ad-end svg',
+      '.ad-focus .ad-minimize svg',
       '.ad-header span',
       '.ad-header strong',
       '.ad-header button svg',
@@ -128,3 +134,29 @@ for (const screen of ['question', 'priority'])
       }
     },
   )
+
+test('Focus keeps the numbers, action and task legible over all eight blurred photos', async ({
+  app: { tab },
+}) => {
+  test.setTimeout(90000)
+  const photos = readdirSync(join(bundle, 'photos')).filter((n) => n.endsWith('.webp'))
+  await setGoal(tab, 'Write first draft')
+  await button(tab, 'Start now').click()
+  await expect(tab.getByRole('timer')).toBeVisible()
+  await tab.waitForTimeout(750)
+  for (const width of [375, 768, 1440]) {
+    await tab.setViewportSize({ width, height: 900 })
+    let lowest = Infinity
+    for (const name of photos) {
+      const measurements = (await contrast(tab, name)).filter((r) =>
+        /arc|phase|ad-focus|ad-controls/.test(r.selector),
+      )
+      expect(measurements).toHaveLength(6)
+      for (const { selector, ratio, minimum } of measurements) {
+        expect(ratio, [name, width, selector].join(' ')).toBeGreaterThanOrEqual(minimum)
+        lowest = Math.min(lowest, ratio)
+      }
+    }
+    console.log('Minimum Focus contrast', width, lowest.toFixed(2))
+  }
+})

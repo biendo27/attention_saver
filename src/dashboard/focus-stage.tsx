@@ -50,16 +50,23 @@ export class FocusStage extends Component<Props> {
     const from = snapshot.title
     if (from && title && snapshot.height) {
       const to = title.getBoundingClientRect()
+      const dx = from.x + from.width / 2 - (to.x + to.width / 2)
       const dy = from.y + from.height / 2 - (to.y + to.height / 2)
       // Include any in-flight scale, without stretching text when a long goal wraps.
       const font = snapshot.font * (from.height / snapshot.height)
       const scale = Math.min(font / parseFloat(getComputedStyle(title).fontSize), main.clientWidth / to.width)
-      title.animate([{ transform: `translateY(${dy}px) scale(${scale})` }, { transform: 'none' }], {
+      title.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }], {
         duration: 430,
         easing: 'cubic-bezier(.32, 0, .16, 1)',
       })
     }
 
+    if (this.props.expanded && !interrupted) {
+      main.querySelector('.ad-arc-track')?.animate([{ strokeDashoffset: '1' }, { strokeDashoffset: '0' }], {
+        duration: 660,
+        easing: 'cubic-bezier(.25, .72, .22, 1)',
+      })
+    }
     const direction = this.props.expanded ? 1 : -1
     const origin = exit.getBoundingClientRect()
     for (const { copy, box, opacity } of snapshot.layers) {
@@ -79,7 +86,7 @@ export class FocusStage extends Component<Props> {
       })
       fade.onfinish = () => copy.remove()
     }
-    for (const el of main.querySelectorAll(faces + ', .ad-minimize')) {
+    for (const el of main.querySelectorAll(faces + ', .ad-minimize, .ad-end')) {
       const delay = el.matches('.ad-over, .ad-controls, .ad-mini') ? 195 : 135
       el.animate(
         [

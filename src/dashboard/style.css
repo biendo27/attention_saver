@@ -4,6 +4,9 @@ body {
 }
 .attention-dashboard {
   --edge: clamp(12px, 1.45vw, 24px);
+  --panel-glass: rgb(23 23 25 / 85%);
+  --panel-radius: 10px;
+  --panel-blur: blur(24px) saturate(1.15);
   --top: clamp(6px, 1.1vh, 16px);
   --bottom: clamp(8px, 1.5vh, 20px);
   --on-photo: #fff;
@@ -17,6 +20,7 @@ body {
   --shade: 0 1px 5px #0004, 0 2px 20px #0002;
   --keyline: 1px solid #ffffff28;
   --clock-size: clamp(76px, min(12.3vw, 19.2vh), 210px);
+  --dial-size: min(76dvh, 100vw - 2 * var(--edge), 900px);
   --greeting: clamp(26px, min(3.65vw, 6.25vh), 62px);
   --question: clamp(21px, min(2.46vw, 4.25vh), 41px);
   --goal: clamp(26px, min(2.85vw, 4.9vh), 50px);
@@ -29,6 +33,7 @@ body {
   --footer-band: max(48px, 6.3vh);
   position: relative;
   isolation: isolate;
+  overflow: clip;
   background-position: center;
   background-size: cover;
   color: var(--on-photo);
@@ -64,15 +69,27 @@ body {
       transparent 92%
     );
 }
+/* A separate photo layer is rasterized once. Backdrop blur would refilter
+   the full viewport on every frame of the running SVG arc. */
 .attention-dashboard::after {
+  --blur: clamp(12px, 1.6vw, 26px);
+  z-index: -2;
+  inset: calc(-2 * var(--blur));
+  background-image: inherit;
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--blur)) brightness(0.73);
   opacity: 0;
-  background:
-    radial-gradient(ellipse at center, #0008, transparent 82%), linear-gradient(#0004, #0002 42%, #0007);
+  visibility: hidden;
+  transition:
+    opacity 460ms ease-in-out,
+    visibility 460ms;
 }
 .attention-dashboard:has(.ad-focus)::before {
-  opacity: 0;
+  opacity: 0.78;
 }
 .attention-dashboard:has(.ad-focus)::after {
+  visibility: visible;
   opacity: 1;
 }
 .ad-exit {
@@ -110,9 +127,11 @@ body {
   padding-block: clamp(32px, 10vh, 130px) clamp(14px, 2.4vh, 36px);
   min-width: 0;
 }
-.attention-dashboard main:has(.ad-focus),
 .attention-dashboard main:not(:has(.ad-welcome)) {
   padding-block: 24px;
+}
+.attention-dashboard main:has(.ad-focus) {
+  padding-block: 0;
 }
 .ad-row {
   display: flex;
@@ -345,6 +364,7 @@ body {
 @media (max-width: 1080px) {
   .attention-dashboard {
     --clock-size: clamp(80px, 16vw, 144px);
+    --dial-size: min(76dvh, 100vw - 2 * var(--edge), 900px);
     --greeting: clamp(26px, 4.7vw, 44px);
     --question: clamp(21px, 3.3vw, 32px);
     --goal: clamp(26px, 4.6vw, 39px);
@@ -454,6 +474,7 @@ body {
 }
 @media (max-height: 560px) {
   .attention-dashboard {
+    --dial-size: min(76dvh, 100vw - 2 * var(--edge), 900px);
     --greeting: clamp(20px, 6.2vh, 32px);
     --clock-size: clamp(58px, 18vh, 100px);
     --between: clamp(14px, 5vh, 30px);

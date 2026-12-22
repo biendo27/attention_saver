@@ -27,6 +27,7 @@ import { useNotes } from './notes'
 import { PanelWindow } from './panel-window'
 import './style.css'
 import './priority.css'
+import './focus-clock.css'
 import './dialog.css'
 import './panels.css'
 
@@ -110,17 +111,26 @@ export function Dashboard({
     returnToGoal.current = true
     show(null)
   }
+  const timer = state.timer
   useEffect(() => {
-    const update = () => {
-      if (!document.hidden) setNow(Date.now())
+    let tick = 0
+    function update() {
+      window.clearTimeout(tick)
+      if (document.hidden) return
+      const time = Date.now()
+      setNow(time)
+      // Align numerals to the saved deadline, even after resuming midway
+      // through a second. The progress arc runs independently between ticks.
+      const left = timer && timer.startedAt !== null ? timer.startedAt + timer.remainingMs - time : 0
+      tick = window.setTimeout(update, left > 0 ? left % 1000 || 1000 : 5000)
     }
-    const interval = setInterval(update, state.timer ? 1000 : 5000)
+    update()
     document.addEventListener('visibilitychange', update)
     return () => {
-      clearInterval(interval)
+      window.clearTimeout(tick)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [state.timer?.id])
+  }, [timer?.id, timer?.startedAt, timer?.remainingMs])
   useLayoutEffect(() => {
     if (panel) return
     if (returnToGoal.current) focusGoal()

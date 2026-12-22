@@ -1,0 +1,113 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { Timer } from '../core/contracts'
+import { countdown, elapsed } from './helpers'
+
+// Three quarters of a circle, from the lower left to the lower right.
+// A unit path length lets the running animation and the paused frame use
+// exactly the same fraction, regardless of the rendered size.
+const arc = 'M62.114 337.886 A195 195 0 1 1 337.886 337.886'
+
+export function FocusClock({ timer, now }: { timer: Timer; now: number }) {
+  const path = useRef<SVGPathElement>(null)
+  const digits = useRef<HTMLDivElement>(null)
+  const clock = countdown(timer, now)
+  const previous = useRef(clock)
+  const { durationMs, remainingMs, startedAt } = timer
+  const remaining = (remainingMs - elapsed(timer, now)) / durationMs
+
+  useLayoutEffect(() => {
+    if (startedAt === null) return
+    const line = path.current!
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    let sweep: Animation | undefined
+    // The saved timer is authoritative. A resumed or restored tab jumps
+    // straight to its correct position without replaying the elapsed arc.
+    function sync() {
+      sweep?.cancel()
+      if (document.hidden || reduced.matches) return
+      const left = Math.max(0, remainingMs - Math.max(0, Date.now() - startedAt!))
+      if (!left) return
+      sweep = line.animate([{ strokeDashoffset: String(left / durationMs) }, { strokeDashoffset: '0' }], {
+        id: 'focus-progress',
+        duration: left,
+        easing: 'linear',
+        fill: 'forwards',
+      })
+    }
+    sync()
+    reduced.addEventListener('change', sync)
+    document.addEventListener('visibilitychange', sync)
+    window.addEventListener('pageshow', sync)
+    return () => {
+      sweep?.cancel()
+      reduced.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('pageshow', sync)
+    }
+  }, [timer.id, durationMs, remainingMs, startedAt])
+
+  useLayoutEffect(() => {
+    const last = previous.current
+    previous.current = clock
+    if (
+      startedAt === null ||
+      document.hidden ||
+      last === clock ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return
+    // Only soften a one-second change. Do not roll through missed numbers
+    // when switching tabs, loading a saved timer or moving to a break.
+    const seconds = (s: string) => Number(s.split(':')[0]) * 60 + Number(s.slice(-2))
+    if (seconds(last) - seconds(clock) !== 1 || clock.length !== last.length) return
+    Array.from(digits.current!.children).forEach((digit, i) => {
+      if (clock[i] !== last[i])
+        digit.animate(
+          [
+            { opacity: 0.58, translate: '0 .045em' },
+            { opacity: 1, translate: 'none' },
+          ],
+          {
+            id: 'focus-digit',
+            duration: 155,
+            easing: 'ease-out',
+          },
+        )
+    })
+  }, [clock, startedAt])
+
+  return (
+    <div className="ad-clock-face">
+      <svg
+        aria-hidden="true"
+        className="ad-arc"
+        viewBox="0 0 400 350"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="6.3"
+        strokeLinecap="round"
+      >
+        <path className="ad-arc-track" d={arc} pathLength="1" strokeDasharray="1" />
+        <path
+          ref={path}
+          className="ad-arc-progress"
+          d={arc}
+          pathLength="1"
+          strokeDasharray="1"
+          strokeDashoffset={remaining}
+        />
+      </svg>
+      <div
+        ref={digits}
+        className="ad-counter"
+        role="timer"
+        aria-label={clock}
+        data-wide={clock.length > 5 || undefined}
+      >
+        {Array.from(clock, (digit, i) => (
+          <span key={i}>{digit}</span>
+        ))}
+      </div>
+    </div>
+  )
+}

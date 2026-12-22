@@ -4,8 +4,6 @@ import {
   Plus,
   Scan,
   Pencil,
-  Play,
-  Pause,
   Square,
   SkipForward,
   Trash2,
@@ -14,7 +12,8 @@ import {
   Unlink,
   Minimize2,
 } from 'lucide-react'
-import { countdown, elapsed } from './helpers'
+import { countdown } from './helpers'
+import { FocusClock } from './focus-clock'
 import { ActionMenu } from '../ui/action-menu'
 import { GoalEditor, goalDraft, type EditorProps } from './goal-editor'
 
@@ -65,56 +64,53 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
   const { timer, goal } = state
   const { primary, pending, expanded, setHidden, start } = session
   const length = goal?.text.length ?? 0
-  const size = length > 130 ? 'long' : length > 65 ? 'medium' : undefined
-  const clock = timer && countdown(timer, now)
+  const size = length > (expanded ? 100 : 130) ? 'long' : length > (expanded ? 32 : 65) ? 'medium' : undefined
   const phase = timer && t(timer.startedAt === null ? 'paused' : timer.phase === 'focus' ? 'focus' : 'rest')
   if (expanded && timer) {
-    const progress = 1 - (timer.remainingMs - elapsed(timer, now)) / timer.durationMs
+    const working = timer.phase === 'focus'
+    const finish = t(working ? 'stop' : 'skip')
+    const mainGoal = goal && working && !goal.done ? goal : null
     return (
       <section className="ad-priority ad-focus">
-        <div className="ad-clock-face">
-          <div className="ad-counter" role="timer">
-            {clock}
-          </div>
-          <div className="ad-track" aria-hidden="true">
-            <span style={{ transform: 'scaleX(' + progress + ')' }} />
-          </div>
-        </div>
-        <div className="ad-phase">{phase}</div>
-        {goal && timer.phase === 'focus' && <h1 data-length={size}>{goal.text}</h1>}
-        <div className="ad-row ad-controls">
-          {timer.phase === 'focus' && goal?.url && !goal.done && (
-            <button
-              className="ad-primary"
-              disabled={pending}
-              onClick={start}
-              onKeyDown={(e) => {
-                if (e.repeat && e.key === 'Enter') e.preventDefault()
-              }}
-            >
-              <ArrowUpRight />
-              {t('work')}
-            </button>
-          )}
+        <div className="ad-phase">{working && timer.startedAt !== null ? t('focusAction') : phase}</div>
+        <FocusClock timer={timer} now={now} />
+        {mainGoal && (
+          <h1 data-length={size}>
+            {mainGoal.url ? (
+              <button
+                className="ad-open-work"
+                disabled={pending}
+                title={t('work')}
+                aria-label={t('work') + ' · ' + mainGoal.text}
+                onClick={start}
+                onKeyDown={(e) => {
+                  if (e.repeat && e.key === 'Enter') e.preventDefault()
+                }}
+              >
+                {mainGoal.text}
+                <ArrowUpRight aria-hidden="true" />
+              </button>
+            ) : (
+              mainGoal.text
+            )}
+          </h1>
+        )}
+        <div className="ad-controls">
           <button
-            className={timer.phase === 'focus' && goal?.url && !goal.done ? undefined : 'ad-primary'}
+            className="ad-primary"
             onClick={() => run({ type: timer.startedAt === null ? 'resume' : 'pause', timerId: timer.id })}
           >
-            {timer.startedAt === null ? <Play /> : <Pause />}
             {t(timer.startedAt === null ? 'resume' : 'pause')}
           </button>
-          {timer.phase === 'focus' ? (
-            <button onClick={() => run({ type: 'stop', timerId: timer.id })}>
-              <Square />
-              {t('stop')}
-            </button>
-          ) : (
-            <button onClick={() => run({ type: 'skip-break', timerId: timer.id })}>
-              <SkipForward />
-              {t('skip')}
-            </button>
-          )}
         </div>
+        <button
+          className="ad-end"
+          title={finish}
+          aria-label={finish}
+          onClick={() => run({ type: working ? 'stop' : 'skip-break', timerId: timer.id })}
+        >
+          {working ? <Square fill="currentColor" /> : <SkipForward />}
+        </button>
         <button
           className="ad-minimize"
           aria-label={t('minimize')}
@@ -185,7 +181,7 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
       )}
       {timer && !draft && (
         <button className="ad-mini" onClick={() => setHidden(null)}>
-          {phase} · {clock}
+          {phase} · {countdown(timer, now)}
         </button>
       )}
     </section>

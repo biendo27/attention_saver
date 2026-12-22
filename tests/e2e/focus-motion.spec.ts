@@ -7,7 +7,8 @@ test('Focus carries the same goal between the two clocks in both directions', as
   await tab.evaluate(() => {
     const main = document.querySelector('main')!
     new MutationObserver(() => {
-      for (const animation of document.getAnimations()) animation.pause()
+      for (const animation of document.getAnimations())
+        if (animation.id !== 'focus-progress') animation.pause()
     }).observe(main, { childList: true })
   })
   for (const [control, expanded] of [
@@ -25,12 +26,22 @@ test('Focus carries the same goal between the two clocks in both directions', as
     const outgoing = tab.locator(expanded ? '.ad-exit .ad-welcome' : '.ad-exit .ad-clock-face')
     await expect(incoming).toHaveCSS('opacity', '0')
     await expect(outgoing).toHaveCSS('opacity', '1')
-    await tab.evaluate(() => document.getAnimations().forEach((a) => (a.currentTime = 200)))
+    await tab.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.id !== 'focus-progress')
+        .forEach((a) => (a.currentTime = 200)),
+    )
     const mid = (await goal.boundingBox())!
     const alpha = await incoming.evaluate((el) => Number(getComputedStyle(el).opacity))
     expect(alpha).toBeGreaterThan(0)
     expect(alpha).toBeLessThan(1)
-    await tab.evaluate(() => document.getAnimations().forEach((a) => a.finish()))
+    await tab.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.id !== 'focus-progress')
+        .forEach((a) => a.finish()),
+    )
     await expect(outgoing).toHaveCount(0)
     await expect(incoming).toHaveCSS('opacity', '1')
     const after = (await goal.boundingBox())!
@@ -39,7 +50,7 @@ test('Focus carries the same goal between the two clocks in both directions', as
   }
 })
 
-test('rapid reversals preserve the running timer and leave no motion on ticks or reload', async ({
+test('rapid reversals preserve the running timer and never replay the transition on ticks or reload', async ({
   app: { tab },
 }) => {
   await setGoal(tab, 'Review the changes')
@@ -52,13 +63,23 @@ test('rapid reversals preserve the running timer and leave no motion on ticks or
   await expect(timer).toBeVisible()
   await expect(tab.locator('.ad-exit > *')).toHaveCount(0)
   expect((await state(tab)).timer?.id).toBe(id)
+  const transition = () =>
+    tab
+      .locator('main')
+      .evaluate(
+        (el) =>
+          el
+            .getAnimations({ subtree: true })
+            .filter((a) => a.id !== 'focus-progress' && a.id !== 'focus-digit').length,
+      )
+  await expect.poll(transition).toBe(0)
   const time = await timer.innerText()
+  expect(time).toMatch(/^\d+:\d\d$/)
   await expect(timer).not.toHaveText(time)
-  const animations = () => tab.locator('main').evaluate((el) => el.getAnimations({ subtree: true }).length)
-  expect(await animations()).toBe(0)
+  expect(await transition()).toBe(0)
   await tab.reload()
   await expect(timer).toBeVisible()
-  expect(await animations()).toBe(0)
+  expect(await transition()).toBe(0)
 })
 
 test('reduced motion switches directly to the live controls and back', async ({ app: { tab } }) => {

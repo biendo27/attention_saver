@@ -1,0 +1,155 @@
+.ad-priority.ad-focus {
+  width: var(--dial-size);
+  min-height: calc(0.87 * var(--dial-size));
+  padding-block-start: calc(0.185 * var(--dial-size));
+  gap: clamp(8px, var(--dial-size) * 0.022, 19px);
+}
+.ad-phase {
+  font-size: clamp(14px, var(--dial-size) * 0.028, 21px);
+  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0.055em;
+  line-height: 1.25;
+}
+.ad-clock-face {
+  position: relative;
+  width: var(--dial-size);
+}
+.ad-arc {
+  position: absolute;
+  width: 100%;
+  height: auto;
+  left: 0;
+  top: calc(50% - var(--dial-size) * 0.445);
+  pointer-events: none;
+  stroke-width: 6.3;
+}
+.ad-arc-track {
+  opacity: 0.135;
+}
+.ad-arc-progress {
+  opacity: 0.77;
+}
+.ad-counter {
+  font-variant-numeric: tabular-nums;
+  font-size: calc(var(--dial-size) * 0.225);
+  font-weight: 500;
+  text-align: center;
+  letter-spacing: -0.058em;
+  padding-right: 0.058em;
+}
+.ad-counter[data-wide] {
+  font-size: calc(var(--dial-size) * 0.205);
+}
+.ad-counter span {
+  display: inline-block;
+}
+.ad-focus h1 {
+  font-size: clamp(22px, var(--dial-size) * 0.073, 60px);
+  line-height: 1.16;
+  font-weight: 480;
+  max-width: 79%;
+  margin-top: calc(var(--dial-size) * -0.008);
+}
+.ad-focus h1[data-length] {
+  font-size: clamp(19px, var(--dial-size) * 0.046, 38px);
+  max-width: 66%;
+}
+.ad-focus h1[data-length='long'] {
+  font-size: clamp(17px, var(--dial-size) * 0.038, 31px);
+}
+.ad-focus h1 .ad-open-work {
+  position: relative;
+  padding: 0;
+}
+.ad-open-work svg {
+  position: absolute;
+  left: calc(100% + 5px);
+  top: calc(50% - 0.29em);
+  width: 0.58em;
+  height: 0.58em;
+  opacity: 0.66;
+  transition:
+    opacity var(--ui-press),
+    translate var(--ui-press);
+}
+.ad-open-work:is(:hover, :focus-visible) svg {
+  opacity: 1;
+  translate: 1px -1px;
+}
+.ad-controls {
+  margin-top: clamp(7px, var(--dial-size) * 0.035, 27px);
+}
+.ad-controls button {
+  font-weight: 580;
+  border-radius: 99px;
+  padding: 8px clamp(23px, var(--dial-size) * 0.052, 42px);
+  min-width: clamp(114px, var(--dial-size) * 0.205, 170px);
+  min-height: max(var(--hit), var(--dial-size) * 0.067);
+  font-size: clamp(14px, var(--dial-size) * 0.024, 19px);
+  border: 2px solid #fffe;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  background: #0002;
+}
+.ad-focus :is(.ad-minimize, .ad-end) {
+  position: absolute;
+  top: var(--top);
+  border-radius: 50%;
+  padding: 0;
+  color: #fffd;
+}
+.ad-focus :is(.ad-minimize, .ad-end):is(:hover, :focus-visible) {
+  color: var(--on-photo);
+}
+.ad-focus .ad-minimize {
+  right: var(--edge);
+}
+.ad-focus .ad-minimize svg {
+  height: 22px;
+  width: 22px;
+}
+.ad-focus .ad-end {
+  left: calc(50% - var(--hit) / 2);
+  background-color: #0002;
+}
+.ad-focus .ad-end svg {
+  height: 16px;
+  width: 16px;
+}
+@media (max-height: 535px) {
+  .attention-dashboard {
+    --dial-size: min(65dvh, 100vw - 2 * var(--edge));
+  }
+  .ad-priority.ad-focus {
+    gap: 6px;
+  }
+  .ad-controls {
+    margin-top: 4px;
+  }
+}
+
+/* A long title can extend past the open ends on a shallow window.
+   Give it the available space beside the dial in that one layout. */
+@media (max-height: 600px) and (min-width: 660px) {
+  .ad-focus:has(h1[data-length]) {
+    width: min(94vw, 1040px);
+    display: grid;
+    grid-template-columns: var(--dial-size) minmax(0, 1fr);
+    grid-template-rows: 1fr auto 1fr;
+    padding-block-start: 0;
+    column-gap: clamp(24px, 5vw, 60px);
+  }
+  .ad-focus:has(h1[data-length]) .ad-phase {
+    align-self: end;
+  }
+  .ad-focus:has(h1[data-length]) .ad-controls {
+    align-self: start;
+  }
+  .ad-focus h1[data-length] {
+    grid-column: 2;
+    grid-row: 1/4;
+    max-width: 100%;
+    font-size: clamp(17px, min(3vw, 4.3vh), 26px);
+  }
+}

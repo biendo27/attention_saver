@@ -145,5 +145,17 @@ export async function capture(page: Page, name: string) {
   const directory = resolve(process.env.ATTENTION_SCREENSHOTS)
   mkdirSync(directory, { recursive: true })
   await page.evaluate(() => document.fonts.ready.then(() => true))
-  await page.screenshot({ path: resolve(directory, name + '.png'), animations: 'disabled' })
+  // Playwright fast-forwards every finite animation when disabling them. That
+  // would paint a full arc and leave a running focus session out of sync.
+  const clock = await page.locator('main .ad-arc-progress').count()
+  if (clock)
+    await page.evaluate(() =>
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((a) => !a.id.startsWith('focus-'))
+          .map((a) => a.finished),
+      ),
+    )
+  await page.screenshot({ path: resolve(directory, name + '.png'), animations: clock ? 'allow' : 'disabled' })
 }

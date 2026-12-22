@@ -27,8 +27,7 @@
   font-weight: 550;
   letter-spacing: 0;
 }
-.ad-welcome span,
-.ad-phase {
+.ad-welcome span {
   font-size: var(--greeting);
   line-height: 1.18;
   font-weight: 520;
@@ -101,17 +100,13 @@
 .ad-goal-row .ad-check:hover:enabled {
   background: none;
 }
-.ad-priority .ad-primary,
-:is(.ad-priority, .ad-exit) .ad-mini,
-.ad-controls button {
+:is(.ad-priority, .ad-exit) .ad-mini {
   background-color: var(--frost);
   border-radius: 99px;
   font-size: 15px;
   font-weight: 510;
   text-shadow: var(--shade);
   padding-inline: 20px;
-}
-:is(.ad-priority, .ad-exit) .ad-mini {
   font-variant-numeric: tabular-nums;
   margin-top: 8px;
 }
@@ -123,49 +118,6 @@
   .ad-goal-row:has(.ad-done) .ad-check {
     opacity: 1;
   }
-}
-.ad-focus {
-  gap: 18px;
-}
-.ad-clock-face {
-  position: relative;
-}
-.ad-counter {
-  font-variant-numeric: tabular-nums;
-  font-size: min(var(--clock-size), 24vw);
-}
-.ad-track {
-  width: 88%;
-  margin: 12px auto 0;
-  height: 3px;
-  border-radius: 99px;
-  background: #fff4;
-  overflow: hidden;
-}
-.ad-track span {
-  display: block;
-  height: 100%;
-  background: var(--on-photo);
-  transform-origin: left;
-}
-.ad-focus h1 {
-  font-size: var(--question);
-  font-weight: 460;
-  margin-top: clamp(12px, 3vh, 42px);
-}
-.ad-controls {
-  margin-top: 6px;
-}
-.ad-focus .ad-minimize {
-  position: absolute;
-  top: var(--top);
-  right: var(--edge);
-  border-radius: 50%;
-  padding: 0;
-}
-.ad-focus .ad-minimize svg {
-  height: 22px;
-  width: 22px;
 }
 .ad-priority h1[data-length] {
   font-size: clamp(23px, min(2.3vw, 4.1vh), 38px);
@@ -254,18 +206,8 @@
   .ad-goal-row {
     gap: 0;
   }
-  .ad-focus .ad-controls {
-    gap: 4px;
-  }
-  .ad-controls button {
-    font-size: 14px;
-    padding-inline: 12px;
-  }
 }
 @media (max-height: 600px) {
-  .ad-focus {
-    gap: 10px;
-  }
   .ad-welcome span {
     font-size: min(var(--greeting), 5.8vh);
   }
