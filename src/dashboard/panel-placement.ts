@@ -8,10 +8,7 @@ export function usePanelPlacement(dialog: RefObject<HTMLDialogElement | null>, p
     const root = node?.parentElement
     if (!node || !root || !panel || node.classList.contains('ad-wide')) return
     function reset() {
-      if (root) {
-        delete root.dataset.room
-        root.style.removeProperty('--shift')
-      }
+      if (root) delete root.dataset.room
     }
     function place() {
       if (!node || !root) return
@@ -30,13 +27,7 @@ export function usePanelPlacement(dialog: RefObject<HTMLDialogElement | null>, p
         if (collides) root.dataset.room = node.dataset.edge?.endsWith('left') ? 'left' : 'right'
         return
       }
-      const top = Math.min(...areas.map((r) => r.top))
-      const bottom = Math.max(...areas.map((r) => r.bottom))
-      const lift = Math.max(0, bottom + 28 - box.top)
-      const headerBottom = root.querySelector('header')?.getBoundingClientRect().bottom ?? 0
-      if (collides && (node.dataset.edge?.startsWith('top-') || top - lift < headerBottom + 12))
-        root.dataset.room = 'cover'
-      else if (collides) root.style.setProperty('--shift', -lift + 'px')
+      if (collides) root.dataset.room = 'cover'
     }
     place()
     const observer = new ResizeObserver(place)

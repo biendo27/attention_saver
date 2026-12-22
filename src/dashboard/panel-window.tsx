@@ -35,10 +35,10 @@ export function PanelWindow({ panel, parent, show, onBack, t, children }: Props)
       className={'ad-dialog ' + (wide ? 'ad-wide' : '')}
       data-panel={panel}
       data-edge={
-        panel === 'weather' || panel === 'stats'
-          ? 'top-right'
-          : panel === 'links' || panel === 'tools'
-            ? 'top-left'
+        parent === 'tools' || panel === 'links' || panel === 'tools'
+          ? 'top-left'
+          : panel === 'weather' || panel === 'stats'
+            ? 'top-right'
             : panel === 'settings'
               ? 'left'
               : 'right'

@@ -74,7 +74,7 @@ export function Settings({ prefs, findCities, t, run }: Props) {
   return (
     <>
       <PreferenceField field="name" {...{ prefs, t, run }} />
-      <div className="ad-line ad-times">
+      <div className="ad-times">
         {(['focusMinutes', 'breakMinutes'] as const).map((field) => (
           <PreferenceField key={field} field={field} {...{ prefs, t, run }} />
         ))}
@@ -83,7 +83,7 @@ export function Settings({ prefs, findCities, t, run }: Props) {
         {(['showClock', 'clock24', 'showGreeting', 'showPhoto', 'showQuote', 'showWeather'] as const).map(
           (key) =>
             (key !== 'clock24' || prefs.showClock) && (
-              <label key={key}>
+              <label className="ad-switch" key={key}>
                 <input
                   type="checkbox"
                   checked={prefs[key]}
@@ -104,7 +104,7 @@ export function WeatherOptions({ prefs, findCities, t, run, close }: Props & { c
     <div className="ad-location">
       <div className="ad-line ad-units">
         {close ? (
-          <label>
+          <label className="ad-switch">
             <input
               type="checkbox"
               aria-label={t('showWeather')}

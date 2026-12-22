@@ -192,12 +192,50 @@ body:has(.ad-dialog[open]) {
 .ad-dialog label:hover input[type='checkbox'] {
   border-color: var(--ui-accent);
 }
-.ad-toggles {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 12px;
-  border-top: 1px solid var(--ui-line);
-  padding-top: 12px;
+.ad-switch {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+.ad-dialog .ad-switch input[type='checkbox'] {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  width: 34px;
+  height: 20px;
+  border-radius: 12px;
+  padding: 2px;
+  background: var(--ui-hover);
+  border: 1px solid var(--ui-control);
+}
+.ad-dialog .ad-switch input:checked {
+  background: var(--ui-switch);
+  border-color: transparent;
+}
+.ad-dialog .ad-switch input::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ui-text);
+  transition:
+    transform var(--ui-press),
+    background-color var(--ui-press);
+}
+.ad-dialog .ad-switch input:checked::before {
+  transform: translateX(14px);
+  background: var(--ui-on-accent);
+}
+.ad-dialog .ad-switch input:checked::after {
+  display: none;
+}
+@media (forced-colors: active) {
+  .ad-dialog .ad-switch input[type='checkbox'] {
+    appearance: auto;
+    width: 20px;
+  }
+  .ad-dialog .ad-switch input::before {
+    display: none;
+  }
 }
 .ad-units {
   border-top: 1px solid var(--ui-line);
