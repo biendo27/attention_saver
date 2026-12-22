@@ -9,6 +9,7 @@ const fields: Record<Action['type'], string[]> = {
   language: ['value'],
   preferences: ['patch'],
   goal: ['day', 'expectedId', 'text', 'url'],
+  'goal-edit': ['id', 'text', 'url'],
   'goal-done': ['id', 'done'],
   'goal-clear': ['id'],
   'task-save': ['task'],
@@ -51,11 +52,18 @@ function change(state: AppState, action: Action, now: number): Partial<AppState>
       quotes(action.value)
       return { quotes: action.value }
     case 'goal':
-      check(action.day === state.day && action.expectedId === (goal?.id ?? null), stale)
+    case 'goal-edit':
+      if (action.type === 'goal-edit') check(goal && goal.id === action.id, stale)
+      else check(action.day === state.day && action.expectedId === (goal?.id ?? null), stale)
       string(action.text, 200)
       url(action.url, true)
       return {
-        goal: { id: 'goal-' + (state.revision + 1), text: action.text.trim(), url: action.url, done: false },
+        goal: {
+          id: 'goal-' + (state.revision + 1),
+          text: action.text.trim(),
+          url: action.url,
+          done: action.type === 'goal-edit' && !!goal?.done,
+        },
       }
     case 'goal-done':
       check(goal && goal.id === action.id, stale)

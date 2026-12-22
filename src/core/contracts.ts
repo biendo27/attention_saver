@@ -58,6 +58,7 @@ export type Action =
   | { type: 'language'; value: Language }
   | { type: 'preferences'; patch: Partial<Preferences> }
   | { type: 'goal'; day: string; expectedId: string | null; text: string; url: string }
+  | { type: 'goal-edit'; id: string; text: string; url: string }
   | { type: 'goal-done'; id: string; done: boolean }
   | { type: 'goal-clear'; id: string }
   | { type: 'task-save'; task: Task }

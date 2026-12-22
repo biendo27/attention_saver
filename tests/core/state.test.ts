@@ -19,6 +19,21 @@ const start = { type: 'start', goalId: planned.goal!.id, requestId: 'start' } as
 const running = applyAction(planned, start, now)
 const timerId = running.timer!.id
 
+describe('editing a daily goal', () => {
+  it('preserves completion, rejects stale changes and validates a work link', () => {
+    const id = planned.goal!.id
+    const done = applyAction(planned, { type: 'goal-done', id, done: true }, now)
+    const edit = { type: 'goal-edit', id, text: 'Revised', url: 'https://example.org/doc' } as const
+    const updated = applyAction(done, edit, now)
+    expect(updated.goal).toMatchObject({ text: edit.text, url: edit.url, done: true })
+    expect(() => applyAction(updated, edit, now)).toThrow()
+    expect(() => applyAction(done, edit, reset)).toThrow()
+    expect(() => applyAction(done, { ...edit, url: 'javascript:alert(0)' }, now)).toThrow()
+    expect(() => applyAction(done, { ...edit, text: ' ' }, now)).toThrow()
+    expect(applyAction(updated, { ...draft, expectedId: updated.goal!.id }, now).goal?.done).toBe(false)
+  })
+})
+
 describe('storage', () => {
   it('defaults to English, opt-in sites and catalog region defaults', () => {
     expect(empty.language).toBe('en')
