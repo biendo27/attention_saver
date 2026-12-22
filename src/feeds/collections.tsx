@@ -211,7 +211,9 @@ export function Collections({
             />
             {m.originals[l]}
           </label>
-          <p id="af-collection-details">{m.collectionDetails[l]}</p>
+          <p id="af-collection-details">
+            {m.collectionDetails[l]} {m.shortcut[l]}
+          </p>
           {hiddenQuotes > 0 && restore && (
             <button
               type="button"

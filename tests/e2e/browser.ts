@@ -3,6 +3,7 @@ import {
   expect,
   test as base,
   type BrowserContext,
+  type CDPSession,
   type Page,
   type Locator,
 } from '@playwright/test'
@@ -127,6 +128,21 @@ export async function protect(app: Extension) {
   await permission(facebookSwitch)
   await expect(popup.getByRole('status')).toContainText('Filtering 1 site')
   await popup.close()
+}
+
+// The host fills the feed column. Only the section inside its closed shadow is painted.
+export async function feedBounds(session: CDPSession) {
+  const { root } = await session.send('DOM.getDocument', { depth: 1 })
+  const { nodeId } = await session.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: 'attention-feed',
+  })
+  const { node } = await session.send('DOM.describeNode', { nodeId, pierce: true, depth: 2 })
+  const section = node.shadowRoots?.[0].children?.find((child) => child.localName === 'section')
+  if (!section) throw Error('Missing feed card section')
+  const { model } = await session.send('DOM.getBoxModel', { backendNodeId: section.backendNodeId })
+  const [left, top, , , right, bottom] = model.border
+  return { left, top, right, bottom, x: (left + right) / 2, y: (top + bottom) / 2 }
 }
 
 export async function accessible(page: Page) {

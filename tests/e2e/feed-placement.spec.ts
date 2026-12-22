@@ -6,6 +6,7 @@ import {
   button,
   bundle,
   capture,
+  feedBounds,
   expect,
   permission,
   protect,
@@ -215,17 +216,20 @@ body{margin:0}
 ytd-app{display:block;--ytd-toolbar-height:56px}
 #masthead-container,#frosted-glass{position:fixed;inset:0 0 auto;height:var(--ytd-toolbar-height);z-index:2020}
 #frosted-glass{height:calc(2 * var(--ytd-toolbar-height));z-index:2018;background:#ffffffe6;backdrop-filter:blur(48px)}
+#masthead-container{display:grid;place-items:center}
+input{width:min(90%,600px);padding:10px 16px;border-radius:24px;border:1px solid #ccc;font:16px sans-serif}
 ytd-page-manager{display:flex;margin:var(--ytd-toolbar-height) 0 0 240px}
 @media (max-width:800px){ytd-page-manager{margin-left:0}ytd-app{--ytd-toolbar-height:64px}}
 </style>
 <ytd-app><div>
  <div id="frosted-glass" class="ytd-app"></div>
- <div id="masthead-container"><input type="search" aria-label="Search"></div>
+ <div id="masthead-container"><input type="search" placeholder="Search" aria-label="Search"></div>
  <ytd-page-manager><ytd-browse role="main">Home recommendations</ytd-browse></ytd-page-manager>
 </div></ytd-app>`
 
 test('YouTube clears just the glass over the feed card and restores it on navigation', async ({ app }) => {
   const { tab, context, open } = app
+  await setGoal(tab, 'Mental Models')
   await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   const control = tab.getByRole('switch', { name: 'YouTube', exact: true })
@@ -235,6 +239,7 @@ test('YouTube clears just the glass over the feed card and restores it on naviga
     route.fulfill({ contentType: 'text/html', body: youtubeHome }),
   )
   const page = await open('https://www.youtube.com/')
+  const ui = await accessible(page)
   const card = page.locator('attention-feed')
   await expect(card).toBeVisible()
   const layout = () =>
@@ -247,19 +252,49 @@ test('YouTube clears just the glass over the feed card and restores it on naviga
         toolbar: bar.bottom,
         glass: glass.bottom,
         cardTop: rect?.top,
-        clear: !!rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + 20) === host,
+        clear:
+          !!rect &&
+          document.elementFromPoint(
+            document.documentElement.clientWidth / 2,
+            (innerHeight + bar.bottom) / 2,
+          ) === host,
       }
     })
-  for (const width of [1440, 768, 375]) {
-    await page.setViewportSize({ width, height: 850 })
+  for (const width of [2159, 1440, 1024, 768, 375]) {
+    const height = width === 2159 ? 1419 : 850
+    await page.setViewportSize({ width, height })
     const h = width > 800 ? 56 : 64
+    await expect
+      .poll(async () => {
+        const b = await feedBounds(ui.session)
+        const middle = await page.evaluate(() => document.documentElement.clientWidth / 2)
+        return Math.max(Math.abs(b.x - middle), Math.abs(b.y - (height + h) / 2))
+      })
+      .toBeLessThanOrEqual(1)
+    const b = await feedBounds(ui.session)
+    expect(b.left).toBeGreaterThanOrEqual(width > 800 ? 240 : 0)
+    expect(b.right).toBeLessThanOrEqual(width)
+    console.log('YouTube center', width, b.x, b.y)
     const actual = await layout()
     console.log('YouTube header', width, JSON.stringify(actual))
     expect(actual).toEqual({ toolbar: h, glass: h, cardTop: h, clear: true })
     if (width === 1440) await capture(page, 'youtube')
+    if (width === 2159) await capture(page, 'youtube-wide')
+    if (width === 1440) {
+      await expect(page.getByRole('searchbox')).toBeFocused()
+      await page.keyboard.press('Alt+q')
+      expect(await ui.names()).not.toContain('Next quote')
+      await page.mouse.click(300, 320)
+      await page.keyboard.press('Alt+q')
+      await expect.poll(ui.names).toContain('Next quote')
+      await capture(page, 'youtube-tools')
+      await page.mouse.click(300, 320)
+      await expect.poll(ui.names).not.toContain('Next quote')
+    }
     await page.getByRole('searchbox').fill('study')
     await expect(page.getByRole('searchbox')).toHaveValue('study')
   }
+  await ui.session.detach()
   await page.evaluate(() => history.pushState(null, '', '/watch?v=1'))
   await expect(card).toHaveCount(0)
   expect((await layout()).glass).toBe(128)
@@ -347,7 +382,7 @@ test('the Hacker News card stays centered when its desktop table overflows the v
   const card = page.locator('attention-feed')
   await expect(card).toBeVisible()
   const ui = await accessible(page)
-  await expect.poll(ui.names).toContain('Quote options')
+  await expect.poll(ui.names).toContain('Open Attention')
   for (const width of [1440, 820, 800, 768, 751, 750, 375]) {
     await page.setViewportSize({ width, height: 760 })
     const bounds = await card.evaluate((el) => {
@@ -356,8 +391,9 @@ test('the Hacker News card stays centered when its desktop table overflows the v
     })
     expect(bounds.fits, String(width)).toBe(true)
     expect(Math.abs(bounds.center - width / 2)).toBeLessThanOrEqual(1)
-    const menu = await ui.point('Quote options')
-    expect(menu.x + 22).toBeLessThanOrEqual(width)
+    await expect
+      .poll(async () => Math.abs((await feedBounds(ui.session)).x - width / 2))
+      .toBeLessThanOrEqual(1)
     if (width === 768) expect((await page.locator('#hnmain').boundingBox())?.width).toBe(796)
   }
   await expect(page.locator('#news')).toBeHidden()

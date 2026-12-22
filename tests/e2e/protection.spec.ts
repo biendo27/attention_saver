@@ -98,13 +98,29 @@ test('Facebook requires a grant, updates an open tab and detaches after external
   await expect.poll(ui.names).toContain('Open Attention')
   await capture(page, 'feed')
   expect(await ui.names()).not.toContain('Hold to snooze · 5 min')
-  await ui.click('Quote options')
-  await expect.poll(ui.names).toContain('Hide toolbar')
+  expect(await ui.names()).not.toContain('Quote options')
+  await page.getByRole('link', { name: 'Messenger' }).press('Tab')
+  const focused = async () =>
+    (await ui.tree()).find(
+      (n) => n.role?.value === 'button' && n.properties?.some((p) => p.name === 'focused' && p.value.value),
+    )?.name?.value
+  await expect.poll(focused).toBe('Open Attention')
+  await page.keyboard.press('Alt+q')
+  await expect.poll(ui.names).toContain('Next quote')
+  await page.keyboard.press('Alt+q')
+  await expect.poll(ui.names).not.toContain('Next quote')
+  await page.keyboard.press('Alt+q')
+  await expect.poll(ui.names).toContain('Next quote')
   await page.keyboard.press('Escape')
-  await page.keyboard.press('Enter')
-  await expect.poll(ui.names).toContain('Hide toolbar')
-  await page.keyboard.press('Escape')
-  await expect.poll(ui.names).toContain('Quote options')
+  await expect.poll(ui.names).not.toContain('Next quote')
+  await page.locator('main').evaluate((main) => {
+    main.innerHTML = '<input aria-label="Search"><div contenteditable="true">Compose</div>'
+  })
+  for (const field of [page.getByLabel('Search'), page.getByText('Compose')]) {
+    await field.press('Alt+q')
+    await expect(field).toBeFocused()
+    expect(await ui.names()).not.toContain('Next quote')
+  }
   expect((await state(tab)).sites.facebook.snoozedUntil).toBe(0)
   await tab.bringToFront()
   await openSettings(tab)

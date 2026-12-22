@@ -1,5 +1,6 @@
 import type { SiteInfo } from '../core/contracts'
 import { shortcuts, hideShortcut } from './facebook-navigation'
+import { youtubeNavigation } from './youtube-navigation'
 
 type Region = SiteInfo['regions'][number] & { path: RegExp; selector: string; replace: boolean }
 
@@ -122,20 +123,8 @@ export const rules: (Omit<SiteInfo, 'regions'> & { regions: Region[] })[] = [
         'ytd-browse:not([hidden]), ytm-browse:not([hidden])',
         true,
       ),
-      area(
-        'shorts-button',
-        'Shorts shortcut',
-        'Lối tắt Shorts',
-        all,
-        'ytd-guide-entry-renderer:has(a:is([href^="/shorts"],[title="Shorts"])), ytd-mini-guide-entry-renderer:has(a:is([href^="/shorts"],[title="Shorts"])), ytm-pivot-bar-item-renderer:has(a:is([href^="/shorts"],[title="Shorts"]))',
-      ),
-      area(
-        'explore-nav',
-        'Explore menu',
-        'Trình đơn Khám phá',
-        all,
-        'ytd-guide-section-renderer:has(a[href^="/gaming"]), ytd-guide-section-renderer:has(a[href^="/feed/trending"])',
-      ),
+      area('shorts-button', 'Shorts shortcut', 'Lối tắt Shorts', all, youtubeNavigation.shorts),
+      area('explore-nav', 'Explore menu', 'Trình đơn Khám phá', all, youtubeNavigation.explore),
       area(
         'end-screen-suggested',
         'End screen videos',
@@ -182,7 +171,7 @@ export const rules: (Omit<SiteInfo, 'regions'> & { regions: Region[] })[] = [
         'Subscriptions menu',
         'Trình đơn Kênh đăng ký',
         all,
-        'ytd-guide-section-renderer:has(a[href="/feed/subscriptions"]):has(a[href^="/@"]), ytd-guide-entry-renderer:has(a[href="/feed/subscriptions"]), ytd-mini-guide-entry-renderer:has(a[href="/feed/subscriptions"])',
+        youtubeNavigation.subscriptions,
         false,
         false,
       ),

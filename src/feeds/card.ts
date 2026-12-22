@@ -24,8 +24,8 @@ export function createCard() {
   const section = document.createElement('section')
   const title = document.createElement('small')
   const goal = document.createElement('h2')
-  const widget = createQuoteWidget()
   const back = document.createElement('button')
+  const widget = createQuoteWidget(host, back)
   back.setAttribute('aria-live', 'polite')
   back.type = 'button'
   const footer = document.createElement('footer')
@@ -48,9 +48,11 @@ export function createCard() {
   return {
     host,
     remove() {
+      widget.reset()
       host.remove()
     },
     dispose() {
+      widget.dispose()
       dark?.removeEventListener('change', theme)
       this.remove()
     },

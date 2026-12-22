@@ -8,64 +8,125 @@ function button(className: string) {
   return el
 }
 
-// Content scripts have a closed shadow root. Keep controls native and
-// send only the action, never a caller-supplied site id or collection.
-export function createQuoteWidget() {
+function icon(d: string) {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(ns, 'path')
+  path.setAttribute('d', d)
+  svg.append(path)
+  return svg
+}
+
+function isTyping(event: KeyboardEvent) {
+  return event
+    .composedPath()
+    .some(
+      (el) =>
+        el instanceof HTMLElement &&
+        (el.isContentEditable ||
+          el.matches('input,textarea,select,[role="textbox"],[role="searchbox"],[role="combobox"]')),
+    )
+}
+
+// Controls stay in the closed shadow tree. Only a small action name crosses
+// the extension boundary, never a caller-supplied site id or collection.
+export function createQuoteWidget(host: HTMLElement, back: HTMLButtonElement) {
   const element = document.createElement('div')
   element.className = 'widget'
-  const more = button('more')
-  more.textContent = '⋮'
-  const header = document.createElement('div')
-  const actions = document.createElement('div')
-  header.className = 'toolbar'
-  actions.className = 'quote-actions'
-  const theme = button('mode')
-  theme.setAttribute('role', 'switch')
-  const close = button('collapse')
   const text = document.createElement('blockquote')
   text.dir = 'auto'
   text.setAttribute('aria-live', 'polite')
   const author = document.createElement('figcaption')
   author.dir = 'auto'
   const body = document.createElement('figure')
+  body.setAttribute('aria-keyshortcuts', 'Alt+Q')
   body.append(text, author)
+
+  const panel = document.createElement('div')
+  panel.className = 'quote-tools'
+  panel.setAttribute('role', 'group')
+  panel.hidden = true
+  const header = document.createElement('header')
+  const title = document.createElement('strong')
+  const close = button('done')
+  const esc = document.createElement('kbd')
+  esc.textContent = 'Esc'
+  esc.setAttribute('aria-hidden', 'true')
+  header.append(title, close)
+  const actions = document.createElement('div')
+  actions.className = 'quote-actions'
   const next = button('next')
-  const future = document.createElement('label')
-  const toggle = document.createElement('input')
-  toggle.type = 'checkbox'
-  const caption = document.createElement('span')
-  future.append(toggle, caption)
+  const hide = button('hide')
+  const theme = button('mode')
+  theme.setAttribute('role', 'switch')
   const settings = button('options')
   const error = document.createElement('p')
   error.setAttribute('role', 'alert')
   error.hidden = true
-  header.append(theme, close)
-  actions.append(next, future, settings)
-  element.append(more, header, body, actions, error)
+  actions.append(next, hide, theme, settings)
+  panel.append(header, actions, error)
+  element.append(body, panel)
   let view: FeedView
   let busy = false
   let dark = false
-  function expand(open: boolean) {
-    more.hidden = open
-    header.hidden = !open
-    actions.hidden = !open
+  let previous: HTMLElement | null = null
+
+  function collapse(restore = true) {
+    if (panel.hidden) return
+    panel.hidden = true
     error.hidden = true
-    more.setAttribute('aria-expanded', String(open))
+    if (restore) (previous?.isConnected ? previous : back).focus({ preventScroll: true })
+    previous = null
   }
+  function expand() {
+    const active = document.activeElement
+    previous = active instanceof HTMLElement && active !== document.body && active !== host ? active : null
+    panel.hidden = false
+    const first = next.disabled ? hide : next
+    first.focus({ preventScroll: true })
+    panel.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  function shortcut(event: KeyboardEvent) {
+    if (panel.hidden && !(event.altKey && event.code === 'KeyQ')) return
+    if (!element.isConnected || element.hidden || event.defaultPrevented || event.isComposing) return
+    const toggle =
+      event.altKey && event.code === 'KeyQ' && !event.ctrlKey && !event.metaKey && !event.shiftKey
+    if (!toggle && (event.key !== 'Escape' || panel.hidden)) return
+    if (isTyping(event) || document.querySelector('dialog:modal')) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.repeat) return
+    if (panel.hidden) expand()
+    else collapse()
+  }
+  function outside(event: Event) {
+    if (!panel.hidden && !event.composedPath().includes(host)) collapse(false)
+  }
+  const controller = new AbortController()
+  const options = { capture: true, signal: controller.signal }
+  window.addEventListener('keydown', shortcut, options)
+  window.addEventListener('pointerdown', outside, options)
+  window.addEventListener('focusin', outside, options)
+  close.onclick = () => collapse()
+
   function controls() {
     const q = view.quote
-    toggle.checked = !!q?.enabled
     next.disabled = !q?.hasNext
+    const hidden = !q?.enabled
+    const label = (hidden ? m.restoreLine : m.hideLine)[view.language]
+    if (hide.textContent !== label) {
+      const path = hidden
+        ? 'M3 11a9 9 0 1 1 2 7M3 4v7h7'
+        : 'M3 3l18 18M10 5.3C16 4 20 9 22 12a19 19 0 0 1-3 4M6 6.5Q3 9 2 12q6 10 15 5.5M10 10a3 3 0 0 0 4 4'
+      hide.replaceChildren(label, icon(path))
+    }
     element.setAttribute('aria-busy', String(busy))
     theme.setAttribute('aria-checked', String(dark))
-    const icon = dark ? '☾' : '☀'
-    if (theme.textContent !== icon) theme.textContent = icon
   }
   async function request(command: SiteQuoteChoice) {
-    if (busy) {
-      controls()
-      return
-    }
+    if (busy) return
     busy = true
     error.hidden = true
     controls()
@@ -79,29 +140,14 @@ export function createQuoteWidget() {
       controls()
     }
   }
-  more.onclick = () => {
-    expand(true)
-    close.focus({ preventScroll: true })
-  }
-  function collapse() {
-    expand(false)
-    more.focus({ preventScroll: true })
-  }
-  close.onclick = collapse
-  element.onkeydown = (e) => {
-    if (e.key === 'Escape' && !header.hidden) {
-      e.preventDefault()
-      e.stopPropagation()
-      collapse()
-    }
-  }
-  toggle.onchange = () => void request(toggle.checked ? 'show' : 'hide')
+  hide.onclick = () => void request(view.quote?.enabled ? 'hide' : 'show')
   next.onclick = () => void request('next')
   theme.onclick = () => void request(dark ? 'light' : 'dark')
   settings.onclick = () => void request('settings')
-  expand(false)
   return {
     element,
+    reset: () => collapse(false),
+    dispose: () => controller.abort(),
     render(value: FeedView, isDark: boolean) {
       const updateLabels = !view?.quote || view.language !== value.language
       view = value
@@ -110,18 +156,17 @@ export function createQuoteWidget() {
       element.hidden = !q
       if (!q) {
         text.textContent = author.textContent = ''
-        expand(false)
+        collapse(false)
         return
       }
       if (updateLabels) {
-        theme.title = theme.ariaLabel = m.dark[l]
-        more.title = more.ariaLabel = m.optionsQuote[l]
-        close.textContent = m.closeTools[l]
-        next.textContent = m.next[l] + ' ›'
-        next.ariaLabel = m.next[l]
-        settings.textContent = m.settings[l] + '…'
-        settings.ariaLabel = m.settings[l]
-        caption.textContent = m.future[l]
+        title.textContent = m.optionsQuote[l]
+        panel.ariaLabel = m.optionsQuote[l]
+        body.title = m.optionsQuote[l] + ' (Alt + Q)'
+        close.replaceChildren(m.done[l], esc)
+        next.replaceChildren(m.next[l], icon('M4 12h15M13 6l6 6-6 6'))
+        theme.textContent = m.darkMode[l]
+        settings.replaceChildren(m.manage[l], icon('M6 18 18 6M7 6h11v11'))
       }
       const line = '“' + q.text + '”'
       if (text.textContent !== line) text.textContent = line

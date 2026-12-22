@@ -1,4 +1,4 @@
-import { openSettings, test, expect, permission, button, state } from '../e2e/browser'
+import { feedBounds, openSettings, test, expect, permission, button, state } from '../e2e/browser'
 import { sites, rules } from '../../src/feeds/catalog'
 
 // Explicit opt-in only. No credentials, interaction with external pages, or page text in reports.
@@ -62,8 +62,11 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
       const path = new URL(probe.url()).pathname.replace(/\/+$/, '') || '/'
       const rule = rules.find((s) => s.id === id)!
       const regions = rule.regions.filter((region) => region.defaultOn && region.path.test(path))
+      const session = await context.newCDPSession(probe)
+      const section = await feedBounds(session).catch(() => null)
+      await session.detach()
       const result = await probe.evaluate(
-        (entries) => {
+        ({ entries, section }) => {
           const hidden: Record<string, number> = {}
           for (const { id, selector } of entries) {
             const nodes = Array.from(document.querySelectorAll(selector))
@@ -74,11 +77,9 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
           const bounds = card?.getBoundingClientRect()
           const presentation = (window as Window & { attentionProbe?: { paints: number; moves: number } })
             .attentionProbe
-          const top = card && bounds ? bounds.top + parseFloat(getComputedStyle(card).paddingTop) + 18 : -1
+          const top = section ? section.top + 18 : -1
           const hit =
-            bounds && top >= 0 && top < innerHeight
-              ? document.elementFromPoint(bounds.left + bounds.width / 2, top)
-              : null
+            section && top >= 0 && top < innerHeight ? document.elementFromPoint(section.x, top) : null
           let cover = hit
           let modal = false
           while (cover && cover !== card) {
@@ -99,7 +100,10 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
               ? {
                   ...presentation,
                   top: Math.round(top),
-                  width: Math.round(bounds.width),
+                  width: Math.round(section ? section.right - section.left : bounds.width),
+                  centerOffset: section
+                    ? Math.round(section.x - document.documentElement.clientWidth / 2)
+                    : undefined,
                   topClear: hit === null ? null : hit === card,
                   modal,
                   fits: bounds.left >= 0 && bounds.right <= innerWidth,
@@ -123,7 +127,7 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
             content: document.body?.innerText.length > 150,
           }
         },
-        regions.map(({ id, selector }) => ({ id, selector })),
+        { entries: regions.map(({ id, selector }) => ({ id, selector })), section },
       )
       console.log('Public', address, response?.status(), JSON.stringify(result))
     } catch (error) {

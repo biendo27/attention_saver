@@ -183,3 +183,33 @@ it.each([
   attached.dispose()
   expect(display('hit')).not.toBe('none')
 })
+
+it('keeps legacy YouTube guide sections separate and matches only full navigation paths', () => {
+  history.replaceState(null, '', '/watch')
+  document.body.innerHTML = `
+    <ytd-guide-section-renderer id="mixed">
+      <ytd-guide-entry-renderer id="home"><a href="/"></a></ytd-guide-entry-renderer>
+      <ytd-guide-entry-renderer id="sub"><a href="/feed/subscriptions?view=1"></a></ytd-guide-entry-renderer>
+      <ytd-guide-entry-renderer id="game"><a href="/gaming/"></a></ytd-guide-entry-renderer>
+    </ytd-guide-section-renderer>
+    <ytd-guide-section-renderer id="channels">
+      <a href="/feed/subscriptions"></a><a href="/@example"></a>
+    </ytd-guide-section-renderer>
+    <ytd-guide-section-renderer id="explore"><a href="/feed/trending?tab=0"></a></ytd-guide-section-renderer>
+    <ytd-guide-section-renderer id="lookalikes">
+      <a href="/gamingwithfriends"></a>
+      <ytd-guide-entry-renderer id="name"><a title="Shorts" href="/@shorts"></a></ytd-guide-entry-renderer>
+    </ytd-guide-section-renderer>`
+  const youtube = { ...view, siteId: 'youtube' }
+  attached = mountFeed(youtube)
+  const hidden = () =>
+    ['mixed', 'home', 'sub', 'game', 'channels', 'explore', 'lookalikes', 'name'].filter(
+      (id) => display(id) === 'none',
+    )
+  expect(hidden()).toEqual(['game', 'explore'])
+  attached.update({
+    ...youtube,
+    preferences: { ...view.preferences, regions: { subscriptions: true, 'explore-nav': false } },
+  })
+  expect(hidden()).toEqual(['sub', 'channels'])
+})
