@@ -73,3 +73,66 @@ test('12 optional grants register only the chosen sites, each of 46 regions hide
   await expect.poll(() => tab.evaluate(async () => (await chrome.permissions.getAll()).origins)).toEqual([])
   expect(Object.values((await state(tab)).sites).some((site) => site.enabled)).toBe(false)
 })
+
+// The desktop guide puts Home and several expandable menus in one section.
+// Check real link visibility, since a hidden ancestor leaves the link's own display unchanged.
+test('YouTube keeps Subscriptions and Explore independent in a shared guide', async ({ app }) => {
+  const { tab, context, open } = app
+  await openSettings(tab)
+  await button(tab, 'Feed filters & quotes').click()
+  const youtube = tab.getByRole('switch', { name: 'YouTube', exact: true })
+  await permission(youtube)
+  await expect(youtube).toBeChecked()
+  const subscriptions = tab.getByRole('checkbox', { name: 'Subscriptions menu' })
+  const explore = tab.getByRole('checkbox', { name: 'Explore menu' })
+  await expect(subscriptions).not.toBeChecked()
+  await expect(explore).toBeChecked()
+  const entry = (url: string, label: string) =>
+    `<ytd-guide-entry-renderer><a href="${url}">${label}</a></ytd-guide-entry-renderer>`
+  const group = (header: string, items: string) =>
+    `<ytd-guide-collapsible-section-entry-renderer>
+      <div id="header">${header}</div>
+      <div id="section-items-wrapper"><div id="section-items">${items}</div></div>
+    </ytd-guide-collapsible-section-entry-renderer>`
+  const guide = `<ytd-guide-section-renderer><div id="items">
+    ${entry('/', 'Home')}
+    <ytd-guide-entry-renderer><a title="Shorts">Shorts</a></ytd-guide-entry-renderer>
+    ${group(entry('/feed/you', 'You'), entry('/feed/history', 'History'))}
+    ${group(entry('/feed/subscriptions', 'Subscriptions'), entry('/@channel', 'Channel'))}
+    ${group('Explore', entry('/gaming', 'Gaming') + entry('/playables', 'Playables'))}
+  </div></ytd-guide-section-renderer>
+  <ytd-mini-guide-entry-renderer><a href="/feed/subscriptions">Mini</a></ytd-mini-guide-entry-renderer>`
+  await context.route('https://www.youtube.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html>' + guide + '<ytd-browse>Feed</ytd-browse>',
+    }),
+  )
+  const page = await open('https://www.youtube.com/')
+  const checkMenu = async (hideSubs: boolean, hideExplore: boolean, hideShorts = true) => {
+    const visible = ['Home', ...(!hideShorts ? ['Shorts'] : []), 'You', 'History']
+    if (!hideSubs) visible.push('Subscriptions', 'Channel')
+    if (!hideExplore) visible.push('Gaming', 'Playables')
+    if (!hideSubs) visible.push('Mini')
+    await expect(page.locator('a:visible')).toHaveText(visible)
+  }
+  await expect(page.locator('attention-feed')).toBeVisible()
+  await checkMenu(false, true)
+  await subscriptions.click()
+  await expect(subscriptions).toBeChecked()
+  await checkMenu(true, true)
+  await explore.click()
+  await expect(explore).not.toBeChecked()
+  await checkMenu(true, false)
+  await subscriptions.click()
+  await expect(subscriptions).not.toBeChecked()
+  await checkMenu(false, false)
+  await explore.click()
+  await expect(explore).toBeChecked()
+  await page.evaluate(() => history.pushState(null, '', '/feed/subscriptions'))
+  await expect(page.locator('attention-feed')).toHaveCount(0)
+  await checkMenu(false, true)
+  await tab.bringToFront()
+  await youtube.click()
+  await checkMenu(false, false, false)
+})
