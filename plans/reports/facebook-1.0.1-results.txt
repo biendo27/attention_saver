@@ -1,0 +1,28 @@
+Attention 1.0.1 · Chrome for Testing 161.0.8219.4 · 22/12/2026
+0ee2c5b7002bbb2a1968dc4d5e245ac2add7872d6f8357bf3e2bef25e011e1a5  attention-1.0.1.zip
+1b8482001c170c55864f75bde8bb8ececab60aaecd7888f85b25101fca7e0195  release/attention/attention.js
+
+Vitest
+ Test Files  12 passed (12)
+      Tests  102 passed (102)
+
+Bản cài thử trong Chromium · 16 trường hợp riêng biệt
+  ✓   1 tests/e2e/dashboard.spec.ts:3:1 › new tab, focus, a work destination and the language chosen only from the toolbar (5.0s)
+  ✓   2 tests/e2e/dashboard.spec.ts:68:1 › preferences and personal tools survive reload and keep a private draft (2.0s)
+  ✓   3 tests/e2e/dashboard.spec.ts:108:1 › CSV quotes, all site controls and an actual search through Chrome (2.2s)
+  ✓   4 tests/e2e/lifecycle.spec.ts:14:1 › one-minute Pomodoro, background restart, automatic break and a minute on the ledger (1.0m)
+  ✓   5 tests/e2e/lifecycle.spec.ts:49:1 › the first read after an overnight shutdown clears only the old goal and preserves personal data (2.1s)
+  ✓   6 tests/e2e/lifecycle.spec.ts:88:1 › two tabs cannot wait together, losing focus or restarting the worker never unlocks a video (12.3s)
+  ✓  12 tests/e2e/sites.spec.ts:6:1 › 12 optional grants register only the chosen sites, each of 44 regions hides and restores independently (24.5s)
+  ✓  13 tests/e2e/toolbar.spec.ts:3:1 › the native toolbar popup can change language and grant Facebook access (4.1s)
+Focused countdown resumed at 177 seconds
+Manual unlock available after 183803 ms including 3600 ms on another tab
+  ✓  14 tests/e2e/video-time.spec.ts:4:1 › requires all 180 seconds in foreground, then a real click for only one video (3.1m)
+  ✓  1 tests/e2e/protection.spec.ts:7:1 › web.facebook.com hides both Reels shortcuts, keeps the composer and shows the Facebook prompt (2.0s)
+  ✓  2 tests/e2e/protection.spec.ts:52:1 › Facebook requires a grant, updates an open tab and detaches after external revocation (4.7s)
+  ✓  3 tests/e2e/protection.spec.ts:98:1 › Vietnamese warning names the goal, preserves private fields and resumes the same session in one click (3.3s)
+  ✓  4 tests/e2e/protection.spec.ts:167:1 › group, profile, direct links, history, reinsertion and chat isolation (2.2s)
+  ✓  5 tests/e2e/protection.spec.ts:221:1 › a live call stays uncovered beside a locked group video without camera access (1.8s)
+  ✓  6 tests/e2e/protection.spec.ts:249:1 › a late media source starts at three minutes, and a stale goal offers a safe retry (6.3s)
+New MediaSourceHandle required 181100 ms before the manual unlock
+  ✓  1 tests/e2e/media-source.spec.ts:47:1 › a real worker-owned Reel needs its own full wait and click even on a reused player (3.1m)

@@ -2,7 +2,7 @@
 
 **Chọn đúng một việc. Mở tab mới. Bấm Làm ngay.** Attention giữ mục tiêu ngay giữa màn hình. Các công cụ phụ chỉ mở khi bạn cần.
 
-Xem ảnh chụp bản cài trong Chromium ở [tab mới](./images/new-tab-en.png), [chế độ tập trung](./images/focus.png), [biểu tượng tiện ích](./images/popup.png), [bộ lọc](./images/filters.png) và [màn nhắc Reels](./images/gate-vi.png).
+Xem ảnh chụp bản cài trong Chromium ở [tab mới](./images/new-tab-en.png), [chế độ tập trung](./images/focus.png), [biểu tượng tiện ích](./images/popup.png), [bộ lọc](./images/filters.png), [bảng tin Facebook](./images/1.0.1/facebook-feed-vi.png) và [màn nhắc Reels](./images/1.0.1/gate-vi.png).
 
 ## Cài trên máy này
 
@@ -12,7 +12,11 @@ Xem ảnh chụp bản cài trong Chromium ở [tab mới](./images/new-tab-en.p
 4. Bấm **Enable Facebook protection** hoặc **Bật bảo vệ Facebook** rồi cho phép Chrome truy cập Facebook. Cửa sổ nhỏ có thể tự đóng khi Chrome hỏi quyền. Mở lại biểu tượng để kiểm tra trạng thái **Đã bật bảo vệ Facebook**.
 5. Mở một tab mới. Nếu Chrome hỏi có giữ trang mới của Attention, chọn giữ. Nếu Momentum đang chiếm tab mới, bạn có thể tắt Momentum ở trang tiện ích. Khi đã kiểm tra xong bộ lọc, bạn có thể tắt News Feed Eradicator để tránh hai bộ lọc tác động cùng lúc.
 
-Nếu dùng [bản ZIP](../release/attention-1.0.0.zip), hãy giải nén một lần vào thư mục cố định rồi chọn thư mục chứa `manifest.json` ở bước 2. Bản ZIP và thư mục trên máy có cùng nội dung. Chỉ cài một bản.
+Nếu dùng [bản ZIP 1.0.1](../release/attention-1.0.1.zip), hãy giải nén một lần vào thư mục cố định rồi chọn thư mục chứa `manifest.json` ở bước 2. Bản ZIP và thư mục trên máy có cùng nội dung. Chỉ cài một bản.
+
+### Cập nhật từ 1.0.0
+
+Nếu bạn đã cài từ thư mục `release/attention` của dự án này, chỉ cần bấm **Reload** trên thẻ Attention trong `chrome://extensions/` rồi tải lại tab Facebook. Nếu bạn từng giải nén ZIP ở nơi khác, hãy giải nén bản mới vào đúng thư mục đó trước khi bấm **Reload**. Giữ nguyên hồ sơ Chrome và thư mục đã dùng để giữ dữ liệu.
 
 ## Bắt đầu công việc
 
@@ -31,11 +35,13 @@ Vào **Bảng tin và trích dẫn** từ biểu tượng tiện ích, hoặc **
 Có 44 vùng trên 12 trang gồm Facebook, Instagram, YouTube, Reddit, X, LinkedIn, Threads, Bluesky, Substack, GitHub, Hacker News và ABC News Australia. Các trang đều tắt khi mới cài.
 
 - Giữ nút trên thẻ nhắc việc khoảng 1,2 giây để hiện bảng tin trong 5 phút. Trong phần cài đặt từng trang, có thể chọn 5, 15, 30 hoặc 60 phút và kết thúc sớm.
-- **Tạm hiện bảng tin vẫn giữ khóa video Facebook.** Mở Reels, Watch hay đường dẫn video sẽ hiện lời nhắc. Video trong nhóm và trang cá nhân được che tại vị trí phát để bạn đọc nội dung xung quanh. Messenger, cuộc gọi và kết quả tìm kiếm được để riêng.
+- Trên Facebook, Attention ẩn bảng tin, Stories và lối vào Reels trên thanh điều hướng lẫn thanh bên. Khung đăng bài và Messenger vẫn dùng được. Nếu thấy hai thẻ nhắc cùng lúc, hãy kiểm tra xem News Feed Eradicator có đang bật không.
+- Bảng tin Facebook có tám câu hỏi thẳng và có chửi thề, luân phiên theo ngày. Danh sách tự nhập vẫn giữ nguyên. Tab mới và 11 trang còn lại dùng bộ câu cũ.
+- **Tạm hiện bảng tin vẫn giữ khóa video Facebook.** Mở Reels, Watch hay đường dẫn video sẽ hiện lời nhắc thẳng. Nội dung thay theo việc hôm nay chưa chọn, đang làm hay đã xong. Video trong nhóm và trang cá nhân được che tại vị trí phát để bạn đọc nội dung xung quanh. Messenger, cuộc gọi và kết quả tìm kiếm được để riêng.
 - Bấm **Quay lại làm việc** để rời trang gây xao nhãng và tiếp tục phiên. Nếu chưa có việc hoặc đã hoàn thành, tiện ích mở chỗ nhập mục tiêu.
 - Mỗi video cần **180 giây** khi tab được chọn, cửa sổ có tiêu điểm và trình phát tương ứng nằm trong vùng nhìn thấy. Chuyển tab hoặc chọn thanh địa chỉ sẽ tạm dừng. Trang chỉ có ảnh bìa sẽ chờ đến khi xác định được nguồn. Mỗi lần chỉ tính cho một video.
 - Khi đủ thời gian, bạn vẫn phải tự bấm **Vẫn muốn xem**. Đổi video, tải lại hoặc thay nguồn sẽ khóa lại. Nếu có nhiều video trong bài, bấm đồng hồ trên video muốn chọn để chuyển lượt chờ.
-- Muốn chỉ dùng lời nhắc riêng, thêm một danh sách trích dẫn rồi tắt bộ có sẵn. Có thể nhập hoặc xuất CSV UTF-8 có hai cột `text,author`. Hãy tạo bản sao bằng nút xuất trước khi xóa danh sách.
+- Muốn bảng tin chỉ dùng lời nhắc riêng, thêm một danh sách trích dẫn rồi tắt bộ có sẵn. Việc này không đổi câu hỏi trên màn chặn video. Có thể nhập hoặc xuất CSV UTF-8 có hai cột `text,author`. Hãy tạo bản sao bằng nút xuất trước khi xóa danh sách.
 
 ## Quyền và dữ liệu
 
@@ -51,8 +57,8 @@ Mục tiêu, URL công việc, tên, ghi chú, danh sách việc, cài đặt v�
 1. Đặt một mục tiêu ngắn kèm đường dẫn tài liệu. Kiểm tra một lần bấm **Làm ngay** và một lần **Quay lại làm việc** đều mở đúng tài liệu, giữ cùng đồng hồ.
 2. Trên Facebook, kiểm tra trang chủ không hiện bảng tin, Stories và lối tắt Reels. Mở một bài viết, Messenger, tìm kiếm và một nhóm để kiểm tra các phần cần giữ.
 3. Mở đường dẫn Reel. Hình cần bị che và tiếng dừng. Nhìn số giây, chuyển tab 10 giây rồi quay lại. Thời gian đã chờ phải được giữ. Kiểm tra nút xem chỉ xuất hiện sau đủ ba phút, và Reel tiếp theo lại bắt đầu từ 03:00.
-4. Thử video trong nhóm, trang cá nhân và khi đang tạm hiện bảng tin. Nếu bộ lọc bỏ sót, kiểm tra quyền, tải lại trang và xem [báo cáo kiểm thử](../plans/reports/attention-verification.md). Khi báo lỗi, ghi đường dẫn dạng chung và vùng bị sót, bỏ thông tin tài khoản.
+4. Thử video trong nhóm, trang cá nhân và khi đang tạm hiện bảng tin. Nếu bộ lọc bỏ sót, kiểm tra quyền, tải lại trang và xem [báo cáo kiểm thử Facebook 1.0.1](../plans/reports/facebook-1.0.1.md) cùng [bản ghi xác minh trước](../plans/reports/attention-verification.md). Khi báo lỗi, ghi đường dẫn dạng chung và vùng bị sót, bỏ thông tin tài khoản.
 
-Attention chưa được thử bằng tài khoản riêng của bạn. Các mạng xã hội thay đổi giao diện theo tài khoản và thời điểm. Với trình phát không dùng video HTML thông thường hoặc không bộc lộ thay đổi nguồn, nhận diện có thể khác. Tiện ích hỗ trợ ngắt thói quen trong Chrome máy tính. Chủ trình duyệt vẫn có thể tắt tiện ích.
+Đã thử tạm thời mã của bản 1.0.1 trên Facebook sau đăng nhập bằng mục tiêu mẫu. Trình phát Reels bị che, dừng phát và tắt tiếng. Đồng hồ đếm khi trang có tiêu điểm. Cấu hình Chrome và các tiện ích đã cài được giữ nguyên. Facebook có thể đổi giao diện hoặc đổi nội dung mà không để lộ dấu hiệu nhận diện video mới. Xem [kết quả và giới hạn của lần thử](../plans/reports/facebook-1.0.1.md).
 
 Để bảo trì bộ lọc hoặc đóng gói lại, xem [hướng dẫn phát triển](./development.md) và [nguồn ảnh](./credits.md).

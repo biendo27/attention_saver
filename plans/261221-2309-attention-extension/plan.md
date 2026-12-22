@@ -12,7 +12,7 @@ created: 2026-12-21
 
 ## Delivery
 
-All five checklists are complete. See the [verification report](../reports/attention-verification.md), [browser results](../reports/attention-test-results.txt) and [installation guide](../../docs/huong-dan.md). The phase files linked below and `ak plan status` track completion. The initial scaffolding table is a snapshot from plan creation.
+The [1.0.1 Facebook follow-up](./phase-06-facebook-playback.md) covers the stronger bilingual prompts and signed-in Reels playback. See the [1.0.1 test report](../reports/facebook-1.0.1.md), [installation guide](../../docs/huong-dan.md) and [original 1.0.0 verification](../reports/attention-verification.md). The phase files and `ak plan status` track completion. The initial scaffolding table is a snapshot from plan creation.
 
 ## Objective
 

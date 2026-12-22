@@ -1,6 +1,6 @@
 # Phát triển Attention
 
-Mục tiêu chính của Attention là đưa người dùng từ tab mới, bảng tin hoặc màn chặn về cùng một việc. Xem [cách cài và dùng](./huong-dan.md) và [bằng chứng kiểm thử](../plans/reports/attention-verification.md).
+Mục tiêu chính của Attention là đưa người dùng từ tab mới, bảng tin hoặc màn chặn về cùng một việc. Xem [cách cài và dùng](./huong-dan.md) và [báo cáo kiểm thử Facebook 1.0.1](../plans/reports/facebook-1.0.1.md). Giao diện Facebook có thể thay đổi theo thời gian và theo tài khoản.
 
 ## Dựng từ mã nguồn
 
@@ -35,7 +35,7 @@ TZ=America/New_York pnpm exec vitest run tests/core tests/dashboard/helpers.test
 
 Để kiểm tra bản cài, chạy `ATTENTION_BUNDLE=release/attention pnpm e2e` sau khi đóng gói. Có thể đặt `CHROMIUM_PATH` trỏ đến Chrome for Testing tương thích. Đặt `ATTENTION_SCREENSHOTS` trỏ đến một thư mục ảnh nếu cần đối chiếu giao diện.
 
-Lệnh `pnpm e2e` khởi động trình duyệt trên màn hình ảo riêng. Trình duyệt mở hộp thoại quyền thật. Playwright cung cấp các trang thử tại địa chỉ đã khai báo, biểu mẫu, video WebM có âm thanh và thao tác chuột. Bài chờ ba phút và phiên Pomodoro một phút chạy theo thời gian thực. Không rút ngắn thời gian trong mã sản phẩm để kiểm thử.
+Lệnh `pnpm e2e` khởi động trình duyệt trên màn hình ảo riêng. Trình duyệt mở hộp thoại quyền thật. Playwright cung cấp các trang thử tại địa chỉ đã khai báo, biểu mẫu, video WebM có âm thanh và thao tác chuột. Hai bài chờ ba phút và phiên Pomodoro một phút chạy theo thời gian thực. Không rút ngắn thời gian trong mã sản phẩm để kiểm thử.
 
 Lệnh `pnpm test:live` là bước riêng có truy cập mạng. Nó mở lần lượt các trang công khai bằng hồ sơ trống và thử tìm một thành phố mẫu. Đọc từng dòng `Public` để biết mã HTTP, số vùng khớp và số thẻ hiển thị. Một lần chạy quan sát hoàn tất vẫn có thể gặp trang đăng nhập, lỗi kết nối hoặc giao diện mới chưa khớp bộ lọc. Kiểm tra thủ công sau đăng nhập theo [hướng dẫn](./huong-dan.md).
 
@@ -46,7 +46,7 @@ Lệnh `pnpm test:live` là bước riêng có truy cập mạng. Nó mở lần
 | Mục tiêu, lưu trữ, thời gian | [Kiểu dữ liệu](../src/core/contracts.ts), [kiểm tra dữ liệu](../src/core/state-validation.ts), [khôi phục](../src/core/state-restore.ts), [đồng hồ](../src/core/state-clock.ts) | [Kiểm thử trạng thái](../tests/core/state.test.ts) và [vòng đời](../tests/e2e/lifecycle.spec.ts) |
 | Quyền và giới hạn dữ liệu | [Xác thực nơi gửi](../src/background/messages.ts), [xử lý tuần tự](../src/background/worker.ts), [đăng ký](../src/background/scripts.ts) | [Kiểm thử nền](../tests/background/worker.test.ts), [thanh công cụ](../tests/e2e/toolbar.spec.ts) và [quyền thực tế](../tests/e2e/protection.spec.ts) |
 | Bố cục một trang thay đổi | [Danh mục vùng](../src/feeds/catalog.ts) và [mẫu HTML](../tests/feeds/fixtures.ts) | [Từng vùng](../tests/feeds/regions.test.ts), [tích hợp 12 trang](../tests/e2e/sites.spec.ts) và quan sát công khai |
-| Khóa video | [Nhận diện](../src/video/media.ts), [điều khiển](../src/video/index.ts), [màn che](../src/video/cover.ts) | [Bộ chặn](../tests/video/guard.test.ts) và [180 giây thật](../tests/e2e/video-time.spec.ts) |
+| Khóa video | [Nhận diện](../src/video/media.ts), [điều khiển](../src/video/index.ts), [màn che](../src/video/cover.ts) | [Bộ chặn](../tests/video/guard.test.ts), [nguồn URL](../tests/e2e/video-time.spec.ts) và [nguồn từ worker](../tests/e2e/media-source.spec.ts). |
 | Ngôn ngữ và giao diện | [Tab mới](../src/dashboard/labels.ts), [bộ lọc](../src/feeds/labels.ts), [popup](../src/entrypoints/popup/main.tsx) và nội dung từng màn che | Thử cả hai ngôn ngữ, mục tiêu dài, URL, bàn phím và tên người dùng |
 
 Dữ liệu hiện ở phiên bản 1. Mỗi thay đổi gửi một lệnh nhỏ đến tiến trình nền. Chỉ tiến trình này ghi trạng thái ứng dụng vào `chrome.storage.local`. Ghi chú mang theo nội dung trước khi sửa để phát hiện xung đột. Mỗi lần sửa vùng chỉ gửi khóa vừa đổi. Không trả nội dung đầy đủ cho mã chạy trên trang web.
@@ -55,4 +55,4 @@ Khi đổi cấu trúc dữ liệu, tăng phiên bản và viết phép chuyển
 
 Mỗi vùng mới cần một phần tử phải ẩn và một phần tử phải giữ trong bộ mẫu. Kiểm tra cả khi đổi đường dẫn mà trang không tải lại. Nếu số trang hoặc vùng thay đổi có chủ đích, cập nhật kiểm thử tổng số, quyền tùy chọn và tài liệu cùng lần sửa. Chỉ thêm tên miền HTTPS thực sự cần thiết.
 
-Màn chặn dùng thời gian đơn điệu và một trình phát được chọn. Khi ảnh bìa xuất hiện trước nguồn, hoặc trình duyệt còn nhớ địa chỉ nguồn đã bị bỏ, thời gian chờ phải đứng yên. Luôn thử thay nguồn trên cùng một phần tử video, chuyển tab, thu hồi quyền và thao tác trong Messenger sau khi sửa phần này.
+Màn chặn dùng thời gian đơn điệu và một trình phát được chọn. Khi ảnh bìa xuất hiện trước nguồn, hoặc trình duyệt còn nhớ địa chỉ nguồn đã bị bỏ, thời gian chờ phải đứng yên. Trên Reels, `video.srcObject` có thể là `MediaSourceHandle` và cả hai trường URL đều trống. Chỉ bắt đầu đếm khi có siêu dữ liệu, so sánh trực tiếp đối tượng nguồn qua từng lần kiểm tra và đặt lại khi đổi đối tượng. Giữ ngoại lệ `MediaStream` cho cuộc gọi. [Đặc tả Media Source Extensions](https://www.w3.org/TR/media-source-2/#mediasourcehandle). Luôn thử thay nguồn trên cùng một phần tử video, chuyển tab, thu hồi quyền và thao tác trong Messenger sau khi sửa phần này.
