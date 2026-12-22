@@ -42,7 +42,7 @@ export function Dashboard({
   changeQuote,
   feedSettings,
   initialPanel,
-  search,
+  search: searchWeb,
   findCities,
   getWeather,
 }: DashboardProps) {
@@ -85,6 +85,10 @@ export function Dashboard({
     setError(false)
     viaTools.current = panel === 'tools'
     setPanel(next)
+  }
+  async function search(query: string) {
+    await searchWeb(query)
+    show(null)
   }
   function focusGoal() {
     document

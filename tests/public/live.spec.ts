@@ -2,6 +2,8 @@ import { test, expect, permission, button, state } from '../e2e/browser'
 import { sites, rules } from '../../src/feeds/catalog'
 
 // Explicit opt-in only. No credentials, interaction with external pages, or page text in reports.
+test.use({ publicInternet: true })
+
 const addresses: Record<string, string> = {
   facebook: 'www.facebook.com/',
   instagram: 'www.instagram.com/',

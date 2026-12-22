@@ -17,7 +17,7 @@ const initialPanel =
         : undefined
 
 async function search(query: string) {
-  if (query.trim()) await chrome.search.query({ text: query.trim(), disposition: 'CURRENT_TAB' })
+  if (query.trim()) await chrome.search.query({ text: query.trim(), disposition: 'NEW_TAB' })
 }
 
 function NewTab() {

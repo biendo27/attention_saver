@@ -13,6 +13,7 @@ export function SearchForm({
     <form
       className="ad-search"
       onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.repeat) e.preventDefault()
         if (e.key === 'Escape' && close && !e.nativeEvent.isComposing) {
           e.preventDefault()
           close()

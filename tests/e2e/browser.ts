@@ -21,8 +21,9 @@ interface Extension {
   open: (path: string) => Promise<Page>
 }
 
-export const test = base.extend<{ app: Extension }>({
-  app: async ({}, use) => {
+export const test = base.extend<{ app: Extension; publicInternet: boolean }>({
+  publicInternet: [false, { option: true }],
+  app: async ({ publicInternet }, use) => {
     if (process.env.ATTENTION_TEST_DISPLAY !== 'isolated')
       throw Error('Run pnpm e2e on a private Xvfb display')
     if (!existsSync(resolve(bundle, 'manifest.json')))
@@ -37,6 +38,9 @@ export const test = base.extend<{ app: Extension }>({
         '--load-extension=' + bundle,
         '--ozone-platform=x11',
         '--no-first-run',
+        // Browser-initiated navigations can precede Playwright's first
+        // route handler in a newly created tab. Only live tests need DNS.
+        ...(publicInternet ? [] : ['--host-resolver-rules=MAP * ~NOTFOUND']),
         '--autoplay-policy=no-user-gesture-required',
       ],
     })

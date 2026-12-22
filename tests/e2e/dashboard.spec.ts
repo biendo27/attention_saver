@@ -165,7 +165,18 @@ test('CSV quotes, all site controls and an actual search through Chrome', async 
   await context.route(/^https?:/, (route) =>
     route.fulfill({ contentType: 'text/html', body: 'Search destination' }),
   )
-  await tab.getByRole('searchbox').fill('attention test')
-  await tab.getByRole('searchbox').press('Enter')
-  await expect(tab).toHaveURL(/https?:.*attention(\+|%20)test/)
+  const start = tab.url()
+  for (const entry of ['tools', 'inline']) {
+    if (entry === 'inline') await tab.keyboard.press('/')
+    await tab.getByRole('searchbox').fill('attention test')
+    const destination = context.waitForEvent('page', { timeout: 5000 })
+    await tab.getByRole('searchbox').press('Enter')
+    const result = await destination
+    await expect(result).toHaveURL(/https?:.*attention(\+|%20)test/)
+    await result.close()
+    await tab.bringToFront()
+    await expect(tab).toHaveURL(start)
+    await expect(tab.getByRole('searchbox')).toHaveCount(0)
+    await expect(tab.locator('blockquote')).toContainText('Do the work')
+  }
 })
