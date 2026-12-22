@@ -1,0 +1,183 @@
+Attention 1.3.1 | Chrome desktop | 2026-12-22
+Build from local commit 19bfecd. Verification uses temporary Linux profiles and separate Xvfb displays.
+WXT 0.21.5, Node 26.15.1, pnpm 12.30.1, Chrome for Testing 161.0.8219.4.
+
+1. Build and packaged files
+$ pnpm format:check && pnpm typecheck && pnpm test
+All matched files use Prettier code style!
+ Test Files  15 passed (15)
+      Tests  121 passed (121)
+$ TZ=America/New_York pnpm exec vitest run tests/core tests/dashboard/helpers.test.ts tests/feeds/quotes.test.ts
+ Test Files  5 passed (5)
+      Tests  34 passed (34)
+The New York checks repeat a subset of the unit tests.
+$ pnpm build && pnpm zip && node scripts/package-release.mjs
+The installed folder and the Chrome archive have the same 34 files. The only manifest difference vs 1.3.0 is the version.
+55f5a5838b382c790cf5e305f2acacb99cc8aec2ec5bef398b5aa4d51cd204a7  attention-1.3.1.zip
+
+2. Chrome | isolated profiles | packaged build
+pnpm e2e with ATTENTION_BUNDLE pointing to the release folder, 19 spec files in five disjoint groups.
+Workspace and visual/time groups use release/attention directly. Feed and clock groups use the identical staging folder.
+
+$ pnpm e2e tests/e2e/daily-goal.spec.ts tests/e2e/dashboard.spec.ts tests/e2e/focus-arc.spec.ts tests/e2e/focus-motion.spec.ts tests/e2e/interface.spec.ts tests/e2e/panel-ux.spec.ts tests/e2e/toolbar.spec.ts tests/e2e/tools.spec.ts tests/e2e/welcome.spec.ts
+Arc samples {"frames":34,"steps":34,"reversed":false,"ms":673.4000000022352}
+  ✓  31 tests/e2e/tools.spec.ts:225:1 › dragging tasks changes their order without checking a box or losing a pending draft (1.9s)
+  ✓  32 tests/e2e/tools.spec.ts:276:1 › dragging a link moves it without opening a tab and keyboard moves keep the URL (1.3s)
+  35 passed (1.6m)
+
+$ pnpm e2e tests/e2e/feed-placement.spec.ts tests/e2e/navigation.spec.ts tests/e2e/protection.spec.ts tests/e2e/quotes.spec.ts tests/e2e/site-cards.spec.ts tests/e2e/sites.spec.ts
+Facebook card paint [{"ms":0,"frame":null},{"ms":626,"frame":"380,134,680,446"}]
+Delayed Facebook card paint [{"ms":1,"frame":null},{"ms":935,"frame":"380,134,680,446"}]
+YouTube header 1440 {"toolbar":56,"glass":56,"cardTop":56,"clear":true}
+YouTube header 768 {"toolbar":64,"glass":64,"cardTop":64,"clear":true}
+YouTube header 375 {"toolbar":64,"glass":64,"cardTop":64,"clear":true}
+Feed placement facebook {"frames":["","353,78,720,530"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement instagram {"frames":["","353,78,720,530"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement youtube {"frames":["","353,78,720,504"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement reddit {"frames":["","353,78,720,504"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement twitter {"frames":["","353,78,720,504"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement linkedin {"frames":["","353,78,720,530"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement threads {"frames":["","353,78,720,504"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement bluesky {"frames":["","353,78,720,504"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement substack {"frames":["","353,78,720,504"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement github {"frames":["","353,78,720,504"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement hackernews {"frames":["","353,78,720,530"],"initial":{"gap":0,"clear":true,"fits":true}}
+Feed placement abc-news-au {"frames":["","353,78,720,530"],"initial":{"gap":0,"clear":true,"fits":true}}
+Deferred column substack ["","8,8,1424,390"]
+Deferred column threads ["","8,8,1424,390"]
+  22 passed (2.1m)
+
+$ pnpm e2e tests/e2e/video-time.spec.ts
+Focused countdown resumed at 177 seconds
+Manual unlock available after 184208 ms including 3600 ms on another tab
+  1 passed (3.1m)
+
+$ pnpm e2e tests/e2e/media-source.spec.ts
+New MediaSourceHandle required 180475 ms before the manual unlock
+  1 passed (3.1m)
+
+$ pnpm e2e tests/e2e/lifecycle.spec.ts tests/e2e/readability.spec.ts
+Minimum question label contrast at 375 px 4.89
+Minimum question label contrast at 768 px 6.24
+Minimum question label contrast at 1366 px 5.34
+Minimum question label contrast at 1440 px 5.94
+Minimum question label contrast at 1920 px 5.48
+Minimum priority label contrast at 375 px 5.21
+Minimum priority label contrast at 768 px 9.33
+Minimum priority label contrast at 1366 px 5.69
+Minimum priority label contrast at 1440 px 6.47
+Minimum priority label contrast at 1920 px 5.48
+Minimum Focus contrast 375 6.81
+Minimum Focus contrast 768 5.10
+Minimum Focus contrast 1440 5.27
+  6 passed (2.1m)
+
+65 distinct test cases. Interrupted runs (exit 143) were rerun. Only the five completed groups above contribute passes to this count.
+
+3. Additional probes on the packaged build
+All new tab, popup and background files are byte-identical to those in the additional motion / drag probes.
+Additional probes used background timers, then one profile at high system load, then a solo profile again.
+Chrome reported animation frames on the visible new tab, 1440 x 900. Each run took about 2.8 s.
+normal {"frames":158,"samples":158,"fps":56,"median":16.699999999999818,"p90":16.799999999999727,"sweep":2817}
+repeat {"frames":126,"samples":126,"fps":45,"median":16.699999999999818,"p90":33.399999999999636,"sweep":2799}
+pause => 0.995518 0.995518
+resumed {"frames":146,"samples":146,"fps":51,"median":16.69999999999891,"p90":33.30000000000109,"sweep":2816}
+Only the measurement profile open. Host reported 96 percent CPU around the end of these three samples.
+normal {"frames":117,"samples":117,"fps":41,"median":16.700000000000273,"p90":33.399999999999864,"sweep":2834}
+repeat {"frames":109,"samples":109,"fps":39,"median":33.29999999999927,"p90":33.400000000000546,"sweep":2799}
+pause => 0.995541 0.995541
+resumed {"frames":97,"samples":97,"fps":34,"median":33.29999999999927,"p90":49.899999999999636,"sweep":2816}
+Another solo profile after the background load cleared.
+normal {"frames":155,"samples":155,"fps":55,"median":16.699999999999818,"p90":16.800000000000182,"sweep":2817}
+repeat {"frames":149,"samples":149,"fps":53,"median":16.699999999999818,"p90":33.30000000000018,"sweep":2784}
+pause => 0.995587 0.995587
+resumed {"frames":156,"samples":156,"fps":55,"median":16.69999999999891,"p90":16.799999999999272,"sweep":2800}
+Render check of the initial screen at 375 x 812, 768 x 1024 and 1440 x 900
+Summary: 0 errors, 0 warnings
+
+Task and link drag in Chrome
+  [ 'application/x-attention-row' ],
+  [ 'application/x-attention-row' ]
+Reordered both lists privately, no external navigation
+375px shortcuts [ 347, 347, 599, 667 ]
+
+Upgrade to 1.3.1 in an isolated profile
+Before 1.3.0 registered [ 'attention-facebook', 'attention-youtube' ] origins 7 paused true
+Reloaded 1.3.1 identity retained registrations 2 permissions 7 all 12 fields preserved, paused arc and goal visible
+Existing Facebook permission works after real upgrade
+
+F5 run during development, before adding list order. The final product also runs the browser tests for each quote workflow.
+Reload checks via native F5 in Xvfb, 120 presses in total, 30 per surface and locale.
+en
+New tab · 30 native F5 presses · 13 different lines · 0 immediate repeats
+Filtered Facebook feed (offline fixture) · 30 native F5 presses · 8 different lines · 0 immediate repeats
+English · goal, revision and previously open tab line unchanged
+vi
+New tab · 30 native F5 presses · 16 different lines · 0 immediate repeats
+Filtered Facebook feed (offline fixture) · 30 native F5 presses · 8 different lines · 0 immediate repeats
+Vietnamese · goal, revision and previously open tab line unchanged
+
+4. Public pages viewed while signed out
+Site observations are diagnostic. A completed probe does not establish support on every account.
+$ pnpm test:live
+Public www.facebook.com/ 200 {"redirectToLogin":false,"signInForm":true,"hidden":{},"cards":0,"guards":0,"players":0,"content":true}
+Public www.instagram.com/ 200 {"redirectToLogin":false,"signInForm":true,"hidden":{},"cards":0,"guards":0,"players":0,"content":true}
+Public www.youtube.com/ 200 {"layout":{"paints":1,"moves":0,"top":74,"width":1185,"topClear":true,"modal":false,"fits":true},"redirectToLogin":false,"signInForm":false,"hidden":{"feed":1,"shorts-button":1,"explore-nav":1,"end-screen-suggested":1,"sidebar-suggested":1},"cards":1,"guards":0,"players":1,"content":false}
+Public www.reddit.com/ Error: page.goto: net::ERR_CONNECTION_REFUSED
+Public x.com/home 200 {"redirectToLogin":false,"signInForm":true,"hidden":{},"cards":0,"guards":0,"players":0,"content":true}
+Public www.linkedin.com/feed/ 200 {"redirectToLogin":true,"signInForm":true,"hidden":{},"cards":0,"guards":0,"players":0,"content":true}
+Public www.threads.com/ 200 {"layout":{"paints":1,"moves":0,"top":90,"width":638,"topClear":false,"modal":false,"fits":true},"redirectToLogin":false,"signInForm":false,"hidden":{"main":1},"cards":1,"guards":0,"players":0,"content":true}
+Public bsky.app/ 200 {"layout":{"paints":1,"moves":0,"top":65,"width":1425,"topClear":false,"modal":true,"fits":true},"redirectToLogin":false,"signInForm":false,"hidden":{"main":1},"cards":1,"guards":0,"players":0,"content":true}
+Public substack.com/home 200 {"layout":{"paints":1,"moves":0,"top":574,"width":1184,"topClear":true,"modal":false,"fits":true},"redirectToLogin":false,"signInForm":false,"hidden":{"main":1},"cards":1,"guards":0,"players":8,"content":true}
+Public github.com/ 200 {"redirectToLogin":false,"signInForm":false,"hidden":{},"cards":0,"guards":0,"players":2,"content":true}
+Public news.ycombinator.com/news 503 {"redirectToLogin":false,"signInForm":false,"hidden":{},"cards":0,"guards":0,"players":0,"content":false}
+Public www.abc.net.au/news 200 {"layout":{"paints":1,"moves":0,"top":260,"width":961,"topClear":true,"modal":false,"fits":true},"redirectToLogin":false,"signInForm":false,"hidden":{"news-home-feed":2,"news-home-extra":5,"home-sidebars":2},"cards":1,"visibleArticles":2,"guards":0,"players":0,"content":true}
+Public www.facebook.com/watch/ 200 {"redirectToLogin":false,"signInForm":true,"hidden":{"reels":5},"cards":0,"guards":1,"players":0,"content":true}
+  ✓  1 tests/public/live.spec.ts:22:1 › observe the real signed-out pages in a new throwaway profile (1.2m)
+  ✓  2 tests/public/live.spec.ts:137:1 › look up a sample city through the optional live weather provider (7.1s)
+  2 passed (1.3m)
+
+Additional YouTube visit at three widths before the Substack and Threads fix.
+Measured public YouTube [{"ms":1193,"geom":"240,56,1185,452"}]
+YouTube 1440 {"bar":56,"glass":0,"top":56,"x":240,"width":1185,"height":451.875,"positions":[true,true,true,true,true,true,true,true,true]}
+YouTube 768 {"bar":56,"glass":0,"top":56,"x":0,"width":753,"height":451.875,"positions":[true,true,true,true,true,true,true,true,true]}
+YouTube 375 {"bar":56,"glass":0,"top":56,"x":0,"width":360,"height":356.21875,"positions":[true,true,true,true,true,true,true,true,true]}
+
+Hacker News homepage after the narrow window fix and before the last two-site change. host = left, width, right. x = goal, menu and primary action bounds.
+HN status 200
+HN 1440 {"viewport":1440,"page":1440,"host":[114.796875,1210.390625,1325.1875],"table":[114.796875,1210.390625],"parent":"TD","tableStyle":"796px","x":[[404.984375,1034.984375],[1002.984375,1046.984375],[404.984375,578.8125]]}
+HN 820 {"viewport":820,"page":820,"host":[12,796,808],"table":[12,796],"parent":"TD","tableStyle":"796px","x":[[95,725],[693,737],[95,268.828125]]}
+HN 800 {"viewport":800,"page":804,"host":[8,784,792],"table":[8,796],"parent":"TD","tableStyle":"796px","x":[[85,715],[683,727],[85,258.828125]]}
+HN 790 {"viewport":790,"page":804,"host":[8,774,782],"table":[8,796],"parent":"TD","tableStyle":"796px","x":[[80,710],[678,722],[80,253.828125]]}
+HN 768 {"viewport":768,"page":804,"host":[8,752,760],"table":[8,796],"parent":"TD","tableStyle":"796px","x":[[69,699],[667,711],[69,242.828125]]}
+HN 760 {"viewport":760,"page":804,"host":[8,744,752],"table":[8,796],"parent":"TD","tableStyle":"796px","x":[[65,695],[663,707],[65,238.828125]]}
+HN 751 {"viewport":751,"page":804,"host":[8,735,743],"table":[8,796],"parent":"TD","tableStyle":"796px","x":[[60.5,690.5],[658.5,702.5],[60.5,234.328125]]}
+HN 750 {"viewport":750,"page":750,"host":[0,750,750],"table":[0,750],"parent":"TD","tableStyle":"0px","x":[[60,690],[658,702],[60,233.828125]]}
+HN 749 {"viewport":749,"page":749,"host":[0,749,749],"table":[0,749],"parent":"TD","tableStyle":"0px","x":[[59.5,689.5],[657.5,701.5],[59.5,233.328125]]}
+HN 700 {"viewport":700,"page":700,"host":[0,700,700],"table":[0,700],"parent":"TD","tableStyle":"0px","x":[[44.390625,655.609375],[623.609375,667.609375],[44.390625,218.21875]]}
+HN 375 {"viewport":375,"page":375,"host":[0,375,375],"table":[0,375],"parent":"TD","tableStyle":"0px","x":[[24.25,350.75],[318.75,362.75],[24.25,198.078125]]}
+
+Script loading on signed-out Substack and Threads. 0 or 900 ms extra wait for script requests.
+The tuples give milliseconds, event, page readiness and either a marker or anonymized feed/parent/card IDs with height.
+before
+Substack 0 200 {"events":[[957,"feed/parent/card/height","loading","-/-/-/0"],[1074,"feed/parent/card/height","loading","1/2/-/0"],[1333,"parsed","interactive",{}],[1420,"feed/parent/card/height","interactive","3/4/-/0"],[1585,"load","complete",{}],[1585,"shown","complete",{}],[1761,"feed/parent/card/height","complete","3/4/5/452"]],"errors":[]}
+Substack 900 200 {"events":[[830,"feed/parent/card/height","loading","1/2/-/0"],[1177,"feed/parent/card/height","interactive","1/2/3/452"],[2038,"parsed","interactive",{}],[2098,"feed/parent/card/height","interactive","4/5/-/0"],[2155,"load","complete",{}],[2156,"shown","complete",{}],[2375,"feed/parent/card/height","complete","4/5/3/452"]],"errors":[]}
+Threads 0 200 {"events":[[604,"feed/parent/card/height","loading","-/-/-/0"],[849,"parsed","interactive",{}],[1187,"load","complete",{}],[1188,"shown","complete",{}],[1668,"feed/parent/card/height","complete","1/2/-/0"],[2059,"feed/parent/card/height","complete","1/2/3/428"]],"errors":["hydration"]}
+Threads 900 200 {"events":[[377,"feed/parent/card/height","loading","-/-/-/0"],[895,"feed/parent/card/height","loading","1/2/-/0"],[916,"parsed","interactive",{}],[1266,"feed/parent/card/height","interactive","1/2/3/428"],[2016,"load","complete",{}],[2017,"shown","complete",{}],[2274,"feed/parent/card/height","complete","4/5/-/0"],[2628,"feed/parent/card/height","complete","4/5/3/428"]],"errors":["hydration"]}
+after
+Substack 0 200 {"events":[[926,"feed/parent/card/height","loading","-/-/-/0"],[1048,"feed/parent/card/height","loading","1/2/-/0"],[1255,"parsed","interactive",{}],[1326,"feed/parent/card/height","interactive","3/4/-/0"],[1474,"load","complete",{}],[1474,"shown","complete",{}],[1738,"feed/parent/card/height","complete","3/4/5/452"]],"errors":[]}
+Substack 900 200 {"events":[[803,"feed/parent/card/height","loading","-/-/-/0"],[851,"feed/parent/card/height","loading","1/2/-/0"],[2018,"parsed","interactive",{}],[2081,"feed/parent/card/height","interactive","3/4/-/0"],[2144,"load","complete",{}],[2145,"shown","complete",{}],[2372,"feed/parent/card/height","complete","3/4/5/426"]],"errors":[]}
+Threads 0 200 {"events":[[555,"feed/parent/card/height","loading","-/-/-/0"],[930,"parsed","interactive",{}],[1262,"load","complete",{}],[1263,"shown","complete",{}],[1591,"feed/parent/card/height","complete","1/2/-/0"],[2152,"feed/parent/card/height","complete","1/2/3/403"]],"errors":["hydration"]}
+Threads 900 200 {"events":[[332,"feed/parent/card/height","loading","-/-/-/0"],[695,"parsed","interactive",{}],[1992,"load","complete",{}],[1992,"shown","complete",{}],[2530,"feed/parent/card/height","complete","1/2/-/0"],[3046,"feed/parent/card/height","complete","1/2/3/403"]],"errors":["hydration"]}
+
+Separate signed-out Threads comparison. In all four runs a dialog is present, with a fixed element at least 95% of the viewport height at (510, 107). The page raises React error 418 in each run.
+Check plain1 {"result":{"ready":"complete","dialogs":1,"feed":false,"cover":true,"form":false,"buttons":0,"opacity":"1"},"failures":[{"hydration":true,"site":true}]}
+Check plain2 {"result":{"ready":"complete","dialogs":1,"feed":false,"cover":true,"form":false,"buttons":0,"opacity":"1"},"failures":[{"hydration":true,"site":true}]}
+Check filtered1 {"result":{"ready":"complete","dialogs":1,"feed":true,"cover":true,"form":false,"buttons":0,"opacity":"1","top":72},"failures":[{"hydration":true,"site":true}]}
+Check filtered2 {"result":{"ready":"complete","dialogs":1,"feed":true,"cover":true,"form":false,"buttons":0,"opacity":"1","top":72},"failures":[{"hydration":true,"site":true}]}
+
+5. Integrity of the release folder
+$ diff -qr <test-extraction> release/attention
+Identical installed files and staged archive.
+attention-1.3.1.zip: OK
+No errors detected in compressed data of attention-1.3.1.zip.

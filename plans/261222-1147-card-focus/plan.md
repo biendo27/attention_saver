@@ -1,6 +1,6 @@
 ---
 title: "Attention / Stable feed cards and Focus transitions"
-status: in-progress
+status: completed
 created: 2026-12-22
 branch: main
 ---
@@ -27,6 +27,9 @@ branch: main
 - [x] Kiểm tra tải theo giai đoạn ở 12 trang, cả khi thanh trên đổi kích thước, đổi đường dẫn trong cùng tab và thu hẹp cửa sổ. Ghi riêng kết quả trên trang thật và trang dựng lại.
 - [x] Theo [nghiên cứu Focus](../reports/261222-1200-research-momentum-focus.md), làm vòng cung tiến độ 270 độ, đếm số mượt, xử lý tạm dừng, tiếp tục và khôi phục khi mở lại.
 - [x] Mở rộng [bố cục Momentum](../reports/261222-1207-research-momentum-dashboard.md) theo yêu cầu mới. Giữ các lối vào ở bốn góc, cùng ngôn ngữ hình ảnh cho cửa sổ tác vụ, liên kết, ghi chú, thời tiết, thống kê, tùy chỉnh và bộ lọc. Giữ vùng làm việc chính tĩnh và các phím tắt cũ. Giữ thẻ núi và thông điệp rút gọn.
-- [ ] Đối chiếu nốt thao tác kéo thả danh sách trong hướng dẫn Momentum. Đổi thứ tự công việc và liên kết bằng chuột hoặc bàn phím, không thêm nút thường trực. Giữ nguyên nội dung và dữ liệu ở các tab khác.
-- [ ] Kiểm thử mã, trình duyệt, ảnh và cài đặt nâng cấp, rà soát độc lập.
-- [ ] Cập nhật hướng dẫn, bằng chứng và bộ cài cục bộ. Không sửa hồ sơ Chrome cá nhân hay phát hành ra ngoài.
+- [x] Đối chiếu thao tác kéo thả danh sách trong hướng dẫn Momentum. Đổi thứ tự công việc và liên kết bằng chuột hoặc bàn phím, không thêm nút thường trực. Giữ nguyên nội dung và dữ liệu ở các tab khác.
+- [x] Kiểm tra Substack và Threads khi tập lệnh trên trang thật tải chậm. Mở rộng kiểm thử cột tạm trên Chrome và kiểm tra hồi quy cả 12 trang.
+- [x] Kiểm thử mã, trình duyệt, ảnh và cài đặt nâng cấp, rà soát độc lập.
+- [x] Cập nhật hướng dẫn, bằng chứng và bộ cài cục bộ. Không sửa hồ sơ Chrome cá nhân hay phát hành ra ngoài.
+
+[Báo cáo bàn giao](../reports/261222-1147-review-card-focus.md) · [Bản ghi kiểm thử](../reports/261222-1147-tests-attention-1.3.1.txt)

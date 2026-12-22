@@ -2,7 +2,7 @@
 
 ## Background photography
 
-Attention includes these photos from [Unsplash](https://unsplash.com/license) for offline use. The extension never contacts the photography service.
+Attention includes these photos from [Unsplash](https://unsplash.com/license) for offline use. Displaying the daily photo requires no network request. Selecting the photo credit opens its source on Unsplash in a new tab.
 
 - [mist — Roberto Shumski](https://unsplash.com/photos/misty-forest-valley-with-mountains-in-background-oYEGPZebzGw)
 - [lake — Simon Schwyter](https://unsplash.com/photos/calm-lake-reflecting-pine-forest-and-mountains-at-sunrise-1PqIBbO2YuA)
