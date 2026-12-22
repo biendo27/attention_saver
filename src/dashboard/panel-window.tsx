@@ -15,6 +15,7 @@ type Props = {
 
 export function PanelWindow({ panel, parent, show, onBack, t, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const hub = panel === 'tools' || panel === 'settings'
   const wide = panel === 'feeds' || panel === 'quotes'
   useLayoutEffect(() => {
     const node = dialog.current!
@@ -34,15 +35,7 @@ export function PanelWindow({ panel, parent, show, onBack, t, children }: Props)
       ref={dialog}
       className={'ad-dialog ' + (wide ? 'ad-wide' : '')}
       data-panel={panel}
-      data-edge={
-        parent === 'tools' || panel === 'links' || panel === 'tools'
-          ? 'top-left'
-          : panel === 'weather' || panel === 'stats'
-            ? 'top-right'
-            : panel === 'settings'
-              ? 'left'
-              : 'right'
-      }
+      data-edge={panel === 'weather' || (panel === 'stats' && !parent) ? 'top-right' : 'left'}
       aria-label={t(panel)}
       onCancel={(event) => {
         event.preventDefault()
@@ -53,39 +46,51 @@ export function PanelWindow({ panel, parent, show, onBack, t, children }: Props)
       }}
     >
       <section>
-        {panel !== 'tools' && (
-          <div className="ad-bar">
-            {parent && (
+        {hub && children}
+        <div className={hub ? 'ad-hub-bar' : 'ad-bar'}>
+          {parent && (
+            <button
+              title={t('back')}
+              aria-label={t('back')}
+              onClick={() => (onBack ? onBack() : show(parent))}
+            >
+              <ArrowLeft />
+            </button>
+          )}
+          {hub ? (
+            (['tools', 'settings'] as const).map((page) => (
               <button
-                title={t('back')}
-                aria-label={t('back')}
-                onClick={() => (onBack ? onBack() : show(parent))}
+                key={page}
+                aria-pressed={panel === page}
+                data-initial={(panel === 'settings' && page === panel) || undefined}
+                onClick={() => show(page)}
               >
-                <ArrowLeft />
+                {t(page)}
               </button>
-            )}
-            {wide ? (
-              <div className="ad-pages">
-                {(['feeds', 'quotes'] as const).map((page) => (
-                  <button
-                    key={page}
-                    aria-pressed={panel === page}
-                    data-initial={panel === page || undefined}
-                    onClick={() => show(page)}
-                  >
-                    {t(page === 'feeds' ? 'filters' : 'quotes')}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <h2 tabIndex={-1}>{t(panel)}</h2>
-            )}
+            ))
+          ) : wide ? (
+            <div className="ad-pages">
+              {(['feeds', 'quotes'] as const).map((page) => (
+                <button
+                  key={page}
+                  aria-pressed={panel === page}
+                  data-initial={panel === page || undefined}
+                  onClick={() => show(page)}
+                >
+                  {t(page === 'feeds' ? 'filters' : 'quotes')}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h2 tabIndex={-1}>{t(panel)}</h2>
+          )}
+          {!hub && (
             <button title={t('close')} aria-label={t('close')} onClick={() => show(null)}>
               <X />
             </button>
-          </div>
-        )}
-        {children}
+          )}
+        </div>
+        {!hub && children}
       </section>
     </dialog>
   )

@@ -23,10 +23,11 @@ export type UiMessage =
   | { kind: 'change'; action: Action }
   | { kind: 'tab-quote'; command: QuoteChoice | 'restore'; expected?: string }
 export type SiteMessage =
-  | { kind: 'site-view'; card: boolean }
+  | { kind: 'site-view'; card: boolean; visit?: number }
   | { kind: 'site-quote'; command: SiteQuoteChoice; expected?: string }
   | { kind: 'work'; requestId: string; goalId: string | null }
-export type SiteSignal = { kind: 'attention-refresh' } | { kind: 'attention-detach' }
+export type SiteSignal =
+  { kind: 'attention-refresh' } | { kind: 'attention-detach' } | { kind: 'attention-activated' }
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: string }
 
 export function send(message: UiMessage): Promise<UiView>

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { accessible, button, expect, permission, setGoal, test } from './browser'
+import { openSettings, accessible, button, expect, permission, setGoal, test } from './browser'
 import { rules } from '../../src/feeds/catalog'
 import { fixtures } from '../feeds/fixtures'
 
@@ -68,7 +68,7 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
   test.setTimeout(125_000)
   const { tab, context } = app
   await setGoal(tab, goal)
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   let markup = ''
   await context.route(/^https?:/, (route) => route.fulfill({ contentType: 'text/html', body: markup }))
@@ -149,7 +149,7 @@ test('all 12 feed cards settle once, clear changing headers and detach on SPA na
 test('Substack and Threads hide server content while scripts load and paint only on the final column', async ({
   app: { tab, context },
 }) => {
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   const page = await context.newPage()
   await page.addInitScript(watchPaint)

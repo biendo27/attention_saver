@@ -1,6 +1,7 @@
 import type { AppState } from '../core/contracts'
-import { originsFor, type SiteMessage, type UiMessage } from '../core/protocol'
+import { originsFor, type SiteMessage, type SiteSignal, type UiMessage } from '../core/protocol'
 import { advance, applyAction, nextWake, restoreState } from '../core/state'
+import { themeAt } from '../core/theme'
 import { url as validateUrl } from '../core/state-validation'
 import { sites } from '../feeds/catalog'
 import { authorize, snapshot, type Request } from './messages'
@@ -63,19 +64,26 @@ async function transaction(event: Event, history: QuoteHistory) {
   if (stored?.schemaVersion !== state.schemaVersion || stored.revision !== state.revision) {
     await local.set({ attention: state, ...(pruned && { quoteVisibility: pruned }) })
   }
-  const when = nextWake(state, now)
-  if ((await chrome.alarms.get(alarmName))?.scheduledTime !== when) {
+  const when = Math.min(nextWake(state, now), themeAt(state.prefs, now).next ?? Infinity)
+  const scheduled = (await chrome.alarms.get(alarmName))?.scheduledTime
+  if (scheduled !== when) {
     await chrome.alarms.create(alarmName, { when })
   }
   const selection =
     !inactive && !denied && 'message' in event && (request.dashboard || request.card)
-      ? await pageQuote(state, pruned ?? quoteVisibility, event.sender, request, history)
+      ? await pageQuote(state, pruned ?? quoteVisibility, event.sender, request, history, now)
       : null
   const refresh =
     selection?.changed ||
     before.goal !== state.goal ||
+    before.timer !== state.timer ||
     before.day !== state.day ||
     before.language !== state.language ||
+    before.prefs.theme !== state.prefs.theme ||
+    before.prefs.city !== state.prefs.city ||
+    (state.prefs.theme === 'sun' &&
+      (('wake' in event && (event.wake === 'alarm' || event.wake === 'boot')) ||
+        (scheduled !== undefined && scheduled <= now))) ||
     before.quotes !== state.quotes ||
     before.sites !== state.sites
   await syncScripts(state, refresh, 'wake' in event && event.wake === 'install')
@@ -87,7 +95,7 @@ async function transaction(event: Event, history: QuoteHistory) {
   }
   if (start) await navigate(state, tabId)
   if (request.openQuotes) await chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#quotes') })
-  if (siteId) return snapshot(state, siteId, selection?.quote ?? null)
+  if (siteId) return snapshot(state, siteId, selection?.quote ?? null, now)
   if (selection) return { ...state, displayedQuote: selection.quote, hiddenQuotes: selection.hiddenQuotes }
   return state
 }
@@ -138,6 +146,12 @@ export function installWorker() {
     return true
   })
   chrome.runtime.onInstalled.addListener(() => wake('install'))
+  chrome.tabs.onActivated.addListener(({ tabId }) => {
+    // Activation can follow a renderer focus event, or occur without one
+    // when a popup closes. No URL or other tab metadata is needed.
+    const signal: SiteSignal = { kind: 'attention-activated' }
+    void chrome.tabs.sendMessage(tabId, signal, { frameId: 0 }).catch(() => {})
+  })
   chrome.runtime.onStartup.addListener(() => wake('boot'))
   chrome.permissions.onAdded.addListener(() => wake('permissions'))
   chrome.permissions.onRemoved.addListener(() => wake('permissions'))

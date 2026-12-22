@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest'
+import { sites } from '../../src/feeds/catalog'
+import { facebookPrompts } from '../../src/feeds/quote-library'
 import { drawQuote, quotePool, importQuotes, exportQuotes } from '../../src/feeds/quotes'
 
 it('draws only distinct text from enabled sources and keeps the entered spelling and attribution', () => {
@@ -19,7 +21,7 @@ it('excludes the previous tab and session choices when possible, even for just t
   }
 })
 
-it('keeps Facebook prompts separate while preserving language pairing and personal quotes', () => {
+it('keeps the original Facebook IDs and separates site prompts from the dashboard and personal quotes', () => {
   const builtIn = { builtIn: true, lists: [] }
   const vi = quotePool('vi', builtIn)
   const en = quotePool('en', builtIn)
@@ -32,12 +34,24 @@ it('keeps Facebook prompts separate while preserving language pairing and person
   for (const language of ['vi', 'en'] as const) {
     const normal = quotePool(language, builtIn)
     const fb = quotePool(language, builtIn, 'facebook')
-    expect(fb).toHaveLength(8)
-    for (const entry of fb) {
-      expect(entry.text).toMatch(/\?$/)
-      expect(normal.some((q) => q.text === entry.text)).toBe(false)
+    expect(normal).toHaveLength(18)
+    expect(fb.slice(0, 8).map(({ key, text }) => [key, text])).toEqual(
+      facebookPrompts.map((entry, i) => ['facebook:' + i, entry[language]]),
+    )
+    const all = new Set(normal.map((q) => q.text))
+    for (const site of sites) {
+      const entries = quotePool(language, builtIn, site.id)
+      expect(entries).toHaveLength(200)
+      expect(entries.map((q) => q.key)).toEqual(Array.from({ length: 200 }, (_, i) => site.id + ':' + i))
+      for (const entry of entries) {
+        expect(entry.text).not.toMatch(/@|undefined|\n|[“”]/)
+        expect(entry.text.length).toBeLessThanOrEqual(155)
+        expect(entry.author).toBe('')
+        expect(all.has(entry.text), entry.text).toBe(false)
+        all.add(entry.text)
+      }
     }
-    expect(quotePool(language, builtIn, 'youtube')).toEqual(normal)
+    expect(all.size).toBe(2418)
     const personal = { text: 'My exact words', author: 'Me' }
     const list = { id: 'mine', name: 'Mine', enabled: true, quotes: [personal] }
     expect(quotePool(language, { builtIn: false, lists: [list] }, 'facebook')).toMatchObject([personal])

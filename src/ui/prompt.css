@@ -135,18 +135,14 @@ button.primary:hover::after {
 .mark {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
-.mark::before {
-  content: '';
-  width: 4px;
-  height: 15px;
-  border-radius: 2px;
-  background: currentColor;
-  box-shadow: 7px 0 currentColor;
-  transform: skewX(-12deg);
-  margin: 0 8px 0 2px;
+.mark > svg {
+  width: clamp(22px, 1.3em, 30px);
+  height: auto;
+  display: block;
   flex: none;
+  forced-color-adjust: none;
 }
 @media (prefers-reduced-motion: reduce) {
   button:enabled:active,

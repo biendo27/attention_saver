@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, button, protect, accessible, setGoal, capture } from './browser'
+import { test, expect, button, openSettings, protect, accessible, setGoal, capture } from './browser'
 import { facebook, facebookPages, expectLocked } from './facebook'
 
 async function fits(page: Page) {
@@ -26,12 +26,12 @@ test('keyboard users can save and start immediately, then return from the tools 
   await tab.keyboard.press('Enter')
   await expect(tab.getByRole('timer')).toBeVisible()
   await button(tab, 'Stop').click()
-  await button(tab, 'Tools').focus()
+  await button(tab, 'Settings').focus()
   await tab.keyboard.press('Enter')
   await expect(tab.getByRole('searchbox')).toBeFocused()
   await tab.keyboard.press('Escape')
   await expect(tab.getByRole('dialog')).toHaveCount(0)
-  await expect(button(tab, 'Tools')).toBeFocused({ timeout: 1500 })
+  await expect(button(tab, 'Settings')).toBeFocused({ timeout: 1500 })
   await tab.keyboard.press('Enter')
   await button(tab.getByRole('dialog'), 'Focus time').click()
   await expect(tab.getByRole('heading', { name: 'Last 7 days < 1 min', exact: true })).toBeVisible()
@@ -45,7 +45,7 @@ test('weather settings stay compact and opening the city picker never requests p
   app: { tab },
 }) => {
   const city = tab.getByRole('textbox', { name: 'Choose city' })
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await expect(city).toHaveCount(0)
   const weather = tab.getByRole('checkbox', { name: 'Weather' })
   await weather.click()
@@ -54,7 +54,7 @@ test('weather settings stay compact and opening the city picker never requests p
   const unit = tab.getByRole('combobox', { name: 'Temperature unit' })
   await unit.selectOption('F')
   await expect(unit).toHaveValue('F')
-  await button(tab, 'Close').click()
+  await tab.keyboard.press('Escape')
   await tab.setViewportSize({ width: 375, height: 600 })
   await button(tab, 'Choose city').click()
   await expect(city).toBeFocused()
@@ -64,7 +64,7 @@ test('weather settings stay compact and opening the city picker never requests p
   await weather.click()
   await expect(tab.getByRole('dialog')).toHaveCount(0)
   await expect(button(tab, 'Choose city')).toHaveCount(0)
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await expect(weather).not.toBeChecked()
   await expect(city).toHaveCount(0)
   expect(await tab.evaluate(async () => (await chrome.permissions.getAll()).origins)).toEqual([])
@@ -101,8 +101,11 @@ test('filters, popup and video controls stay usable at narrow widths in Vietname
   await protect(app)
   const popup = await open('popup.html')
   await popup.setViewportSize({ width: 312, height: 320 })
-  await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
-  await expect(popup.getByRole('status')).toContainText('Đã bật bảo vệ Facebook')
+  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await expect(popup.getByRole('status')).toContainText('Đang lọc 1 trang')
+  await fits(popup)
+  await popup.getByRole('button', { name: 'Đang lọc 1 trang' }).click()
+  await expect(popup.getByRole('switch')).toHaveCount(12)
   await fits(popup)
   expect(
     await popup.locator('.settings').evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
@@ -111,6 +114,7 @@ test('filters, popup and video controls stay usable at narrow widths in Vietname
   await tab.bringToFront()
   await tab.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   await button(tab, 'Cài đặt').click()
+  await button(tab.getByRole('dialog'), 'Cài đặt').click()
   await button(tab, 'Bộ lọc bảng tin và trích dẫn').click()
   await expect(tab.getByRole('checkbox', { name: 'Lối tắt Marketplace' })).toBeChecked()
   await expect(tab.getByRole('checkbox', { name: 'Lối tắt Trò chơi' })).toBeChecked()

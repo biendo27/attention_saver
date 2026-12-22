@@ -1,4 +1,4 @@
-import { test, expect, permission, button, state } from '../e2e/browser'
+import { openSettings, test, expect, permission, button, state } from '../e2e/browser'
 import { sites, rules } from '../../src/feeds/catalog'
 
 // Explicit opt-in only. No credentials, interaction with external pages, or page text in reports.
@@ -21,7 +21,7 @@ const addresses: Record<string, string> = {
 
 test('observe the real signed-out pages in a new throwaway profile', async ({ app }) => {
   const { tab, context } = app
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   for (const site of sites) {
     const control = tab.getByRole('switch', { name: site.name, exact: true })
@@ -135,7 +135,7 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
 })
 
 test('look up a sample city through the optional live weather provider', async ({ app: { tab } }) => {
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await tab.getByRole('checkbox', { name: 'Weather' }).click()
   await tab.getByRole('textbox', { name: 'Choose city' }).fill('Hanoi')
   await permission(button(tab, 'Find'))
@@ -143,7 +143,7 @@ test('look up a sample city through the optional live weather provider', async (
   await expect(city).toBeVisible({ timeout: 10_000 })
   await city.click()
   await expect.poll(async () => (await state(tab)).prefs.city).toBeTruthy()
-  await button(tab, 'Close').click()
+  await tab.keyboard.press('Escape')
   await expect(tab.locator('.ad-weather button strong')).toHaveText(/\d+°/, { timeout: 10_000 })
   await expect(tab.locator('.ad-city')).toContainText(/Hanoi/i)
   await expect(tab.getByRole('link', { name: 'Open-Meteo' })).toHaveAttribute(

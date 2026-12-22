@@ -1,4 +1,4 @@
-import { test, expect, permission, state, button } from './browser'
+import { openSettings, test, expect, permission, state, button } from './browser'
 import { sites } from '../../src/feeds/catalog'
 import { originsFor } from '../../src/core/protocol'
 import { fixtures } from '../feeds/fixtures'
@@ -8,7 +8,7 @@ test('12 optional grants register only the chosen sites, each of 46 regions hide
 }) => {
   test.setTimeout(115_000)
   const { tab, context } = app
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   let count = 0
   let markup = ''

@@ -1,4 +1,4 @@
-import { test, expect, protect, button } from './browser'
+import { openSettings, test, expect, protect, button } from './browser'
 
 // Only the structure and geometry of the signed-in desktop navigation are relevant.
 const destinations = [
@@ -86,7 +86,7 @@ test('Facebook collapses full shortcut slots, centers the survivors and restores
   })
   await check(['Home', 'Groups'])
   await tab.bringToFront()
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   await expect(button(tab, 'Facebook')).toHaveAttribute('aria-pressed', 'true')
   const toggle = (name: string) => tab.getByRole('checkbox', { name }).click()
@@ -103,8 +103,10 @@ test('Facebook collapses full shortcut slots, centers the survivors and restores
   await check(destinations.map(([n]) => n))
   expect(await boxes()).toEqual(initial)
   const popup = await open('popup.html')
-  await expect(popup.getByRole('status')).toContainText('Feeds paused until')
-  await expect(popup.getByRole('status')).toContainText('Videos still locked')
+  await expect(popup.getByRole('status')).toContainText('1 site paused')
+  await popup.getByRole('button', { name: '1 site paused' }).click()
+  await expect(popup.getByText('Feeds paused until', { exact: false })).toBeVisible()
+  await expect(popup.getByText('Videos still locked')).toBeVisible()
   await popup.close()
   await tab.bringToFront()
   await button(tab, 'Resume now').click()

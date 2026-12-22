@@ -14,7 +14,7 @@ branch: main
 ## Thiết kế
 
 - Giao diện sản phẩm cho Chrome máy tính. Người mở Facebook theo thói quen cần nhìn thấy ngay tên việc và một đường quay lại. Cảm giác yên, rõ và quen.
-- Lấy [thẻ sáng](../../docs/images/1.1.0/feed-light.png) và [thẻ tối](../../docs/images/1.1.0/feed-dark.png) làm mẫu. Nền giấy, mặt trời và các lớp núi xanh có sẵn. Trên cùng là nhãn nhỏ, tên việc lớn, sau đó là câu hỏi. Giữ thao tác trích dẫn trong menu phụ. Chỉ còn một nút ở cuối.
+- Lấy [thẻ sáng](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/feed-light.png) và [thẻ tối](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.1.0/feed-dark.png) làm mẫu. Nền giấy, mặt trời và các lớp núi xanh có sẵn. Trên cùng là nhãn nhỏ, tên việc lớn, sau đó là câu hỏi. Giữ thao tác trích dẫn trong menu phụ. Chỉ còn một nút ở cuối.
 - Màu tiết chế. Dùng lại màu giấy gần oklch(98.7% 0.004 130), mực oklch(25% 0.03 174) và xanh thông oklch(38% 0.065 177) của thẻ cũ. Giữ biến màu tối và vòng tiêu điểm trong CSS dùng chung.
 - Hệ chữ sans của Attention, tiêu đề 26–40 px, trích dẫn 15–17 px, nhãn 12 px và nút cao ít nhất 44 px. Tab mới dùng Inter Variable cục bộ.
 - Theo [Focus Mode](https://get.momentumdash.help/hc/en-us/articles/18836938337047-Focus-Mode), giữ việc dưới đồng hồ và thu gọn công cụ. Liên kết hai trạng thái bằng chuyển động của tên việc, đổi đồng hồ sang đếm ngược và làm dịu nền. Hỗ trợ giảm chuyển động, thao tác nhanh và chuyển ngược. Độ biến đổi 2/10, chuyển động 4/10, mật độ 2/10.
@@ -32,4 +32,4 @@ branch: main
 - [x] Kiểm thử mã, trình duyệt, ảnh và cài đặt nâng cấp, rà soát độc lập.
 - [x] Cập nhật hướng dẫn, bằng chứng và bộ cài cục bộ. Không sửa hồ sơ Chrome cá nhân hay phát hành ra ngoài.
 
-[Báo cáo bàn giao](../reports/261222-1147-review-card-focus.md) · [Bản ghi kiểm thử](../reports/261222-1147-tests-attention-1.3.1.txt)
+[Báo cáo bàn giao](../reports/261222-1147-review-card-focus.md) · [Bản ghi kiểm thử](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/plans/reports/261222-1147-tests-attention-1.3.1.txt)

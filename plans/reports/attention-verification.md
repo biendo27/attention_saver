@@ -1,6 +1,6 @@
 # Attention 1.0.0 · Kết quả kiểm thử ngày 21/12/2026
 
-**Bộ cài dành cho Chrome máy tính đã được đối chiếu với mã nguồn tại `bb5d4e6`.** Xem [cách cài](../../docs/huong-dan.md), [thư mục cài trực tiếp](../../release/attention/), [ZIP 4.230.260 byte](../../release/attention-1.0.0.zip) và [mã kiểm tra](../../release/attention-1.0.0.sha256). Bộ cài nằm trên máy này, ngoài Git. Để tạo lại, xem [hướng dẫn phát triển](../../docs/development.md).
+**Bộ cài dành cho Chrome máy tính đã được đối chiếu với mã nguồn tại `bb5d4e6`.** Xem [cách cài](../../docs/huong-dan.md), [thư mục cài trực tiếp](../../release/attention/), `attention-1.0.0.zip` và `attention-1.0.0.sha256`. Bộ cài nằm trên máy này, ngoài Git. Để tạo lại, xem [hướng dẫn phát triển](../../docs/development.md).
 
 Điểm cần kiểm tra trên tài khoản của bạn là bố cục Facebook sau đăng nhập. Video có hình và âm thanh đã được thử trong Chromium với trang kiểm soát được. Trang Watch công khai chỉ trả biểu mẫu đăng nhập. Reddit từ chối kết nối.
 
@@ -8,12 +8,12 @@
 
 | Phần đã chốt | Kết quả quan sát được |
 |---|---|
-| Một lần bấm để quay lại việc chính | [Tab mới](../../docs/images/new-tab-en.png) đặt một việc ở giữa. Thử thêm, sửa, hoàn thành, thay việc và mở URL đã lưu. Nút trên [màn nhắc](../../docs/images/gate-vi.png) đưa về đúng tài liệu, tiếp tục cùng mã phiên và số giây còn lại. |
+| Một lần bấm để quay lại việc chính | [Tab mới](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/new-tab-en.png) đặt một việc ở giữa. Thử thêm, sửa, hoàn thành, thay việc và mở URL đã lưu. Nút trên [màn nhắc](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/gate-vi.png) đưa về đúng tài liệu, tiếp tục cùng mã phiên và số giây còn lại. |
 | Mục tiêu theo ngày và Pomodoro | Báo thức tiếp theo ở 04:00 theo đồng hồ máy. Khi mở lại với dữ liệu hôm trước, mục tiêu hết hạn, ghi chú và danh sách việc được giữ. [Thử nghiệm vòng đời](../../tests/e2e/lifecycle.spec.ts) chạy đủ một phút, khởi động lại tiến trình nền, kiểm tra chuyển sang giờ nghỉ và ghi đúng một phút. |
-| Tiện ích tab mới | Có ảnh theo ngày, đồng hồ, lời chào theo tên, trích dẫn, thời tiết tự chọn, liên kết, tìm kiếm qua Chrome, việc nhỏ, ghi chú, tuỳ chỉnh, [chế độ tập trung](../../docs/images/focus.png) và thống kê. Đã thử lưu và tải lại, mục tiêu dài, bàn phím, màn hình hẹp và dữ liệu riêng. |
-| Song ngữ | Mặc định English. [Cửa sổ trên thanh công cụ](../../docs/images/popup.png) là nơi đổi ngôn ngữ. Đã mở cửa sổ thật trong Chrome, chuyển sang tiếng Việt và cấp quyền Facebook. Dữ liệu đã nhập không bị dịch hoặc xóa. |
+| Tiện ích tab mới | Có ảnh theo ngày, đồng hồ, lời chào theo tên, trích dẫn, thời tiết tự chọn, liên kết, tìm kiếm qua Chrome, việc nhỏ, ghi chú, tuỳ chỉnh, [chế độ tập trung](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/focus.png) và thống kê. Đã thử lưu và tải lại, mục tiêu dài, bàn phím, màn hình hẹp và dữ liệu riêng. |
+| Song ngữ | Mặc định English. [Cửa sổ trên thanh công cụ](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/popup.png) là nơi đổi ngôn ngữ. Đã mở cửa sổ thật trong Chrome, chuyển sang tiếng Việt và cấp quyền Facebook. Dữ liệu đã nhập không bị dịch hoặc xóa. |
 | Lọc bảng tin | [44 vùng trên 12 trang](../../src/feeds/catalog.ts) đều đã được ẩn và hiện lại riêng trên trang thử. [Kiểm thử tích hợp](../../tests/e2e/sites.spec.ts) cấp quyền theo trang. Có giao diện sáng và tối, chọn vùng, bộ câu nhắc riêng, nhập và xuất CSV, tạm hiện bảng tin và kết thúc sớm. |
-| Bảo vệ Facebook | [Thử nghiệm](../../tests/e2e/protection.spec.ts) bao gồm Stories, lối vào Reels, Watch, đường dẫn trực tiếp, lịch sử, đổi nguồn, video thêm muộn, [video trong bài](../../docs/images/inline-video.png), nhóm, trang cá nhân và phần trò chuyện cần giữ. Tạm hiện bảng tin vẫn giữ khóa video. |
+| Bảo vệ Facebook | [Thử nghiệm](../../tests/e2e/protection.spec.ts) bao gồm Stories, lối vào Reels, Watch, đường dẫn trực tiếp, lịch sử, đổi nguồn, video thêm muộn, [video trong bài](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/inline-video.png), nhóm, trang cá nhân và phần trò chuyện cần giữ. Tạm hiện bảng tin vẫn giữ khóa video. |
 | Lưu tại máy | Bản kê khai không có quyền trang web bắt buộc. Tiến trình nền kiểm tra lệnh và ghi dữ liệu phiên bản 1. Thử đọc từ mã trên trang bị từ chối cả quyền đọc toàn bộ kho lẫn lệnh đọc trạng thái. Dữ liệu dùng cho lời nhắc không có URL công việc, ghi chú hay tên riêng trong cài đặt. |
 
 ## Các phép kiểm tra có thể chạy lại
@@ -22,7 +22,7 @@ Máy thử chạy Linux, Node.js 26.15.1, pnpm 12.30.1 và Chrome for Testing 16
 
 - `pnpm format:check`, `pnpm typecheck`, `pnpm build` và `pnpm zip` thành công.
 - `pnpm test` đạt **99/99** trong 12 tệp. Chạy lại 29 phép thử liên quan đến ngày, thống kê và nội dung theo ngày ở múi giờ America/New_York đạt **29/29**. Đây là một tập con của 99 phép thử.
-- `pnpm e2e` đạt **13/13** trong 5,2 phút trên bộ cài giải nén từ chính ZIP giao kèm. Xem [kết quả từng bài và các trang công khai](./attention-test-results.txt).
+- `pnpm e2e` đạt **13/13** trong 5,2 phút trên bộ cài giải nén từ chính ZIP giao kèm. Xem [kết quả từng bài và các trang công khai](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/plans/reports/attention-test-results.txt).
 - `node scripts/package-release.mjs` so sánh 34 tệp của bản dựng và ZIP sau giải nén, kiểm tra quyền, tám ảnh và dấu vết môi trường phát triển. So sánh độc lập hai thư mục bằng `diff -qr` và hai ZIP bằng `cmp` đều trùng khớp. `unzip -tq` và `sha256sum --check` đều đạt.
 - Trong bản sao tạm, đóng gói hai lần thành công. Thử thêm tệp tự sửa hoặc thay tệp kiểm tra bằng liên kết tượng trưng đều khiến lệnh dừng và giữ nguyên dữ liệu.
 - SHA-256 của bản giao là `1869c6d8408de55160310b047fe12bb13123aea3d8a8423c1acc70aca1a21114`.
@@ -31,7 +31,7 @@ Máy thử chạy Linux, Node.js 26.15.1, pnpm 12.30.1 và Chrome for Testing 16
 
 **Nút xem xuất hiện sau 183,995 giây tính từ khi bắt đầu mở trang**, trong đó có 3,6 giây ở tab khác. Đồng hồ không thay đổi trong khoảng rời tab và tiếp tục khi quay lại. Phép đo gồm cả thời gian mở trang và đợi trình duyệt cập nhật nút.
 
-[Bài kiểm tra trọn ba phút](../../tests/e2e/video-time.spec.ts) dùng video WebM có tiếng và hình, đồng hồ thật và [màn khóa tiếng Anh](../../docs/images/gate-en.png). Trình duyệt tắt chế độ giả lập tiêu điểm khi thử đổi tab. Trước khi bấm xem, trình phát phải dừng, bị tắt tiếng và bị che. Sau khi bấm, video chạy có âm thanh. Thay nguồn ngay trên cùng phần tử hoặc chuyển đến Reel khác phải khóa lại từ đầu.
+[Bài kiểm tra trọn ba phút](../../tests/e2e/video-time.spec.ts) dùng video WebM có tiếng và hình, đồng hồ thật và [màn khóa tiếng Anh](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/gate-en.png). Trình duyệt tắt chế độ giả lập tiêu điểm khi thử đổi tab. Trước khi bấm xem, trình phát phải dừng, bị tắt tiếng và bị che. Sau khi bấm, video chạy có âm thanh. Thay nguồn ngay trên cùng phần tử hoặc chuyển đến Reel khác phải khóa lại từ đầu.
 
 Bài thử khác mở đồng thời hai video và đưa tiêu điểm lên thanh địa chỉ. Số giây của tab nền đứng yên, mất tiêu điểm thì cả hai dừng. Trang mới có ảnh bìa phải đợi nhận diện được nguồn. Trạng thái hiển thị và tiêu điểm là tín hiệu trình duyệt cung cấp. Tiện ích không đo ánh mắt.
 

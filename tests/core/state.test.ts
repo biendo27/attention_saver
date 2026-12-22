@@ -37,6 +37,7 @@ describe('editing a daily goal', () => {
 describe('storage', () => {
   it('defaults to English, opt-in sites and catalog region defaults', () => {
     expect(empty.language).toBe('en')
+    expect(empty.prefs.theme).toBe('system')
     expect(empty.quotes).toEqual({ builtIn: true, lists: [] })
     for (const { id, regions } of sites) {
       expect(empty.sites[id]).toMatchObject({ enabled: false, theme: 'system', snoozedUntil: 0 })
@@ -61,7 +62,7 @@ describe('storage', () => {
       goal: { text: 'Focus', done: false, url: '' },
       language: 'vi',
       notes: ' saved ',
-      prefs: { name: 'An', focusMinutes: 25, breakMinutes: 5 },
+      prefs: { name: 'An', focusMinutes: 25, breakMinutes: 5, theme: 'system' },
       sites: {
         facebook: {
           enabled: true,
@@ -72,6 +73,18 @@ describe('storage', () => {
     expect(restoreState(JSON.parse(JSON.stringify(running)), now)).toEqual(running)
     expect(() => restoreState({ ...running, schemaVersion: 2 }, now)).toThrow(/version/)
     expect(() => restoreState({ ...running, timer: { ...running.timer, remainingMs: -1 } }, now)).toThrow()
+  })
+
+  it('restores the default theme for existing records and preserves explicit theme overrides', () => {
+    const { theme: _, ...prefs } = planned.prefs
+    const restored = restoreState({ ...planned, prefs }, now)
+    expect(restored.prefs.theme).toBe('system')
+    for (const theme of ['dark', 'light', 'system', 'sun'] as const) {
+      const updated = applyAction(restored, { type: 'preferences', patch: { theme } }, now)
+      expect(restoreState(updated, now).prefs.theme).toBe(theme)
+      expect(updated.sites).toEqual(restored.sites)
+    }
+    expect(() => restoreState({ ...restored, prefs: { ...prefs, theme: 'unknown' } }, now)).toThrow()
   })
 })
 
@@ -270,6 +283,8 @@ describe('serialized writes', () => {
         { focusMinutes: 181 },
         { breakMinutes: 60.5 },
         { showClock: 'true' },
+        { theme: true },
+        { theme: 'unknown' },
         { unknown: true },
         { city: { name: 'X', latitude: 91, longitude: 0 } },
       ].map((patch) => ({ type: 'preferences', patch })),

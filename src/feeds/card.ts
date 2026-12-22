@@ -1,5 +1,6 @@
 import type { FeedView, Labels } from '../core/contracts'
 import { landscape } from '../ui/landscape'
+import { brandLabel } from '../ui/brand'
 import { createQuoteWidget } from './quote-widget'
 import css from './card.css?inline'
 
@@ -28,7 +29,7 @@ export function createCard() {
   back.setAttribute('aria-live', 'polite')
   back.type = 'button'
   const footer = document.createElement('footer')
-  title.className = 'mark'
+  const label = brandLabel(title)
   back.className = 'primary'
   goal.dir = 'auto'
   footer.append(back)
@@ -61,7 +62,7 @@ export function createCard() {
       else dark?.removeEventListener('change', theme)
       theme()
       title.hidden = !priority
-      setText(title, (priority?.done ? copy.done : copy.goal)[l])
+      setText(label, (priority?.done ? copy.done : copy.goal)[l])
       const heading = priority?.text || copy.empty[l]
       setText(goal, heading)
       goal.classList.toggle('long', heading.length > 64)

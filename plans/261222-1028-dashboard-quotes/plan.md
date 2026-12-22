@@ -27,4 +27,4 @@ Bản đầu lấy bố cục, cỡ chữ và thao tác từ [tab mới Momentum
 - [x] Chạy kiểm thử đơn vị và trình duyệt trong hồ sơ riêng, thử nâng cấp và xác nhận dữ liệu còn nguyên. Dựng và kiểm tra bộ cài trước khi cập nhật thư mục ổn định. Giữ nguyên ZIP 1.2.0 để quay lại.
 - [x] Cập nhật hướng dẫn, ảnh và báo cáo. Xác minh bộ cài, đường dẫn và trạng thái Git cục bộ.
 
-Xem [báo cáo và ảnh](../reports/261222-1028-design-quotes.md), [kết quả từng bài thử](../reports/261222-1028-tests-attention-1.3.0.txt) và [cách cập nhật](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ).
+Xem [báo cáo và ảnh](../reports/261222-1028-design-quotes.md), [kết quả từng bài thử](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/plans/reports/261222-1028-tests-attention-1.3.0.txt) và [cách cập nhật](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ).

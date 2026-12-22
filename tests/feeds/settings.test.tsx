@@ -35,6 +35,7 @@ it('calls grants synchronously, dispatches local changes and saves a Vietnamese 
         celsius: true,
         showQuote: true,
         showPhoto: true,
+        theme: 'system',
         focusMinutes: 25,
         breakMinutes: 5,
       },

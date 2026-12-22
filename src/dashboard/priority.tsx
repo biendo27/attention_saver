@@ -52,8 +52,7 @@ export function useSession({ state, t, run, draft }: Pick<EditorProps, 'state' |
         if (e.repeat && e.key === 'Enter') e.preventDefault()
       }}
     >
-      {goal?.url ? <ArrowUpRight /> : <Scan />}
-      <span>{label}</span>
+      <Scan aria-hidden="true" />
     </button>
   )
   return { startButton, primary, pending, expanded, setHidden, start }

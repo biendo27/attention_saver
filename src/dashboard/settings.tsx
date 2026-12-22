@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DashboardProps, Preferences } from '../core/contracts'
 import type { Commands } from './helpers'
-import { CityPicker } from './weather'
+import { ThemeSettings } from './theme-settings'
+import { CityPicker, SavedCity } from './weather'
 
 type Props = Commands & Pick<DashboardProps, 'findCities'> & { prefs: Preferences }
 type Field = 'name' | 'focusMinutes' | 'breakMinutes'
@@ -49,8 +50,13 @@ function PreferenceField({ field, prefs, t, run }: Omit<Props, 'findCities'> & {
         max={number ? max : undefined}
         aria-invalid={invalid}
         value={value}
+        onMouseEnter={({ currentTarget: el }) => {
+          if (!number && el.scrollWidth > el.clientWidth) el.title = el.value
+        }}
+        onMouseLeave={({ currentTarget: el }) => el.removeAttribute('title')}
         onBlur={save}
         onChange={(e) => {
+          e.currentTarget.removeAttribute('title')
           setDraft(e.target.value)
           setInvalid(false)
         }}
@@ -73,12 +79,10 @@ function PreferenceField({ field, prefs, t, run }: Omit<Props, 'findCities'> & {
 export function Settings({ prefs, findCities, t, run }: Props) {
   return (
     <>
-      <PreferenceField field="name" {...{ prefs, t, run }} />
-      <div className="ad-times">
-        {(['focusMinutes', 'breakMinutes'] as const).map((field) => (
-          <PreferenceField key={field} field={field} {...{ prefs, t, run }} />
-        ))}
-      </div>
+      {(['name', 'focusMinutes', 'breakMinutes'] as const).map((field) => (
+        <PreferenceField key={field} field={field} {...{ prefs, t, run }} />
+      ))}
+      <ThemeSettings {...{ prefs, findCities, t, run }} />
       <div className="ad-toggles">
         {(['showClock', 'clock24', 'showGreeting', 'showPhoto', 'showQuote', 'showWeather'] as const).map(
           (key) =>
@@ -94,7 +98,10 @@ export function Settings({ prefs, findCities, t, run }: Props) {
             ),
         )}
       </div>
-      {(prefs.showWeather || prefs.city) && <WeatherOptions {...{ prefs, findCities, t, run }} />}
+      {prefs.showWeather && <WeatherOptions {...{ prefs, findCities, t, run }} />}
+      {!prefs.showWeather && prefs.city && prefs.theme !== 'sun' && (
+        <SavedCity city={prefs.city} t={t} run={run} />
+      )}
     </>
   )
 }
@@ -128,7 +135,7 @@ export function WeatherOptions({ prefs, findCities, t, run, close }: Props & { c
           <option value="F">°F</option>
         </select>
       </div>
-      <CityPicker {...{ t, run, findCities, city: prefs.city }} />
+      {(close || prefs.theme !== 'sun') && <CityPicker {...{ t, run, findCities, city: prefs.city }} />}
     </div>
   )
 }

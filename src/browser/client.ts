@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import type { DashboardProps, Dispatch } from '../core/contracts'
 import { send, type UiView } from '../core/protocol'
 import { watchDay } from './day-boundary'
+import { useTheme } from './theme'
 
 export function useAttention() {
   const [state, setState] = useState<UiView | null>(null)
+  useTheme(state?.prefs)
   const [unavailable, setUnavailable] = useState(false)
   const accept = useCallback((next: UiView) => {
     setUnavailable(false)

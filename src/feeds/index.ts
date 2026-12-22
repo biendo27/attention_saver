@@ -20,25 +20,37 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
   let wake = 0
   let pending = 0
   let disposed = false
+  const layout =
+    typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => place(entry))
 
-  function place() {
+  function removeCard() {
+    if (quote !== 'absent') onCard?.(false)
+    quote = 'absent'
+    column.reset()
+    clearance?.dispose()
+    clearance = undefined
+    card.remove()
+  }
+
+  function place(sample?: IntersectionObserverEntry) {
+    layout?.disconnect()
+    layout?.takeRecords()
     window.clearTimeout(pending)
     pending = 0
     if (disposed || !document.documentElement) return
     if (path !== location.pathname) return refresh()
     if (sheet.textContent && !sheet.isConnected) document.documentElement.append(sheet)
     anchor = target ? document.querySelector(target) : null
-    if (!anchor) {
-      if (quote !== 'absent') onCard?.(false)
-      quote = 'absent'
-      column.reset()
-      clearance?.dispose()
-      clearance = undefined
-      card.remove()
+    if (!anchor) return removeCard()
+    if (anchor.previousElementSibling === card.host) return
+    // A page can still dirty styles in its own resize callback. Consume the
+    // browser's geometry snapshot without forcing a style or layout flush.
+    const parent = anchor.parentElement
+    if (layout && parent && sample?.target !== parent) {
+      layout.observe(parent)
       return
     }
-    if (anchor.previousElementSibling === card.host) return
-    if (!column.settled(anchor)) {
+    if (!column.settled(anchor, sample?.boundingClientRect)) {
       pending = window.setTimeout(place, 100)
       return
     }
@@ -53,10 +65,11 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
     column.reset()
     clearance?.dispose()
     anchor.before(card.host)
-    clearance = clearToolbars(card.host)
+    clearance = clearToolbars(card.host, view.siteId)
   }
 
   function refresh() {
+    const previous = path
     path = location.pathname
     const { enabled, snoozedUntil, regions } = view.preferences
     const remaining = snoozedUntil - Date.now()
@@ -64,6 +77,8 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
     window.clearTimeout(pending)
     if (enabled && remaining > 0) wake = window.setTimeout(refresh, Math.min(remaining, 2147483647))
     const normalized = path.replace(/\/+$/, '') || '/'
+    // YouTube can reuse a single column between Home, Gaming and Podcasts.
+    if (previous && (previous.replace(/\/+$/, '') || '/') !== normalized) removeCard()
     const site = rules.find((s) => s.id === view.siteId)
     const active =
       enabled && remaining <= 0
@@ -131,6 +146,7 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
     },
     dispose() {
       observer.disconnect()
+      layout?.disconnect()
       window.clearInterval(poll)
       window.clearTimeout(wake)
       window.clearTimeout(pending)

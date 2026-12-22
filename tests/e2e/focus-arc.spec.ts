@@ -1,4 +1,4 @@
-import { button, expect, setGoal, state, test } from './browser'
+import { openSettings, button, expect, setGoal, state, test } from './browser'
 import type { Page } from '@playwright/test'
 
 async function arcTime(tab: Page) {
@@ -17,12 +17,12 @@ test('the arc advances between seconds and tracks real elapsed time across pause
 }) => {
   const { tab } = app
   await setGoal(tab, 'Write first draft')
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   const minutes = tab.getByLabel('Focus (min)')
   await minutes.fill('1')
   await minutes.press('Enter')
   await expect.poll(async () => (await state(tab)).prefs.focusMinutes).toBe(1)
-  await button(tab, 'Close').click()
+  await tab.keyboard.press('Escape')
   await button(tab, 'Start now').click()
   const path = tab.locator('main .ad-arc-progress')
   await expect(path).toHaveCount(1)
@@ -103,7 +103,7 @@ test('the open arc frames the remaining time, priority and pause control across 
   const popup = await open('popup.html')
   for (const vi of [false, true]) {
     if (vi) {
-      await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+      await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
       await expect(button(tab, 'Tạm dừng')).toBeVisible()
     }
     await tab.bringToFront()

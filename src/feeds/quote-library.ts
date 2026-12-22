@@ -71,34 +71,34 @@ export const originals: (Labels & { author?: string })[] = [
 export const facebookPrompts: Labels[] = [
   {
     vi: 'Mồm thì kêu đéo có thời gian. Thế đứa nào vừa mở Facebook đấy?',
-    en: 'You keep saying you’ve got no fucking time. Who just opened Facebook?',
+    en: '‘I don’t have time.’ Weird. Who the fuck just opened Facebook?',
   },
   {
     vi: 'Lại ‘lướt tí thôi’ à? Lần trước cái ‘tí’ đấy ngốn mẹ bao lâu?',
-    en: '‘Just a quick scroll’ again? How much of your day did that bullshit cost you last time?',
+    en: '‘Just a quick scroll.’ Last time you said that, it was daylight out.',
   },
   {
     vi: 'Mày cài cả tiện ích để chặn Facebook rồi vẫn mò vào đây. Mày đang né cái đéo gì?',
-    en: 'You installed a blocker and still came back. What the fuck are you avoiding?',
+    en: 'You installed a Facebook blocker and came back to visit it. What are you dodging this hard?',
   },
   {
     vi: 'Facebook trả mày bao nhiêu mà mày chăm vào đây hơn chăm lo cho đời mình thế?',
-    en: 'How much does Facebook pay you to show up here more often than you show up for yourself?',
+    en: 'Does Facebook pay overtime? You clock in here way more than you show up for your own damn life.',
   },
   {
     vi: 'Đéo ai làm hộ mày đâu. Mày định ngồi đây xem người khác sống đến bao giờ?',
-    en: 'Nobody’s doing your work for you. How long are you going to sit here watching other people live?',
+    en: 'You can watch everyone else live their lives all day. Who’s doing your shit while you watch?',
   },
   {
     vi: 'Chuyện thiên hạ có cái đéo gì gấp hơn việc mày đã hứa sẽ làm?',
-    en: 'What the fuck is so urgent about someone else’s feed that your own plans can wait?',
+    en: 'What’s the emergency on Facebook? Did some asshole from high school buy another boat?',
   },
   {
     vi: 'Tối nay lại tự chửi mình vì phí cả ngày. Sao đéo làm ngay bây giờ?',
-    en: 'Planning to beat yourself up tonight for wasting the day? Why not start the damn thing now?',
+    en: 'You’re gonna call yourself an asshole tonight for blowing the day. Prove yourself wrong.',
   },
   {
     vi: 'Mày mở Facebook để làm gì? Đéo trả lời được thì còn ở đây làm gì nữa?',
-    en: 'What did you open Facebook for? If you can’t answer, why the fuck are you still here?',
+    en: 'Why’d you open Facebook? If you’re still thinking, close the fucking tab.',
   },
 ]

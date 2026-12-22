@@ -1,16 +1,11 @@
 @import '../../ui/surfaces.css';
 
 /* Chrome paints the toolbar popup on its own opaque window. */
-:root {
-  color-scheme: dark;
+:root[data-theme='dark'] {
   --ui-surface: #202124;
-  --ui-text: #fff;
-  --ui-muted: #ffffffbf;
-  --ui-hover: #ffffff17;
-  --ui-active: #ffffff24;
-  --ui-line: #ffffff20;
-  --ui-danger: #ffb9ac;
-  --ui-ring: #fff;
+  --ui-accent: #85e2bf;
+}
+:root {
   --ui-radius: 7px;
   background: var(--ui-surface);
   color: var(--ui-text);
@@ -18,98 +13,152 @@
 }
 body {
   width: 312px;
+  max-width: 100%;
   font: inherit;
   color: inherit;
 }
 main {
-  padding: 12px;
-  background: linear-gradient(145deg, #ffffff09, transparent);
+  padding: var(--ui-space);
 }
-h1,
-.enabled {
+header,
+h1 {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+header {
+  padding: 0 2px var(--ui-space) 10px;
+  justify-content: space-between;
 }
 h1 {
-  font-size: 18px;
-  font-weight: 560;
+  font-size: 17px;
+  font-weight: 590;
   letter-spacing: -0.025em;
-  margin: 4px 8px 16px;
-}
-fieldset {
-  border: 0;
-  padding: 0 0 12px;
-  margin: 0 0 4px;
-  border-bottom: 1px solid var(--ui-line);
-}
-.choices {
-  display: flex;
-  gap: 4px;
-}
-label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  min-height: var(--ui-touch);
-  color: var(--ui-muted);
-  border-radius: var(--ui-radius);
-  transition: background-color var(--ui-press);
-}
-input {
-  position: absolute;
-  inset: 0;
   margin: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
 }
-label:has(:checked) {
-  background: var(--ui-active);
+.language {
+  position: relative;
+  color: var(--ui-muted);
+}
+.language select {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-radius: var(--ui-radius);
+  min-height: var(--ui-touch);
+  padding: 0 29px 0 10px;
+  font-size: var(--ui-small);
+  text-align: end;
+}
+.language svg {
+  pointer-events: none;
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+}
+option {
+  background: var(--ui-surface);
   color: var(--ui-text);
-  font-weight: 600;
 }
-label:has(:focus-visible) {
-  outline: 2px solid var(--ui-ring);
-  outline-offset: 1px;
-}
-label:not(:has(:checked)):hover,
-button:hover:enabled {
+button:hover:enabled,
+select:hover:enabled {
   background: var(--ui-hover);
+  color: var(--ui-text);
 }
 button,
-.enabled {
+select {
+  outline-offset: -2px;
+}
+button {
   width: 100%;
   justify-content: flex-start;
   gap: 12px;
-  min-height: var(--ui-touch);
-  padding: 10px 12px;
+  padding: 9px 12px;
   font-weight: 490;
   text-align: start;
 }
 svg {
   color: var(--ui-muted);
 }
-.enabled svg {
-  color: #a8e7cd;
+.summary {
+  background: var(--ui-hover);
+  min-height: 48px;
 }
-.enabled small {
+.summary:hover:enabled,
+.summary[aria-expanded='true'] {
+  background: var(--ui-active);
+}
+.summary svg:first-child {
+  color: var(--ui-accent);
+}
+.summary[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+small {
   display: block;
   color: var(--ui-muted);
   font-size: var(--ui-small);
+  font-weight: 430;
 }
-.settings svg:last-child {
+#site-list {
+  margin-top: 4px;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#site-list button {
+  justify-content: space-between;
+}
+.toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 32px;
+  height: 19px;
+  border-radius: 12px;
+  padding: 3px;
+  background: var(--ui-control);
+}
+.toggle::before {
+  content: '';
+  background: var(--ui-surface);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  transition: transform var(--ui-press);
+}
+[aria-checked='true'] .toggle {
+  background: var(--ui-accent);
+}
+[aria-checked='true'] .toggle::before {
+  transform: translateX(13px);
+}
+.destinations {
+  margin-top: var(--ui-space);
+  padding-top: 4px;
+  border-top: 1px solid var(--ui-line);
+}
+button svg:last-child {
   margin-left: auto;
   width: 16px;
 }
-[role='alert'] {
-  color: var(--ui-danger);
+p {
   margin: var(--ui-space) 12px;
 }
+[role='alert'] {
+  color: var(--ui-danger);
+}
 @media (forced-colors: active) {
-  label:has(:checked) {
-    text-decoration: underline;
+  .toggle {
+    border: 1px solid ButtonText;
+  }
+  .toggle::before {
+    background: ButtonText;
+  }
+  [aria-checked='true'] .toggle {
+    border-color: Highlight;
   }
 }

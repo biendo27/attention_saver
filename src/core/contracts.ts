@@ -23,6 +23,7 @@ export interface Preferences {
   celsius: boolean
   showQuote: boolean
   showPhoto: boolean
+  theme: SiteTheme | 'sun'
   focusMinutes: number
   breakMinutes: number
 }
@@ -102,6 +103,7 @@ export interface SiteInfo {
   regions: { id: string; label: Labels; defaultOn: boolean }[]
 }
 export interface VideoView {
+  theme?: SiteTheme
   retryLabel?: string
   language: Language
   goal: Pick<Goal, 'text' | 'done'> | null

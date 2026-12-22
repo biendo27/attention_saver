@@ -1,6 +1,6 @@
 # Attention 1.0.1 · Facebook, ngày 22/12/2026
 
-**Đã sửa lỗi Reels đứng ở 03:00 trên máy tính.** Khi thử lại trên Facebook sau đăng nhập, đồng hồ đã đếm, dừng khi mất tiêu điểm và tiếp tục khi quay lại. Màn chặn hiện câu hỏi mới và việc đã chọn. [Thư mục cài](../../release/attention/) · [ZIP 1.0.1](../../release/attention-1.0.1.zip) · [Hướng dẫn cập nhật](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ).
+**Đã sửa lỗi Reels đứng ở 03:00 trên máy tính.** Khi thử lại trên Facebook sau đăng nhập, đồng hồ đã đếm, dừng khi mất tiêu điểm và tiếp tục khi quay lại. Màn chặn hiện câu hỏi mới và việc đã chọn. [Thư mục cài](../../release/attention/) · `attention-1.0.1.zip` · [Hướng dẫn cập nhật](../../docs/huong-dan.md#cập-nhật-từ-phiên-bản-cũ).
 
 ## Trên Facebook thật
 
@@ -17,14 +17,14 @@ Trình phát thực gắn `MediaSourceHandle` vào `video.srcObject`. Cả `src`
 
 [Câu hỏi trên video](../../src/video/cover.ts) phân biệt chưa đặt mục tiêu, đang làm và đã xong. [Tám câu trên bảng tin Facebook](../../src/feeds/quotes.ts) luân phiên theo ngày. Bộ trích dẫn trên tab mới, 11 trang khác và nội dung tự nhập đều được giữ nguyên. Ảnh bên dưới là ảnh thử có dữ liệu mẫu.
 
-[Reels tiếng Việt](../../docs/images/1.0.1/gate-vi.png) · [Reels tiếng Anh](../../docs/images/1.0.1/gate-en.png) · [Video trong bài](../../docs/images/1.0.1/inline-video.png) · [Bảng tin Facebook](../../docs/images/1.0.1/facebook-feed-vi.png)
+[Reels tiếng Việt](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.0.1/gate-vi.png) · [Reels tiếng Anh](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.0.1/gate-en.png) · [Video trong bài](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.0.1/inline-video.png) · [Bảng tin Facebook](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/docs/images/1.0.1/facebook-feed-vi.png)
 
 ## Kiểm thử trong Chromium
 
-Mã nguồn `6da70c5` đạt **102/102 kiểm thử Vitest** và **16/16 trường hợp riêng biệt trong Chrome for Testing**. [Kết quả từng bài](./facebook-1.0.1-results.txt) được tổng hợp từ hai lượt chạy trên màn hình ảo riêng và lượt chạy lại nhóm bảo vệ Facebook sau khi thêm thử nghiệm cuộc gọi. Các bài trùng được tính một lần. Không có quyền mới so với bản 1.0.0.
+Mã nguồn `6da70c5` đạt **102/102 kiểm thử Vitest** và **16/16 trường hợp riêng biệt trong Chrome for Testing**. [Kết quả từng bài](https://github.com/biendo27/attention_saver/blob/1ca5dc9c3adb2dda0b7ef81540d1c8c0a4cec604/plans/reports/facebook-1.0.1-results.txt) được tổng hợp từ hai lượt chạy trên màn hình ảo riêng và lượt chạy lại nhóm bảo vệ Facebook sau khi thêm thử nghiệm cuộc gọi. Các bài trùng được tính một lần. Không có quyền mới so với bản 1.0.0.
 
 - Trước khi sửa, [bài thử với nguồn từ worker](../../tests/e2e/media-source.spec.ts) chờ 6 giây, mong đợi còn nhiều nhất 177 giây nhưng vẫn thấy 180. Tệp WebM ban đầu có vài gói dữ liệu sai thứ tự thời gian đối với MediaSource. Đã đóng gói lại theo thứ tự được hỗ trợ và xác minh mã băm riêng của luồng hình và tiếng không đổi.
 - Với nguồn mới, nút xem xuất hiện sau 181,1 giây kể từ khi gắn nguồn, gồm thời gian nạp và khoảng lấy mẫu một giây. Phải bấm mới phát có tiếng. Thay nguồn trên cùng phần tử sau khi mở khóa lập tức yêu cầu chờ lại.
 - [Video có URL](../../tests/e2e/video-time.spec.ts) vẫn yêu cầu đủ 180 giây có tiêu điểm. Đã đo 183,803 giây tính từ lúc mở trang, bao gồm 3,6 giây ở tab khác. Đây là phép kiểm tra thời gian chờ bắt buộc của từng trường hợp, mỗi trường hợp chạy trọn một lần trên bản giao.
 - Đã thử [cuộc gọi cạnh video trong nhóm](../../tests/e2e/protection.spec.ts) với luồng do trình duyệt tạo, không truy cập camera hay micro. Luồng gọi phát được, không bị tắt tiếng hoặc bị che, trong khi video bên cạnh vẫn khóa.
-- Đã chạy `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm zip` và kiểm tra 34 tệp bằng `node scripts/package-release.mjs`. [Mã SHA-256](../../release/attention-1.0.1.sha256) xác minh ZIP 4.232.015 byte. Bản 1.0.0 vẫn có trong [kho lưu cục bộ](../../release/attention-1.0.0.zip).
+- Đã chạy `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm zip` và kiểm tra 34 tệp bằng `node scripts/package-release.mjs`. `attention-1.0.1.sha256` xác minh ZIP 4.232.015 byte. Bản 1.0.0 vẫn có trong `attention-1.0.0.zip`.

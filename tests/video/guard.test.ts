@@ -72,6 +72,7 @@ it('challenges the actual decision before, during and after a goal in both langu
   video()
   guard = mountVideoGuard(view)
   const copy = () => ['strong', 'p', 'h2'].map((tag) => shadow().querySelector(tag)!.textContent)
+  expect(shadow().querySelector('strong.mark > svg circle')?.getAttribute('fill')).toBe('#ffc450')
   expect(copy()).toEqual([
     'Wake the fuck up!',
     'You’ve got 3 minutes for this crap but haven’t picked one damn thing to do today?',

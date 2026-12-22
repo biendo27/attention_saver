@@ -78,7 +78,7 @@ test('the cursor and draft survive a toolbar language change', async ({ app: { t
   const text = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
   await text.fill('Viết nốt phần kết')
   const popup = await open('popup.html')
-  await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
   const goal = tab.getByRole('textbox', { name: 'Hôm nay, điều gì quan trọng nhất?' })
   await expect(goal).toHaveValue('Viết nốt phần kết')
   await popup.close()

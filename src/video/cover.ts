@@ -1,5 +1,6 @@
 import type { Labels, VideoView } from '../core/contracts'
 import { landscape } from '../ui/landscape'
+import { brandLabel } from '../ui/brand'
 import style from './cover.css?inline'
 
 const warning = {
@@ -35,7 +36,7 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   const article = document.createElement('article')
   const title = document.createElement('strong')
   title.id = 'title'
-  title.className = 'mark'
+  const label = brandLabel(title)
   const prompt = document.createElement('p')
   const goal = document.createElement('h2')
   goal.dir = 'auto'
@@ -77,10 +78,17 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     if (e.target === back) leave()
     else if (e.target === watch) choose()
   })
-  function update({ language, goal: task, retryLabel }: VideoView) {
+  const dark = window.matchMedia?.('(prefers-color-scheme: dark)')
+  let theme: VideoView['theme']
+  function applyTheme() {
+    host.toggleAttribute('data-attention-dark', theme === 'dark' || (theme === 'system' && !!dark?.matches))
+  }
+  function update({ language, goal: task, retryLabel, theme: preference = 'system' }: VideoView) {
+    theme = preference
+    applyTheme()
     const vi = language === 'vi'
     section.lang = language
-    title.textContent = warning.title[language]
+    label.textContent = warning.title[language]
     prompt.textContent = warning[!task ? 'empty' : task.done ? 'done' : 'active'][language]
     goal.textContent = !task
       ? vi
@@ -92,6 +100,8 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     back.textContent = retryLabel ?? (vi ? 'Quay lại làm việc' : 'Get back to work')
   }
   function timer(ms: number, selected: boolean, vi: boolean) {
+    // Reuse the guard's refresh instead of attaching a media listener per player.
+    if (theme === 'system') applyTheme()
     const seconds = Math.ceil(ms / 1000)
     const text = seconds
       ? `0${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
