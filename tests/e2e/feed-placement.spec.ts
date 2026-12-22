@@ -1,0 +1,184 @@
+import { accessible, button, expect, permission, protect, setGoal, test } from './browser'
+
+// Recreate the desktop home column without any account contents. Facebook
+// can replace the provisional feed and then finish sizing the composer.
+const facebookHome = `<!doctype html>
+<style>
+body{margin:0;background:#f0f2f5}
+header{height:56px;background:white}
+main{margin:16px auto;max-width:680px}
+#column{width:88%}
+#composer{height:0;background:white}
+#column.final{width:100%}
+.final #composer{height:62px}
+</style>
+<header></header>
+<main role="main">
+ <div id="column"><div role="feed">Preparing feed</div></div>
+</main>
+<script>
+const samples = window.samples = []
+const t0 = performance.now()
+function sample(t) {
+  const el = document.querySelector('attention-feed')
+  const style = el && getComputedStyle(el)
+  const r = el?.getBoundingClientRect()
+  const visible = r?.height > 0 && style.visibility === 'visible' && Number(style.opacity) > 0
+  const frame = visible ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(',') : null
+  if (samples.at(-1)?.frame !== frame) samples.push({ms: Math.max(0,Math.round(t-t0)), frame})
+  if (t-t0 < 3500) requestAnimationFrame(sample)
+}
+requestAnimationFrame(sample)
+setTimeout(() => {
+  document.querySelector('#column').outerHTML =
+    '<div id="column"><div id="composer"></div><div class="x1hc1fzr x1unhpq9 x6o7n8i">Feed</div></div>'
+}, 100)
+setTimeout(() => {
+  document.querySelector('#composer').style.height='34px'
+}, 215)
+setTimeout(() => {
+  document.querySelector('#composer').removeAttribute('style')
+  document.querySelector('#column').className='final'
+}, 335)
+</script>`
+
+test('a staged Facebook home load paints one finished card without flashing or shifting', async ({ app }) => {
+  await setGoal(app.tab, 'Write the project proposal')
+  await protect(app)
+  await app.context.route('https://web.facebook.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: facebookHome }),
+  )
+  const page = await app.open('https://web.facebook.com/')
+  const ui = await accessible(page)
+  const card = page.locator('attention-feed')
+  const feed = page.getByText('Feed', { exact: true })
+  await expect(feed).toBeAttached()
+  await expect(feed).toBeHidden()
+  await expect(page.locator('#column.final')).toBeAttached()
+  await expect(card).toBeVisible()
+  await expect.poll(ui.names).toContain('Back to work')
+  // Cover the next placement check as well as the initial appear frame.
+  await page.waitForTimeout(460)
+  const samples = await page.evaluate(
+    () => (window as Window & { samples?: { ms: number; frame: string | null }[] }).samples!,
+  )
+  const first = samples.findIndex((s) => s.frame)
+  console.log('Facebook card paint', JSON.stringify(samples))
+  expect(first).toBeGreaterThanOrEqual(0)
+  expect(samples.slice(first)).toHaveLength(1)
+  expect(samples[first].ms).toBeLessThan(1800)
+  await expect(card).toHaveCount(1)
+  const bounds = await card.boundingBox()
+  const composer = await page.locator('#composer').boundingBox()
+  expect(bounds!.y).toBeGreaterThanOrEqual(composer!.y + composer!.height)
+  expect(bounds!.width).toBe(680)
+  await ui.session.detach()
+  await page.evaluate(() => history.pushState(null, '', '/messages/'))
+  await expect(card).toHaveCount(0)
+  await expect(feed).toBeVisible()
+})
+
+const youtubeHome = `<!doctype html>
+<style>
+body{margin:0}
+ytd-app{display:block;--ytd-toolbar-height:56px}
+#masthead-container,#frosted-glass{position:fixed;inset:0 0 auto;height:var(--ytd-toolbar-height);z-index:2020}
+#frosted-glass{height:calc(2 * var(--ytd-toolbar-height));z-index:2018;background:#ffffffe6;backdrop-filter:blur(48px)}
+ytd-page-manager{display:flex;margin:var(--ytd-toolbar-height) 0 0 240px}
+@media (max-width:800px){ytd-page-manager{margin-left:0}ytd-app{--ytd-toolbar-height:64px}}
+</style>
+<ytd-app><div>
+ <div id="frosted-glass" class="ytd-app"></div>
+ <div id="masthead-container"><input type="search" aria-label="Search"></div>
+ <ytd-page-manager><ytd-browse role="main">Home recommendations</ytd-browse></ytd-page-manager>
+</div></ytd-app>`
+
+test('YouTube clears just the glass over the feed card and restores it on navigation', async ({ app }) => {
+  const { tab, context, open } = app
+  await button(tab, 'Settings').click()
+  await button(tab, 'Feed filters & quotes').click()
+  const control = tab.getByRole('switch', { name: 'YouTube', exact: true })
+  await permission(control)
+  await expect(control).toBeChecked()
+  await context.route('https://www.youtube.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: youtubeHome }),
+  )
+  const page = await open('https://www.youtube.com/')
+  const card = page.locator('attention-feed')
+  await expect(card).toBeVisible()
+  const layout = () =>
+    page.evaluate(() => {
+      const bar = document.getElementById('masthead-container')!.getBoundingClientRect()
+      const glass = document.getElementById('frosted-glass')!.getBoundingClientRect()
+      const host = document.querySelector('attention-feed')
+      const rect = host?.getBoundingClientRect()
+      return {
+        toolbar: bar.bottom,
+        glass: glass.bottom,
+        cardTop: rect?.top,
+        clear: !!rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + 20) === host,
+      }
+    })
+  for (const width of [1440, 768, 375]) {
+    await page.setViewportSize({ width, height: 850 })
+    const h = width > 800 ? 56 : 64
+    const actual = await layout()
+    console.log('YouTube header', width, JSON.stringify(actual))
+    expect(actual).toEqual({ toolbar: h, glass: h, cardTop: h, clear: true })
+    await page.getByRole('searchbox').fill('study')
+    await expect(page.getByRole('searchbox')).toHaveValue('study')
+  }
+  await page.evaluate(() => history.pushState(null, '', '/watch?v=1'))
+  await expect(card).toHaveCount(0)
+  expect((await layout()).glass).toBe(128)
+  await page.evaluate(() => history.pushState(null, '', '/'))
+  await expect(card).toBeVisible()
+  expect((await layout()).clear).toBe(true)
+  await tab.bringToFront()
+  await control.click()
+  await expect(card).toHaveCount(0)
+  expect((await layout()).glass).toBe(128)
+})
+
+test('late stacked toolbars, natural margins and scrolling do not hide or push down the card', async ({
+  app,
+}) => {
+  await protect(app)
+  await app.context.route('https://web.facebook.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html>
+      <style>
+        body{margin:0;min-height:2000px;padding-top:56px}
+        header,nav{position:fixed;inset:0 0 auto;height:56px;background:white;z-index:3}
+        nav{top:90px;height:34px}
+        main{width:min(100%,680px);margin:auto}
+      </style>
+      <header>Search</header>
+      <main><div role="feed">Original</div></main>`,
+    }),
+  )
+  const page = await app.open('https://web.facebook.com/')
+  const card = page.locator('attention-feed')
+  await expect(card).toBeVisible()
+  const padding = () => card.evaluate((el) => parseFloat(getComputedStyle(el).paddingTop))
+  expect(await padding()).toBe(0)
+  await page.locator('header').evaluate((el) => (el.style.height = '90px'))
+  await expect.poll(padding).toBe(34)
+  await page.evaluate(() => document.body.prepend(document.createElement('nav')))
+  await expect.poll(padding).toBe(68)
+  await page.evaluate(() => window.scrollTo(0, 260))
+  await page.setViewportSize({ width: 720, height: 850 })
+  await page.waitForTimeout(140)
+  expect(await padding()).toBe(68)
+  await page.evaluate(() => {
+    scrollTo(0, 0)
+    document.querySelector('nav')!.remove()
+    document.querySelector('header')!.remove()
+    const dialog = document.createElement('div')
+    dialog.style.cssText = 'position:fixed;inset:0;background:white;z-index:5'
+    document.body.prepend(dialog)
+  })
+  await expect.poll(padding).toBe(0)
+  await expect(card).toHaveCount(1)
+})

@@ -28,6 +28,27 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
   }
   for (const [id, address] of [...Object.entries(addresses), ['facebook', 'www.facebook.com/watch/']]) {
     const probe = await context.newPage()
+    await probe.addInitScript(() => {
+      if (window !== window.top) return
+      const sample = { paints: 0, moves: 0 }
+      Object.assign(window, { attentionProbe: sample })
+      let previous = ''
+      function frame() {
+        const card = document.querySelector('attention-feed')
+        const rect = card?.getBoundingClientRect()
+        const geometry =
+          rect?.height && card
+            ? [rect.x, rect.y + parseFloat(getComputedStyle(card).paddingTop), rect.width, rect.height]
+                .map(Math.round)
+                .join(',')
+            : ''
+        if (geometry && !previous) sample.paints++
+        if (geometry && previous && previous !== geometry) sample.moves++
+        previous = geometry
+        if (performance.now() < 5000) requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    })
     try {
       const response = await probe.goto('https://' + address, { waitUntil: 'commit', timeout: 10_000 })
       await probe.waitForTimeout(4100)
@@ -42,7 +63,26 @@ test('observe the real signed-out pages in a new throwaway profile', async ({ ap
             if (nodes.length)
               hidden[id] = nodes.filter((node) => getComputedStyle(node).display === 'none').length
           }
+          const card = document.querySelector('attention-feed')
+          const bounds = card?.getBoundingClientRect()
+          const presentation = (window as Window & { attentionProbe?: { paints: number; moves: number } })
+            .attentionProbe
+          const top = card && bounds ? bounds.top + parseFloat(getComputedStyle(card).paddingTop) + 18 : -1
+          const layout =
+            bounds?.height && card
+              ? {
+                  ...presentation,
+                  top: Math.round(top),
+                  width: Math.round(bounds.width),
+                  topClear:
+                    top < 0 || top >= innerHeight
+                      ? null
+                      : document.elementFromPoint(bounds.left + bounds.width / 2, top) === card,
+                  fits: bounds.left >= 0 && bounds.right <= innerWidth,
+                }
+              : undefined
           return {
+            layout,
             redirectToLogin: /login|signin|accounts|authwall|checkpoint/.test(location.pathname),
             signInForm: !!document.querySelector('input[type=password]'),
             hidden,

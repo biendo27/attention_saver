@@ -84,11 +84,7 @@ export default defineUnlistedScript(() => {
     else
       feed = mountFeed(view, (visible) => {
         needsQuote = visible
-        if (!visible) return
-        void refresh().then((updated) => {
-          // If the worker disconnects, still offer the work action.
-          if (!updated && current) render(current)
-        })
+        if (visible) void refresh()
       })
   }
 
@@ -104,6 +100,8 @@ export default defineUnlistedScript(() => {
     } catch {
       // A transient worker restart must never turn off the video lock.
       if (!chrome.runtime?.id) stop()
+      // Only fall back to the last work action if no newer quote is on the way.
+      else if (ticket === request && needsQuote && current) render(current)
       return false
     }
   }

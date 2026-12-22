@@ -2,6 +2,7 @@ import type { Attachment, FeedView } from '../core/contracts'
 import { rules } from './catalog'
 import { centerShortcuts } from './facebook-navigation'
 import { createCard } from './card'
+import { watchColumn, clearToolbars } from './placement'
 
 let current: Attachment<FeedView> | undefined
 
@@ -10,7 +11,9 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
   const sheet = document.createElement('style')
   const card = createCard()
   let anchor: Element | null = null
-  let showing = false
+  const column = watchColumn()
+  let clearance: ReturnType<typeof clearToolbars>
+  let quote: 'absent' | 'pending' | 'ready' = 'absent'
   let target = ''
   let path = ''
   let wake = 0
@@ -18,27 +21,38 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
   let disposed = false
 
   function place() {
+    window.clearTimeout(pending)
     pending = 0
-    if (!document.documentElement) return
+    if (disposed || !document.documentElement) return
+    if (path !== location.pathname) return refresh()
     if (sheet.textContent && !sheet.isConnected) document.documentElement.append(sheet)
     anchor = target ? document.querySelector(target) : null
     if (!anchor) {
-      if (showing) onCard?.(false)
-      showing = false
+      if (quote !== 'absent') onCard?.(false)
+      quote = 'absent'
+      column.reset()
+      clearance?.dispose()
+      clearance = undefined
       card.remove()
       return
     }
-    // Defer selecting a quote until a real feed needs a replacement. A
-    // message thread, video or delayed SPA feed may share this document.
-    if (!showing && onCard) {
-      showing = true
+    if (anchor.previousElementSibling === card.host) return
+    if (!column.settled(anchor)) {
+      pending = window.setTimeout(place, 100)
+      return
+    }
+    // Select the quote once, only for an actual feed. A pageshow or a DOM
+    // mutation while the reply is in flight must not paint a partial card.
+    if (quote === 'pending') return
+    if (quote === 'absent' && onCard) {
+      quote = 'pending'
       onCard(true)
       return
     }
-    if (anchor.previousElementSibling !== card.host) {
-      card.remove()
-      anchor.before(card.host)
-    }
+    column.reset()
+    clearance?.dispose()
+    anchor.before(card.host)
+    clearance = clearToolbars(card.host)
   }
 
   function refresh() {
@@ -63,6 +77,10 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
     if (view.siteId === 'abc-news-au' && document.readyState !== 'complete') target = ''
     let css = active.map((r) => r.selector + ' { display:none !important; }').join('\n')
     if (view.siteId === 'facebook') css += centerShortcuts(active)
+    // YouTube leaves a second glass band for its hidden home filter chips.
+    if (view.siteId === 'youtube' && target)
+      css +=
+        '\nytd-app #frosted-glass:has(~ ytd-page-manager > attention-feed) { max-height: var(--ytd-toolbar-height, 56px) !important; }'
     if (!css) sheet.remove()
     if (css !== sheet.textContent) sheet.textContent = css
     if (target) card.render(view)
@@ -81,7 +99,10 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
     }
   }
 
-  const observer = new MutationObserver(check)
+  const observer = new MutationObserver((records) => {
+    check()
+    clearance?.changed(records)
+  })
   observer.observe(document, {
     childList: true,
     subtree: true,
@@ -97,6 +118,7 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
   const attachment: Attachment<FeedView> = {
     update(next) {
       if (disposed) return
+      if (quote === 'pending') quote = 'ready'
       view = next
       refresh()
     },
@@ -107,6 +129,7 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
       window.clearTimeout(pending)
       window.removeEventListener('popstate', check)
       window.removeEventListener('pageshow', refresh)
+      clearance?.dispose()
       card.dispose()
       sheet.remove()
       if (current === attachment) current = undefined

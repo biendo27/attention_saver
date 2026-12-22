@@ -1,0 +1,108 @@
+// The feed itself is display:none. Its column still reflects the width, the
+// composer above it and any temporary layout that the site is replacing.
+export function watchColumn() {
+  let candidate: Element | undefined
+  let previous = ''
+  let started = 0
+  let changed = 0
+  return {
+    reset() {
+      candidate = undefined
+    },
+    settled(anchor: Element) {
+      const now = performance.now()
+      if (!candidate) started = now
+      const rect = anchor.parentElement!.getBoundingClientRect()
+      const key = [rect.left, rect.top + scrollY, rect.width, rect.height].map(Math.round).join(',')
+      if (anchor !== candidate || key !== previous) {
+        candidate = anchor
+        previous = key
+        changed = now
+      }
+      // Do not let a continuously changing sidebar starve the work action.
+      return now - started >= 1000 || (document.readyState !== 'loading' && now - changed >= 200)
+    },
+  }
+}
+
+// Probe only the top of this column. A short stack of fixed/sticky toolbars
+// may extend past the space left by the site. Ignore dialogs and side rails.
+export function clearToolbars(host: HTMLElement) {
+  if (typeof ResizeObserver === 'undefined') return
+  const sizes = new ResizeObserver(measure)
+  const bars = new Set<Element>()
+  let frame = 0
+
+  function measure() {
+    if (!host.isConnected) return
+    const rect = host.getBoundingClientRect()
+    // Use the original position in the document. Never make padding grow as
+    // the reader scrolls the card underneath the navigation.
+    const top = rect.top + scrollY
+    if (top < 0) return
+    let edge = top
+    const x = rect.left + rect.width / 2
+    const limit = Math.min(240, innerHeight * 0.45)
+    // Include the existing toolbar even when native spacing fits it exactly.
+    // It can grow later without changing the width or position of the column.
+    let y = 1
+    for (let i = 0; i < 4 && y < limit; i++) {
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (el === host || el.contains(host)) break
+        const position = getComputedStyle(el).position
+        if (position !== 'fixed' && position !== 'sticky') continue
+        const box = el.getBoundingClientRect()
+        if (box.bottom > limit || box.width < Math.min(240, rect.width / 2)) continue
+        edge = Math.max(edge, box.bottom)
+        if (!bars.has(el)) {
+          bars.add(el)
+          sizes.observe(el)
+        }
+      }
+      if (edge + 1 <= y) break
+      y = edge + 1
+    }
+    for (const bar of bars) {
+      if (!bar.isConnected) {
+        sizes.unobserve(bar)
+        bars.delete(bar)
+      }
+    }
+    const padding = edge > top ? Math.ceil(edge - top) + 'px' : ''
+    if (host.style.paddingTop !== padding) host.style.paddingTop = padding
+  }
+
+  function schedule() {
+    if (!frame)
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+  }
+
+  measure()
+  sizes.observe(host.parentElement!)
+  window.addEventListener('resize', schedule)
+  return {
+    changed(records: MutationRecord[]) {
+      // A SPA can add a toolbar long after mounting its feed.
+      if (
+        records.some(
+          (r) =>
+            r.type === 'childList' &&
+            (r.target.contains(host) ||
+              Array.from(r.addedNodes).some(
+                (n) => n instanceof Element && n.matches('header,[role="banner"]'),
+              )),
+        )
+      )
+        schedule()
+    },
+    dispose() {
+      window.removeEventListener('resize', schedule)
+      cancelAnimationFrame(frame)
+      sizes.disconnect()
+      host.style.removeProperty('padding-top')
+    },
+  }
+}

@@ -1,0 +1,140 @@
+import type { Page } from '@playwright/test'
+import { accessible, button, expect, permission, setGoal, test } from './browser'
+import { rules } from '../../src/feeds/catalog'
+import { fixtures } from '../feeds/fixtures'
+
+const goal = 'Write the outline'
+
+// Measure the painted section, including its normal 16px outside margin.
+// These observations do not need access to any text in the closed shadow.
+function watchPaint() {
+  const frames: string[] = []
+  Object.assign(window, { framesSeen: frames })
+  function tick() {
+    const el = document.querySelector('attention-feed')
+    const rect = el?.getBoundingClientRect()
+    const css = el && getComputedStyle(el)
+    const frame =
+      rect && rect.height && css?.visibility === 'visible' && Number(css.opacity)
+        ? [rect.x, rect.y + parseFloat(css.paddingTop), rect.width, rect.height].map(Math.round).join(',')
+        : ''
+    if (frame !== frames.at(-1)) frames.push(frame)
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+function shell(feed: string) {
+  return `<!doctype html>
+  <style>
+    body { margin:0; min-height:1600px }
+    #bar { position:fixed; top:0; left:0; right:0; height:78px; background:white; z-index:5 }
+    #column { width:min(86%,680px); margin:auto }
+    #column.ready { width:min(100%,720px) }
+    @media(max-width:800px) { #bar { height:62px } }
+  </style>
+  <div id="bar" role="banner"><button>Site menu</button></div>
+  <div id="column"></div>
+  <template>${feed}</template>
+  <script>
+    const render = () => document.querySelector('#column').replaceChildren(document.querySelector('template').content.cloneNode(true))
+    setTimeout(render, 35)
+    setTimeout(render, 140)
+    setTimeout(() => document.querySelector('#column').className = 'ready', 250)
+  </script>`
+}
+
+async function geometry(page: Page) {
+  return page.evaluate(() => {
+    const el = document.querySelector('attention-feed')!
+    const r = el.getBoundingClientRect()
+    const top = r.top + parseFloat(getComputedStyle(el).paddingTop)
+    const bar = document.getElementById('bar')!.getBoundingClientRect()
+    return {
+      gap: Math.round(top - bar.bottom),
+      clear: document.elementFromPoint(r.x + r.width / 2, top + 18) === el,
+      fits: document.documentElement.scrollWidth <= innerWidth && r.left >= 0 && r.right <= innerWidth,
+    }
+  })
+}
+
+test('all 12 feed cards settle once, clear changing headers and detach on SPA navigation', async ({
+  app,
+}) => {
+  test.setTimeout(125_000)
+  const { tab, context } = app
+  await setGoal(tab, goal)
+  await button(tab, 'Settings').click()
+  await button(tab, 'Feed filters & quotes').click()
+  let markup = ''
+  await context.route(/^https?:/, (route) => route.fulfill({ contentType: 'text/html', body: markup }))
+  const page = await context.newPage()
+  await page.addInitScript(watchPaint)
+  const ui = await accessible(page)
+  const card = page.locator('attention-feed')
+  const clear = { gap: 0, clear: true, fits: true }
+  const checked: string[] = []
+  for (const site of rules) {
+    await test.step(site.name, async () => {
+      const control = tab.getByRole('switch', { name: site.name, exact: true })
+      await permission(control)
+      await expect(control).toBeChecked()
+      const area = site.regions.find((r) => r.replace && r.defaultOn)!
+      const [path, feed] = fixtures[site.id][area.id]
+      markup = shell(feed)
+      await page.bringToFront()
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto('https://' + site.hosts[0] + path)
+      await expect(page.locator('#column.ready #hit')).toBeAttached()
+      await expect(page.locator('#hit')).toBeHidden()
+      await expect(card).toBeVisible()
+      await expect.poll(ui.names).toContain('Back to work')
+      await page.waitForTimeout(210)
+      const frames = await page.evaluate(() => (window as Window & { framesSeen?: string[] }).framesSeen!)
+      const initial = await geometry(page)
+      console.log('Feed placement', site.id, JSON.stringify({ frames, initial }))
+      expect(frames.slice(frames.findIndex(Boolean)), site.name).toHaveLength(1)
+      expect(initial, site.name).toEqual(clear)
+      await expect(card).toHaveCount(1)
+      await expect(button(page, 'Site menu')).toBeVisible()
+      // The header changes without a window resize, then switches at a breakpoint.
+      await page.locator('#bar').evaluate((e) => (e.style.height = '105px'))
+      await expect.poll(() => geometry(page)).toEqual(clear)
+      await page.locator('#bar').evaluate((e) => e.style.removeProperty('height'))
+      for (const width of [768, 375]) {
+        await page.setViewportSize({ width, height: 850 })
+        await expect.poll(() => geometry(page)).toEqual(clear)
+        for (const p of [
+          await ui.point(goal, 'heading'),
+          await ui.point('Quote options'),
+          await ui.point('Back to work'),
+        ]) {
+          expect(
+            await page.evaluate(
+              ({ x, y }) => document.elementFromPoint(x, y) === document.querySelector('attention-feed'),
+              p,
+            ),
+            site.name,
+          ).toBe(true)
+        }
+      }
+      // Native top spacing already clears the fixed bar. Avoid double padding.
+      await page.evaluate(() => {
+        document.body.style.paddingTop = '88px'
+        document.getElementById('bar')!.style.height = '88px'
+      })
+      await expect.poll(() => geometry(page)).toEqual(clear)
+      await page.evaluate(() => history.pushState(null, '', '/attention-test/individual/post/'))
+      await expect(card).toHaveCount(0)
+      await expect
+        .poll(() => page.locator('#hit').evaluate((n) => getComputedStyle(n).display))
+        .not.toBe('none')
+      await page.evaluate((p) => history.pushState(null, '', p), path)
+      await expect(card).toBeVisible()
+      expect(await geometry(page)).toEqual(clear)
+      checked.push(site.id)
+    })
+  }
+  expect(checked).toHaveLength(12)
+  await ui.session.detach()
+})

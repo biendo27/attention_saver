@@ -42,6 +42,7 @@ for (const site of sites)
   })
 
 it('hides ABC News immediately but leaves its server-rendered markup intact until pageshow', () => {
+  vi.useFakeTimers()
   const ready = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive')
   try {
     history.replaceState(null, '', '/news')
@@ -54,6 +55,7 @@ it('hides ABC News immediately but leaves its server-rendered markup intact unti
     expect(document.querySelector('attention-feed')).toBeNull()
     ready.mockReturnValue('complete')
     window.dispatchEvent(new Event('pageshow'))
+    vi.advanceTimersByTime(300)
     expect(cardVisible).toHaveBeenCalledExactlyOnceWith(true)
     attached.update(abc)
     expect(document.querySelectorAll('attention-feed')).toHaveLength(1)
@@ -85,7 +87,7 @@ it('replaces lazy content exactly once, restores snoozed feeds and cleans up aft
   const html = '<main><div role="feed" id="hit"></div></main>'
   for (let i = 0; i < 2; i++) {
     document.body.innerHTML = html
-    await vi.advanceTimersByTimeAsync(200)
+    await vi.advanceTimersByTimeAsync(450)
     expect(document.querySelectorAll('attention-feed')).toHaveLength(1)
     expect(document.querySelector('attention-feed')!.shadowRoot).toBeNull()
     expect(document.documentElement.outerHTML).not.toContain('Private')
