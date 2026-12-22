@@ -43,7 +43,7 @@ export interface SitePreference {
   snoozedUntil: number
 }
 export interface AppState {
-  schemaVersion: 1
+  schemaVersion: 2
   revision: number
   day: string // local YYYY-MM-DD, with 04:00 as the start of a day
   language: Language

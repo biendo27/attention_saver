@@ -1,0 +1,46 @@
+# Attention privacy policy
+
+Effective December 22, 2026 · Attention 1.7.0
+
+Attention replaces Chrome’s new tab page with a place to choose a daily goal and run a focus session. You can also ask it to hide distracting feeds on selected sites. You can use Attention without creating an account.
+
+**Your workspace stays in your Chrome profile.** The extension has no developer-operated server, analytics service or advertising integration. It does not sync your workspace between devices. City lookup, weather, web search and opening links can contact other services as described below.
+
+## What Attention keeps on your device
+
+| Information | Purpose and retention |
+| --- | --- |
+| Your optional name, daily goal, completion status and work link | Personalize the greeting and return you to the task. The goal and its link expire at the next 4 a.m. local day boundary, processed when Attention runs. Your name remains until you change or clear it. |
+| Notes, tasks, quick links, custom quotations and authors | Keep your work and reminders available across tabs and restarts. You can edit or delete them in Attention. |
+| Language, appearance, city name and coordinates, filter settings, timer settings and hidden quotes | Remember your choices. You can change settings, delete the saved city or restore hidden quotes. Turning off a feature can leave its settings in place. |
+| Timer state and daily focus totals | Resume sessions and show time spent focusing. The chart shows a week of activity. Older daily totals can remain in local storage until you remove the extension. |
+
+Attention also keeps temporary information in Chrome’s extension session storage. This includes tab and document identifiers, quote selections, feed visits by site, focus time used in reminders, and weather results keyed by city coordinates. A quote identifier can contain the text of a custom quote. When a new feed visit is counted, Attention uses the preceding ten minutes to decide whether to show a repeat-visit reminder.
+
+Turning off a filter or deleting a city can leave temporary entries until Chrome clears the session. Restarting Chrome or disabling, reloading or updating the extension clears [session storage](https://developer.chrome.com/docs/extensions/reference/api/storage#storage_areas).
+
+## What happens on sites you choose
+
+Filters start off. When you enable a site, Attention requests access to its supported addresses. Chrome may already have that permission. Attention uses the page address and structure to find feeds and navigation elements. On Facebook it also checks video sources, player identifiers, visibility and tab focus to keep the wait tied to the current video. This processing happens on your device. Attention does not request access to Chrome’s browsing history.
+
+A reminder on a filtered page can show your goal, completion status, a quote and its author, time spent focusing or the number of recent visits. **Anyone who can see the page can see that information.** Avoid putting confidential text in a goal or quote you plan to display. The script that draws the reminder receives the information needed for that site, including a goal identifier. It does not receive your notes, task list, name, city, saved links or work URL. Choosing **Back to work** can open your work URL in that tab.
+
+Turn a site off in Attention to remove its permission. Pausing a feed keeps the permission and, on Facebook, keeps the video guard active.
+
+## When information leaves your device
+
+- **City lookup.** Selecting **Find** requests access to the city search service only. If allowed, Attention sends the search text to `geocoding-api.open-meteo.com`. This also happens when choosing a city for the sunrise and sunset theme with weather off. Once you choose a city, sunrise and sunset are calculated locally. Attention does not request GPS access.
+- **Weather.** Attention requests forecast access separately when you enable Weather with a saved city or choose a city with Weather on. If you decline, the city stays saved and Weather turns off. With your permission, Attention sends that city’s latitude and longitude to `api.open-meteo.com` to retrieve conditions. An open new tab checks on display and every 30 minutes. It can reuse a result for 20 minutes. Turning off weather stops automatic forecast updates. It leaves the city and host permissions available for later use.
+- **Provider records.** Open-Meteo receives connection information such as your IP address. Its [free API privacy notice](https://open-meteo.com/en/terms) says troubleshooting logs may include coordinates and are deleted after 90 days. Attention omits cookies and referrer information from its API requests.
+- **Search and links.** When you submit a web search, Attention passes the query to Chrome’s default search provider. Following a work link, quick link or credit opens the destination under that site’s own privacy policy. Opening a photo credit visits Unsplash. Displaying the bundled backgrounds, fonts and quotes requires no request to their sources.
+- **This policy page.** GitHub Pages serves this page and can log visitor IP addresses for security. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). The extension does not load this page in the background.
+
+## Your choices
+
+Upgrading from a version before 1.7 turns off filters and forecasts until you choose to enable them again. Your city and filter preferences remain on the device. Chrome can retain earlier permissions. You can review or revoke these permissions, including unused ones, under **Details** for Attention at `chrome://extensions/`. To remove all of Attention’s local extension data, uninstall it. Save anything you need first. Exported CSV files contain quote text and authors and stay wherever you saved them. Delete those files separately. Removing the extension cannot erase records held by sites or services you visited.
+
+Attention’s use and transfer of information received from Google APIs will adhere to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies), including the Limited Use requirements. Attention does not sell your data or use it for advertising, profiling for credit decisions or lending.
+
+## Contact
+
+For private questions about a Chrome Web Store installation, use the developer contact on the Attention item page. For general questions, you can [contact the maintainer through GitHub](https://github.com/biendo27/attention_saver/issues). GitHub issues are public. Do not post private notes, installation links, account details or screenshots containing personal information.

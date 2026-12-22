@@ -99,7 +99,10 @@ test('Settings shows the local photo credit on desktop and narrow screens', asyn
   await expect(credit).toHaveCount(0)
   expect(
     await tab.evaluate(() =>
-      performance.getEntriesByType('resource').some((e) => e.name.includes('unsplash.com')),
+      performance.getEntriesByType('resource').some((entry) => {
+        const host = new URL(entry.name, location.href).hostname
+        return host === 'unsplash.com' || host.endsWith('.unsplash.com')
+      }),
     ),
   ).toBe(false)
 })

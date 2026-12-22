@@ -1,0 +1,118 @@
+# Attention for Chrome
+
+[Attention for Chrome](https://biendo27.github.io/attention_saver/focus/) puts a daily goal and a focus timer on your new tab. Start a Pomodoro session, then choose which feeds to hide. On YouTube, you can replace the home feed with your goal and keep the Subscriptions menu.
+
+[Install](#install-attention) · [Start a session](#start-a-focus-session) · [Filter feeds](#filter-feeds) · [Keyboard shortcuts](#keyboard-shortcuts) · [Privacy](./privacy.md) · [Development](./development.md) · [Credits](./credits.md)
+
+![A daily goal on the new tab, with the focus control at the top left and time spent focusing at the top right](./images/1.3.2/ready.jpg)
+
+## Install Attention
+
+Use one copy at a time in desktop Chrome. If you already use a local build, read [how to switch installations](#switch-to-a-different-extension-id) before installing another copy.
+
+### From the Chrome Web Store
+
+After Google approves and publishes the extension, search the Chrome Web Store for **Attention**. Check that the publisher is **Attention** and that the listing links to [this privacy policy](https://biendo27.github.io/attention_saver/).
+
+Sign in with an [adult Google account](https://developer.chrome.com/docs/webstore/program-policies/explicit-material). The **Mature** rating reflects strong language in the feed reminders and Facebook video warnings. Select **Add to Chrome**, review the permissions and confirm. Chrome handles updates automatically. You can leave Developer mode off.
+
+### With a local build
+
+1. [Build the extension](./development.md) or extract a ZIP from a trusted source into a folder you will keep. A fresh checkout contains the source. Running `pnpm release` produces the local installation folder `release/attention`.
+2. Open `chrome://extensions/`, turn on **Developer mode** and choose **Load unpacked**. Select the folder that directly contains `manifest.json`. [Chrome’s illustrated instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
+3. Keep the folder in place. Moving it or changing profiles can give you a separate installation.
+
+### First launch
+
+Pin Attention from Chrome’s Extensions menu. Open the [toolbar popup](./images/1.4.0/popup.png) to choose English or Vietnamese. Switching languages preserves the text you entered. Open a new tab and keep Attention’s page if Chrome asks. If another extension controls new tabs, disable that extension first.
+
+Feed filters and weather start off. You can use goals and the timer without granting access to any website. **Built-in feed reminders and Facebook video warnings contain profanity.** Your goal can appear on sites you choose to filter, so pick wording you are comfortable showing on screen. Read the [privacy policy](https://biendo27.github.io/attention_saver/) or its [offline copy](./privacy.md).
+
+## Start a focus session
+
+1. On a new tab, type your goal and press **Enter** to save. Press **Enter** again or select **Start now** at the top left.
+2. To open a document when you start, hover over the goal or use **Tab** to reach [Goal options](./images/1.6.0/goal-menu.jpg). Choose **Add work link**, enter the full address and press **Enter**. Prefer an HTTPS address without login details.
+3. The [focus timer](./images/1.6.0/focus.jpg) shows time left. The arc shows time elapsed. Use **Pause** and **Resume** as needed. Choose **Back to new tab** to minimize the timer. Select the small timer to expand it again without changing its paused state.
+4. Use **Return to work** to resume the same session and reopen the work link. The square button at the top stops the session. A completed focus interval starts a break automatically. Start the next interval when you are ready.
+
+The defaults are 25 minutes of focus and 5 minutes of rest. Change them in **Settings**. Select **Focused Today** at the top right to see the past week. Paused time and breaks do not count.
+
+Select the goal text to edit it. Use the checkbox to mark it complete, then choose **Set another goal** if needed. The day starts at **4 a.m. on your device**. At that boundary the old goal expires, even if unfinished. Tasks, links, notes and focus totals carry over.
+
+## Tasks, notes and quick links
+
+Open the gear at the bottom left for **Tools** and **Settings**.
+
+- In **Tasks**, press **Enter** to add a task. Double-click a row to edit it. Use **Set as daily goal** from its menu to copy the text into a goal. The task keeps its own checkbox. The new goal starts without a work link. Shorten a long task to fit the goal field when prompted.
+- Drag a task or quick link to reorder it. Press **Esc** during a drag to cancel. To add a quick link, enter the full address and optionally give it a name.
+- **Notes** saves as you type. If another tab saved changes first, choose **Save my draft** to keep your version or **Load saved notes** to use the other version.
+
+## Keyboard shortcuts
+
+Click the tab background first if Chrome’s address bar has focus. Most shortcuts are inactive while you type. Close an open panel before switching tools.
+
+| Key | Action |
+| --- | --- |
+| **G** | Enter or edit the daily goal |
+| **T** · **N** · **L** | Open Tasks, Notes or Quick links |
+| **↑** / **↓** | Select a task from the empty task input or a task checkbox |
+| **Alt + Enter** | Set the selected task as today’s goal |
+| **Alt + ↑** / **Alt + ↓** | Move the focused task or link |
+| **F** · **W** | Open Focus time or Weather |
+| **/** | Search the web with Chrome’s default provider. Press **Enter** to open results in another tab. |
+| **,** · **?** | Open Settings or Keyboard shortcuts |
+| **Esc** | Dismiss a menu or panel, or cancel a goal edit |
+| **Alt + Q** | Open quote options on a filtered feed |
+
+## Appearance and weather
+
+Double-click the greeting to change your name. Use the clock menu to switch to 24-hour time. Under **Settings**, choose **System**, **Light**, **Dark** or **Sunrise & sunset**. To override the appearance on one site, open **Feed filters**, select the site and change **Card theme**. Choose **Follow Attention** to return to the shared theme.
+
+**Sunrise & sunset** and **Weather** share a city. Both city pickers send the search text to Open-Meteo when you submit it and grant access. Once you select a city, sunrise and sunset are calculated locally, even offline. The next change is shown in device time. You can leave forecasts off. When you turn on Weather with a saved city, or choose a city with Weather on, Attention asks for separate forecast access. Declining that request keeps your city and turns Weather off. You can enable it later in Settings. [Weather privacy and controls](./privacy.md#when-information-leaves-your-device)
+
+## Filter feeds
+
+In the toolbar popup, select **Choose sites to filter** or the current filtering status. Turn on a site and grant access when Chrome asks. If the popup closes during the prompt, reopen it to check the status. Open [Feed filters](./images/1.6.0/filters.png) to select the parts of each site to hide. You can also use **Settings** and then **Feed filters & quotes** on a new tab.
+
+- **Back to work** on a reminder takes you to the work link or your goal. If you have no active goal, it opens the goal editor.
+- **Pause filters** temporarily restores a feed. Choose a duration in the site’s filter settings. **Resume now** ends the pause early. Turn off the site entirely to revoke access.
+- On YouTube, control Explore and Subscriptions independently. On Facebook, you can hide Stories, Reels and Watch shortcuts, Marketplace or Gaming while keeping access to other parts of the site.
+
+### Facebook video guard
+
+**Pausing the feed leaves the video guard on.** A video page gets a full-page warning. An embedded video gets a cover over the player so you can still read the surrounding post. Calls, Messenger and search have separate exemptions.
+
+Each video requires a three-minute wait. The timer only advances for the selected player while it is visible and the page has focus. Switching tabs or focusing the address bar pauses it. If several videos are present, select the countdown on the one you want. A poster without a playable source may stay at 03:00.
+
+When the wait ends, choose **Watch this video**. Reloading the page or switching the source starts a new wait. You can choose **Get back to work** at any time.
+
+## Change the reminders
+
+Select the quote on a new tab, or press **Alt + Q** on a filtered feed. You can skip or hide a line. Open [Quotes](./images/1.6.1/quotes.png) from the toolbar popup to restore hidden lines, turn off the built-in collection or add your own list. The **Quotes** switch in new-tab settings only controls the line on the new tab. Changing quote lists leaves Facebook’s video warning in place.
+
+Built-in feed prompts can reflect an active session, an unfinished goal or repeat visits. On the fifth visit to the same feed site within ten minutes, the visit count takes priority. Returning from another page on the site can count as a new visit. Switching tabs or asking for another quote does not. The examples of activities in the prompts are prewritten.
+
+To import a list, choose **New list**, name it, select **Import CSV** and use a UTF-8 file with `text,author` columns. Review the rows and choose **Save list**. Use **List options** to export a list. Your own quotes keep their original language. [Sources and translations](./credits.md#quotations)
+
+## Update an unpacked installation
+
+Back up anything important before updating. Keep the same Chrome profile and installation folder. Rebuild in place or replace the folder’s contents with the new extracted build. At `chrome://extensions/`, choose **Reload** on Attention, reload filtered pages and open a fresh tab. Leave the old installation registered so Chrome can retain its local data.
+
+When you update from a version before 1.7, filters and weather turn off once. Read the notices before turning them back on. Your city, filter choices and saved work remain in place. Chrome can retain old grants. Review them under **Details** at `chrome://extensions/` even if you leave those features off. If Chrome still runs the previous background worker, the new tab will ask you to reload Attention. Older builds cannot read the new storage format.
+
+### Switch to a different extension ID
+
+Treat a move from an unpacked copy to a Store copy with a different ID as a fresh installation.
+
+1. Pause or stop Focus. Export each custom quote list as CSV. Copy your goal, work link, tasks, completion marks, notes, links and preferences somewhere private. CSV exports contain only quotes and authors.
+2. Disable the old copy and keep its folder and profile. Reload filtered pages. Install the new copy and open a fresh tab.
+3. Import each list and compare names, quote counts and enabled lists. Re-enter the rest and grant site access again. Hidden quotes and focus history do not transfer automatically.
+4. Keep the old copy disabled until you are satisfied. To go back, disable the new copy, enable the old one and reload affected pages. **Uninstalling a copy deletes its local data.**
+
+## Check filtering on your own account
+
+If a feed is still visible, confirm the site is enabled, its pause has ended and Chrome allows site access. Reload the page. If two reminders appear, check for a second copy or a competing filter.
+
+- On Facebook, verify that posting, Messenger and search remain usable. Switch tabs during a video countdown and confirm that it pauses.
+- On YouTube, expand and collapse the sidebar, open the reminder options and then visit a video. Check that the controls are clickable and normal navigation returns.
+- If a site changes its layout, report the general page type, the area that stayed visible and your Chrome and Attention versions. Omit account details, private links and personal text.

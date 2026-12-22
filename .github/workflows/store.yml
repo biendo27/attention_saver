@@ -1,0 +1,57 @@
+name: Chrome Web Store
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        required: true
+        options: [status, upload, submit]
+      tag:
+        description: Published GitHub release tag (required for upload and submit)
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+
+jobs:
+  store:
+    if: github.ref == 'refs/heads/main'
+    environment: chrome-web-store
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify public release and corresponding source
+        if: inputs.operation != 'status'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor "$TAG" HEAD
+          test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          mkdir candidate
+          gh release download "$TAG" -D candidate -p "attention-${TAG#v}.zip" -p "attention-${TAG#v}.sha256" \
+            -p attention-source.tar.gz -p attention-source.sha256
+          cd candidate
+          sha256sum "attention-${TAG#v}.zip" | cmp - "attention-${TAG#v}.sha256"
+          sha256sum attention-source.tar.gz | cmp - attention-source.sha256
+          gzip -dc attention-source.tar.gz > source.tar
+          test "$(git get-tar-commit-id < source.tar)" = "$(git rev-parse "$TAG^{commit}")"
+          unzip -p "attention-${TAG#v}.zip" manifest.json | jq -e --arg v "${TAG#v}" '.version == $v and .name == "Attention"'
+      - name: Run Store operation
+        env:
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          OPERATION: ${{ inputs.operation }}
+        run: bash scripts/chrome-store.sh

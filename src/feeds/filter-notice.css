@@ -1,0 +1,13 @@
+#af-notice {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: var(--ui-small);
+  line-height: 1.4;
+  color: var(--ui-muted);
+  border-bottom: 1px solid var(--ui-line);
+}
+#af-notice a {
+  color: var(--ui-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

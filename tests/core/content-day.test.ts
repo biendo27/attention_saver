@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import type { SiteSignal, SiteSnapshot } from '../../src/core/protocol'
+import { send, type SiteSignal, type SiteSnapshot } from '../../src/core/protocol'
 
 vi.mock('wxt/utils/define-unlisted-script', () => ({
   defineUnlistedScript: (callback: () => void) => callback,
@@ -51,7 +51,13 @@ it('recovers when a rollover signal supersedes the first reply and the worker di
   document.body.innerHTML = '<table class="itemlist"></table>'
   const root = vi.spyOn(HTMLElement.prototype, 'attachShadow')
   const { default: start } = await import('../../src/entrypoints/attention')
-  ;(start as unknown as () => void)()
+  const run = start as unknown as () => void
+  // A persistent script registered before opt-in must not inspect the page.
+  run()
+  expect(sendMessage).not.toHaveBeenCalled()
+  expect(root).not.toHaveBeenCalled()
+  vi.stubGlobal('__attentionSiteOptIn', true)
+  run()
   await vi.advanceTimersByTimeAsync(0)
   const title = (root.mock.results[0].value as ShadowRoot).querySelector('h2')!
   expect(title.textContent).toBe('Yesterday')
@@ -64,4 +70,13 @@ it('recovers when a rollover signal supersedes the first reply and the worker di
   expect(title.textContent).toBe('Choose your priority for today')
   notify!({ kind: 'attention-detach' })
   expect(document.querySelector('attention-feed')).toBeNull()
+})
+
+it('blocks stale worker settings before a new tab can resume forecasts', async () => {
+  const sendMessage = vi.fn()
+  vi.stubGlobal('chrome', { runtime: { sendMessage } })
+  sendMessage.mockResolvedValueOnce({ ok: true, data: { schemaVersion: 1, prefs: { showWeather: true } } })
+  await expect(send({ kind: 'read' })).rejects.toThrow('Reload Attention')
+  sendMessage.mockResolvedValueOnce({ ok: true, data: { schemaVersion: 2, prefs: { showWeather: false } } })
+  await expect(send({ kind: 'read' })).resolves.toMatchObject({ prefs: { showWeather: false } })
 })

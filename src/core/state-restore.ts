@@ -61,7 +61,10 @@ export function restoreState(raw: unknown, now: number): AppState {
   const data = raw ?? {}
   check(record(data), 'Invalid stored state')
   check(
-    data.schemaVersion === undefined || data.schemaVersion === 0 || data.schemaVersion === 1,
+    data.schemaVersion === undefined ||
+      data.schemaVersion === 0 ||
+      data.schemaVersion === 1 ||
+      data.schemaVersion === 2,
     'Unsupported state version',
   )
   const { revision = 0, day = dayKey(now), language = 'en', notes = '', lastStartId } = data
@@ -70,7 +73,7 @@ export function restoreState(raw: unknown, now: number): AppState {
   check(language === 'en' || language === 'vi')
   string(notes, 50000, true)
   const result: AppState = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision,
     day,
     language,
@@ -128,6 +131,15 @@ export function restoreState(raw: unknown, now: number): AppState {
       },
       saved[id] ?? {},
     )
+  }
+  // Earlier versions had no notice before requesting site and forecast access.
+  // Keep the workspace and choices, but require a new opt-in before processing.
+  if (raw != null && data.schemaVersion !== 2) {
+    result.prefs.showWeather = false
+    for (const preference of Object.values(result.sites)) {
+      preference.enabled = false
+      preference.snoozedUntil = 0
+    }
   }
   return result
 }

@@ -1,0 +1,98 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Contact public sites and weather services
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Verify extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Validate release tag
+        if: github.ref_type == 'tag'
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          git merge-base --is-ancestor HEAD origin/main
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: make setup
+      - run: bash -n scripts/chrome-store.sh && shellcheck scripts/chrome-store.sh
+      - run: make check
+      - run: make test
+      - run: make package
+      - name: Install browser and native input tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xauth xvfb xdotool
+          pnpm exec playwright install --with-deps chromium --no-shell
+      - run: make e2e
+      - name: Capture Store previews
+        run: make screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-previews
+          path: release/store-assets/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - if: inputs.live
+        run: make live
+      - name: Collect verified packages
+        run: |
+          cp release/store-*/*.zip release/store-*/*.sha256 release/
+      - name: Include corresponding source
+        run: |
+          git archive --format=tar.gz --prefix=attention/ -o release/attention-source.tar.gz HEAD -- . ':!plans'
+          cd release
+          sha256sum attention-source.tar.gz > attention-source.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attention-${{ github.sha }}
+          path: |
+            release/*.zip
+            release/*.sha256
+            release/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Draft GitHub release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: attention-${{ github.sha }}
+      - name: Check uploaded files and create draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          sha256sum -c "attention-${GITHUB_REF_NAME#v}.sha256" attention-source.sha256
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --generate-notes --title "Attention $GITHUB_REF_NAME" -- *.zip *.sha256 *.tar.gz

@@ -112,7 +112,7 @@ body:has(.ad-dialog[open]) {
   color: var(--ui-muted);
   font-size: var(--ui-small);
 }
-.ad-dialog :is(.ad-line, .ad-entry label, .ad-toggles label) {
+.ad-dialog :is(.ad-line, .ad-entry label, .ad-toggles label, .ad-location .ad-switch) {
   display: flex;
   align-items: center;
   gap: 10px;

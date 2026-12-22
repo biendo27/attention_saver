@@ -1,8 +1,12 @@
-# Sources
+# Attention credits and licenses
+
+[User guide](./README.md) · [Privacy policy](./privacy.md) · [Development](./development.md)
+
+The [GPL-3.0-or-later license](../LICENSE) covers original Attention code. Third-party works retain their respective terms. See the [packaged notice](../public/license.txt) for the source download route.
 
 ## Background photography
 
-Attention includes these photos from [Unsplash](https://unsplash.com/license) for offline use. Displaying the daily photo requires no network request. Selecting the photo credit opens its source on Unsplash in a new tab.
+The daily backgrounds ship with Attention under the [Unsplash license](https://unsplash.com/license). You can view them offline. Selecting a photo credit opens the photographer’s page for that image. The [bundled credits](../public/photo-credits.txt) travel with the extension.
 
 - [mist — Roberto Shumski](https://unsplash.com/photos/misty-forest-valley-with-mountains-in-background-oYEGPZebzGw)
 - [lake — Simon Schwyter](https://unsplash.com/photos/calm-lake-reflecting-pine-forest-and-mountains-at-sunrise-1PqIBbO2YuA)
@@ -13,15 +17,19 @@ Attention includes these photos from [Unsplash](https://unsplash.com/license) fo
 - [island — Dennis Zhang](https://unsplash.com/photos/calm-ocean-waves-at-sunset-with-distant-island-VjEy-OLpUgM)
 - [hills — carlo marzetti](https://unsplash.com/photos/a-grassy-field-with-trees-and-hills-in-the-background-j5zuMYe4oeE)
 
-## Sunrise and sunset
+## Weather and city names
 
-[SunCalc](https://github.com/mourner/suncalc) computes sunrise and sunset locally for the selected city. Its license is included in the [third-party notices](../public/third-party-notices.txt).
+[Open-Meteo](https://open-meteo.com/) provides weather data under [CC BY 4.0](https://open-meteo.com/en/licence). Attention rounds the temperature and converts it to Fahrenheit when you select that unit. [Open-Meteo’s city search](https://open-meteo.com/en/docs/geocoding-api) uses [GeoNames](https://www.geonames.org/) location data. See the [privacy policy](./privacy.md#when-information-leaves-your-device) for details about the requests.
+
+## Bundled software and fonts
+
+[SunCalc](https://github.com/mourner/suncalc) calculates sunrise and sunset on your device. The [third-party notices](../public/third-party-notices.txt) include its license along with the notices for the Inter font, Lucide icons, React, React DOM and Scheduler.
 
 ## Quotations
 
-Attention pairs short passages from these works with Vietnamese translations prepared for this extension. The excerpts use sentence capitalization, modern apostrophes and running lines. The other eight new-tab reminders and the feed prompts are original writing. Each of the 12 sites uses eight site-specific lines and 192 shared prompts adapted to 20 activities on that site. The three additional sets for goals, active focus sessions and repeat visits each combine 50 bilingual templates with four activities per template. No quotes or photos are fetched at runtime.
+The [new-tab collection](../src/feeds/quote-library.ts) pairs short passages from the works below with Vietnamese translations prepared for Attention. The excerpts use sentence capitalization, modern apostrophes and continuous lines. The unsigned reminders and the feed prompts are original writing. The built-in collection works offline.
 
-The feed prompts draw on ideas about avoiding difficult work, designing a habit and choosing what to cut. See Tim Vũ’s [Bận rộn “ảo”. Nỗ lực “ảo”](https://timvu.vn/ban-ron), [Hệ thống thói quen](https://timvu.vn/thoi-quen) and [Not-to-do list](https://timvu.vn/not). Attention’s jokes and profanity are original and should not be attributed to the author.
+Tim Vũ’s essays on [false productivity](https://timvu.vn/ban-ron), [building habits](https://timvu.vn/thoi-quen) and [choosing what to stop doing](https://timvu.vn/not) inspired some of the ideas behind the feed prompts. The jokes and strong language are Attention’s own.
 
 - William James, [The Principles of Psychology, Chapter XI](https://www.gutenberg.org/files/57628/57628-h/57628-h.htm)
 - Benjamin Franklin, [Autobiography, daily schedule](https://www.gutenberg.org/files/148/148-h/148-h.htm)

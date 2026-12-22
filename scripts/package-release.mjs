@@ -18,7 +18,9 @@ const read = (path) => readFileSync(path)
 const pkg = JSON.parse(read('package.json'))
 const name = 'attention-' + pkg.version
 const zip = '.output/' + name + '-chrome.zip'
-const install = 'release/attention'
+assert(process.argv.length === 2 || (process.argv.length === 3 && process.argv[2] === '--store'))
+const output = process.argv[2] === '--store' ? join('release', 'store-' + pkg.version) : 'release'
+const install = join(output, 'attention')
 const checksum = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const inventory = (folder) =>
   Object.fromEntries(
@@ -40,7 +42,9 @@ assert(
 assert.equal(files.length, new Set(files).size)
 mkdirSync('release', { recursive: true })
 assert(lstatSync('release').isDirectory(), 'Use a local release directory')
-const stage = mkdtempSync('release/.stage-')
+mkdirSync(output, { recursive: true })
+assert(lstatSync(output).isDirectory(), 'Use a local output directory')
+const stage = mkdtempSync(join(output, '.stage-'))
 const previous = join(stage, 'previous')
 let preservePrevious = false
 try {
@@ -49,13 +53,22 @@ try {
   const built = inventory(next)
   assert.deepEqual(built, inventory('.output/chrome-mv3'), 'Archive differs from production build')
   const manifest = JSON.parse(read(join(next, 'manifest.json')))
+  assert(read(join(next, 'license.txt')).toString().endsWith(read('LICENSE').toString()))
   assert.equal(manifest.manifest_version, 3)
   assert.equal(manifest.version, pkg.version)
+  assert.equal(manifest.name, 'Attention')
+  assert.equal(manifest.description, pkg.description)
+  assert(manifest.description.length <= 132)
+  assert.equal(manifest.minimum_chrome_version, '120')
+  assert.equal(manifest.action.default_popup, 'popup.html')
+  assert.equal(manifest.background.service_worker, 'background.js')
+  assert.equal(manifest.icons[128], 'icon/128.png')
   assert.equal(manifest.chrome_url_overrides.newtab, 'newtab.html')
   assert.deepEqual(manifest.permissions.sort(), ['alarms', 'scripting', 'search', 'storage'])
   assert(!manifest.host_permissions && !manifest.content_scripts && !manifest.externally_connectable)
   assert(manifest.optional_host_permissions.every((origin) => /^https:\/\/[a-z0-9.-]+\/\*$/.test(origin)))
   for (const file of [
+    'site-opt-in.js',
     'attention.js',
     'background.js',
     'newtab.html',
@@ -74,11 +87,11 @@ try {
   }
   const outputs = ['installed-files.json', name + '.zip', name + '.sha256', 'attention']
   for (const file of outputs) {
-    const info = lstatSync(join('release', file), { throwIfNoEntry: false })
+    const info = lstatSync(join(output, file), { throwIfNoEntry: false })
     if (info)
       assert(file === 'attention' ? info.isDirectory() : info.isFile(), 'Unexpected release path ' + file)
   }
-  const index = 'release/installed-files.json'
+  const index = join(output, 'installed-files.json')
   if (existsSync(install)) {
     assert(existsSync(index), 'Choose an empty release directory for the first build')
     assert.deepEqual(
@@ -100,7 +113,7 @@ try {
   }
   try {
     for (const file of outputs) {
-      const destination = join('release', file)
+      const destination = join(output, file)
       if (existsSync(destination)) move(destination, join(previous, file))
       move(join(stage, file), destination)
     }

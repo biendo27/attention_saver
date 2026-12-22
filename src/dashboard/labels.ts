@@ -72,6 +72,22 @@ const labels = {
   focusMinutes: ['Focus (min)', 'Tập trung (phút)'],
   breakMinutes: ['Break (min)', 'Nghỉ (phút)'],
   city: ['Choose city', 'Chọn thành phố'],
+  lookupNotice: [
+    'Find sends your search text to Open-Meteo to look up cities. It also sees your IP address.',
+    'Khi bạn nhấn Tìm, Open-Meteo nhận nội dung tìm kiếm để tra cứu thành phố và thấy địa chỉ IP của bạn.',
+  ],
+  forecastNotice: [
+    'Turn on Weather to send your selected city’s coordinates to Open-Meteo for forecasts. Each new tab checks on opening and every 30 minutes while open. Open-Meteo sees your IP address.',
+    'Bật Thời tiết để gửi tọa độ thành phố đã chọn đến Open-Meteo và nhận dự báo. Mỗi tab mới kiểm tra khi mở và cứ 30 phút một lần khi còn mở. Open-Meteo thấy địa chỉ IP của bạn.',
+  ],
+  cityForecastNotice: [
+    'Weather is on. Choosing a city sends its coordinates to Open-Meteo for forecasts.',
+    'Thời tiết đang bật. Khi bạn chọn thành phố, tọa độ của thành phố sẽ được gửi đến Open-Meteo để lấy dự báo.',
+  ],
+  forecastDenied: [
+    'Weather is off. Allow Open-Meteo access to get forecasts.',
+    'Thời tiết đang tắt. Hãy cho phép truy cập Open-Meteo để nhận dự báo.',
+  ],
   find: ['Find', 'Tìm'],
   unavailable: ['Weather unavailable', 'Chưa có dữ liệu thời tiết'],
   loading: ['Loading…', 'Đang tải…'],

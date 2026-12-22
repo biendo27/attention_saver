@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
   Cloud,
   CloudRain,
@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import type { DashboardProps, City } from '../core/contracts'
+import { requestForecastAccess } from '../browser/weather'
 import type { Commands } from './helpers'
 
 type Conditions = Awaited<ReturnType<DashboardProps['getWeather']>>
@@ -105,13 +106,16 @@ export function CityPicker({
   run,
   findCities,
   city,
-  enableWeather = true,
-}: Commands & Pick<DashboardProps, 'findCities'> & { city: City | null; enableWeather?: boolean }) {
+  showWeather,
+}: Commands & Pick<DashboardProps, 'findCities'> & { city: City | null; showWeather: boolean }) {
+  const lookup = useId()
+  const forecast = useId()
   const [results, setResults] = useState<City[]>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   return (
     <>
+      <p id={lookup}>{t('lookupNotice')}</p>
       <form
         className="ad-line"
         onSubmit={async (e) => {
@@ -130,22 +134,36 @@ export function CityPicker({
           }
         }}
       >
-        <input name="query" aria-label={t('city')} placeholder={t('city')} required />
-        <button aria-label={busy ? t('loading') : t('find')} title={t('find')} disabled={busy}>
+        <input
+          name="query"
+          aria-describedby={lookup}
+          aria-label={t('city')}
+          placeholder={t('city')}
+          required
+        />
+        <button
+          aria-describedby={lookup}
+          aria-label={busy ? t('loading') : t('find')}
+          title={t('find')}
+          disabled={busy}
+        >
           <Search />
         </button>
       </form>
       {failed && <p role="alert">{t('failed')}</p>}
       {results?.length === 0 && <p role="status">{t('none')}</p>}
+      {showWeather && !!results?.length && <p id={forecast}>{t('cityForecastNotice')}</p>}
       {results?.map((result, i) => (
         <button
           className="ad-option"
           key={i}
+          aria-describedby={showWeather ? forecast : undefined}
           onClick={async () => {
+            const denied = showWeather && !(await requestForecastAccess())
             if (
               await run({
                 type: 'preferences',
-                patch: { city: result, ...(enableWeather && { showWeather: true }) },
+                patch: { city: result, ...(denied && { showWeather: false }) },
               })
             )
               setResults(undefined)

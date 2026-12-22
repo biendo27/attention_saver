@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { findCities, getWeather } from '../../src/browser/weather'
-import { weatherOrigins } from '../../src/core/protocol'
+import { findCities, getWeather, requestForecastAccess } from '../../src/browser/weather'
 
+const lookupPermission = { origins: ['https://geocoding-api.open-meteo.com/*'] }
+const forecastPermission = { origins: ['https://api.open-meteo.com/*'] }
 const city = { name: 'Hanoi', latitude: 21, longitude: 105 }
 const permissions = { request: vi.fn(), contains: vi.fn() }
 const network = vi.fn()
@@ -25,7 +26,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('asks for both hosts on submission and sends only the city query', async () => {
+it('asks only for geocoding on submission and sends only the city query', async () => {
   network.mockResolvedValue(
     Response.json({
       results: [
@@ -35,7 +36,7 @@ it('asks for both hosts on submission and sends only the city query', async () =
     }),
   )
   const pending = findCities(' Hà Nội & City ')
-  expect(permissions.request).toHaveBeenCalledWith({ origins: weatherOrigins })
+  expect(permissions.request).toHaveBeenCalledWith(lookupPermission)
   expect(await pending).toEqual([{ ...city, name: 'Hanoi, Vietnam' }])
   const [url, options] = network.mock.calls[0]
   expect(url.origin + url.pathname).toBe('https://geocoding-api.open-meteo.com/v1/search')
@@ -52,10 +53,21 @@ it('makes no request for empty searches or denied access', async () => {
   expect(network).not.toHaveBeenCalled()
 })
 
+it('requests only the forecast host on a separate gesture and handles denial or errors', async () => {
+  permissions.request.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('unavailable'))
+  const denied = requestForecastAccess()
+  expect(permissions.request).toHaveBeenCalledWith(forecastPermission)
+  expect(await denied).toBe(false)
+  expect(await requestForecastAccess()).toBe(false)
+  expect(await requestForecastAccess()).toBe(true)
+  expect(network).not.toHaveBeenCalled()
+})
+
 it('expires each city independently and respects revocation even on cache hits', async () => {
   vi.useFakeTimers()
   network.mockImplementation(async () => Response.json(conditions))
   expect(await getWeather(city)).toEqual({ temperatureC: 20, code: 2, isDay: false })
+  expect(permissions.contains).toHaveBeenCalledWith(forecastPermission)
   const url = network.mock.calls[0][0]
   expect(url.origin + url.pathname).toBe('https://api.open-meteo.com/v1/forecast')
   expect(Object.fromEntries(url.searchParams)).toEqual({

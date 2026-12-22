@@ -16,7 +16,7 @@ it('calls grants synchronously, dispatches local changes and saves a Vietnamese 
   const dispatch = vi.fn(async () => {})
   const render = (language: Language) => {
     const state: AppState = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       revision: 0,
       day: '2026-12-21',
       goal: null,
@@ -69,6 +69,11 @@ it('calls grants synchronously, dispatches local changes and saves a Vietnamese 
       expect(toggleSite).toHaveBeenCalledWith('facebook', true)
     })
     await render('vi')
+    const notice = mount.querySelector('#af-notice')!
+    expect(notice.textContent).toContain('trên thiết bị')
+    expect(notice.textContent).toContain('mục tiêu, trích dẫn')
+    expect(notice.textContent).toContain('thời gian chờ 3 phút')
+    expect(notice.querySelector('a')?.textContent).toBe('Chính sách quyền riêng tư')
     const regions = mount.querySelectorAll<HTMLInputElement>('.af-regions input')
     await act(async () => {
       regions[0].click()

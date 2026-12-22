@@ -1,5 +1,13 @@
 import type { City, DashboardProps } from '../core/contracts'
-import { weatherOrigins } from '../core/protocol'
+import { forecastOrigin, lookupOrigin } from '../core/protocol'
+
+export async function requestForecastAccess() {
+  try {
+    return await chrome.permissions.request({ origins: [forecastOrigin] })
+  } catch {
+    return false
+  }
+}
 
 const lifetime = 20 * 60_000
 
@@ -25,7 +33,7 @@ function validCoordinates({ latitude, longitude }: City) {
 
 export async function findCities(query: string): Promise<City[]> {
   if (!query.trim()) return []
-  if (!(await chrome.permissions.request({ origins: weatherOrigins }))) {
+  if (!(await chrome.permissions.request({ origins: [lookupOrigin] }))) {
     throw new Error('Weather access denied')
   }
   const url = new URL('https://geocoding-api.open-meteo.com/v1/search')
@@ -43,7 +51,7 @@ type Weather = Awaited<ReturnType<DashboardProps['getWeather']>>
 type Cached = { time: number; data: Weather }
 
 export async function getWeather(city: City): Promise<Weather> {
-  if (!validCoordinates(city) || !(await chrome.permissions.contains({ origins: weatherOrigins }))) {
+  if (!validCoordinates(city) || !(await chrome.permissions.contains({ origins: [forecastOrigin] }))) {
     throw new Error('Weather unavailable')
   }
   const { latitude, longitude } = city

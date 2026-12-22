@@ -76,6 +76,9 @@ test('solar mode switches on an open tab and needs no weather forecast or GPS', 
   expect(await tab.evaluate(async () => (await chrome.permissions.getAll()).origins)).toEqual([])
   await permission(button(tab, 'Find'))
   await button(tab, 'Hà Nội, Việt Nam').click()
+  expect((await tab.evaluate(() => chrome.permissions.getAll())).origins).toEqual([
+    'https://geocoding-api.open-meteo.com/*',
+  ])
   await expect(root).toHaveAttribute('data-theme', 'light')
   await expect(tab.getByText(/Dark at sunset/)).toBeVisible()
   expect((await state(tab)).prefs.showWeather).toBe(false)
@@ -94,6 +97,51 @@ test('solar mode switches on an open tab and needs no weather forecast or GPS', 
   await expect(root).toHaveAttribute('data-theme', 'dark')
   expect((await state(tab)).prefs.city).toBe(null)
   expect(forecasts).toEqual([])
+})
+
+test('a saved city survives forecast refusal and independent permission changes', async ({
+  app: { tab, context },
+}) => {
+  const requests: string[] = []
+  await context.route('https://geocoding-api.open-meteo.com/**', (route) => {
+    requests.push('lookup')
+    return route.fulfill({ json: { results: [{ name: 'Hanoi', latitude: 21, longitude: 105 }] } })
+  })
+  await context.route('https://api.open-meteo.com/**', (route) => {
+    requests.push('forecast')
+    return route.fulfill({ json: { current: { temperature_2m: 20, weather_code: 2, is_day: 1 } } })
+  })
+  await openSettings(tab)
+  const weather = tab.getByRole('checkbox', { name: 'Weather' })
+  await expect(weather).toHaveAccessibleDescription(/coordinates.*Open-Meteo.*30 minutes/)
+  await weather.click()
+  const search = tab.getByRole('textbox', { name: 'Choose city' })
+  await expect(search).toHaveAccessibleDescription(/search text to Open-Meteo/)
+  await search.fill('Hanoi')
+  await permission(button(tab, 'Find'), false)
+  await expect(tab.getByRole('alert')).toBeVisible()
+  expect(requests).toEqual([])
+  await permission(button(tab, 'Find'))
+  const choice = button(tab, 'Hanoi')
+  await expect(choice).toHaveAccessibleDescription(/coordinates.*Open-Meteo/)
+  await permission(choice, false)
+  await expect(weather).not.toBeChecked()
+  expect((await state(tab)).prefs.city?.name).toBe('Hanoi')
+  expect(requests).toEqual(['lookup'])
+  await tab.evaluate(() => chrome.permissions.remove({ origins: ['https://geocoding-api.open-meteo.com/*'] }))
+  await permission(weather, false)
+  await expect(tab.getByRole('alert')).toContainText('Weather is off')
+  expect(requests).toEqual(['lookup'])
+  await permission(weather)
+  const temperature = tab.locator('.ad-weather strong')
+  await expect(temperature).toHaveText('20°')
+  expect(requests).toEqual(['lookup', 'forecast'])
+  await tab.evaluate(() => chrome.permissions.remove({ origins: ['https://api.open-meteo.com/*'] }))
+  await expect(weather).not.toBeChecked()
+  await expect(temperature).toHaveCount(0)
+  await permission(weather)
+  await expect(temperature).toHaveText('20°')
+  expect(requests).toEqual(['lookup', 'forecast'])
 })
 
 test('the video cover follows Attention, live OS changes and a site override', async ({ app }) => {
