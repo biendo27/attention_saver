@@ -177,8 +177,6 @@ export function Collections({
                 if (file) void addFile(file)
               }}
             />
-          </div>
-          <div className="af-row af-save">
             <button
               type="button"
               className="ad-solid"
