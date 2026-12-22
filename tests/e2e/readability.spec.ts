@@ -1,0 +1,80 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Page } from '@playwright/test'
+import { bundle, expect, setGoal, test } from './browser'
+
+// Sample the composited photo and gradients behind the actual text boxes. Hiding
+// the foreground preserves layout and avoids counting white glyphs as background.
+async function contrast(tab: Page, photo: string) {
+  await tab.evaluate(async (name) => {
+    const image = new Image()
+    image.src = chrome.runtime.getURL('photos/' + name)
+    await image.decode()
+    const root = document.querySelector<HTMLElement>('.attention-dashboard')!
+    root.style.backgroundImage = 'url("' + image.src + '")'
+  }, photo)
+  const pixels = await tab.screenshot({ style: '.attention-dashboard > * { visibility: hidden !important }' })
+  return tab.evaluate(async (data) => {
+    const image = new Image()
+    image.src = 'data:image/png;base64,' + data
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = innerWidth
+    canvas.height = innerHeight
+    const context = canvas.getContext('2d', { willReadFrequently: true })!
+    context.drawImage(image, 0, 0, innerWidth, innerHeight)
+    const channel = Array.from({ length: 256 }, (_, i) => {
+      const v = i / 255
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    const luminance = (r: number, g: number, b: number) =>
+      0.2126 * channel[r] + 0.7152 * channel[g] + 0.0722 * channel[b]
+    const labels = ['time', '.ad-header span', '.ad-over', 'h1 button', 'blockquote', '.ad-footer button']
+    return labels.flatMap((selector) =>
+      [...document.querySelectorAll(selector)].map((item) => {
+        const style = getComputedStyle(item)
+        const [red, green, blue] = style.color.match(/\d+/g)!.map(Number)
+        const range = document.createRange()
+        range.selectNodeContents(item)
+        let brightest = 0
+        for (const rect of range.getClientRects()) {
+          if (rect.width < 1 || rect.height < 1) continue
+          const { data } = context.getImageData(rect.x, rect.y, rect.width, rect.height)
+          for (let i = 0; i < data.length; i += 4) {
+            brightest = Math.max(brightest, luminance(data[i], data[i + 1], data[i + 2]))
+          }
+        }
+        const ratio = (luminance(red, green, blue) + 0.05) / (brightest + 0.05)
+        return { selector, ratio, minimum: parseFloat(style.fontSize) >= 24 ? 3 : 4.5 }
+      }),
+    )
+  }, pixels.toString('base64'))
+}
+
+test('daily photos preserve contrast behind the priority, clock, greeting and footer', async ({
+  app: { tab },
+}) => {
+  test.setTimeout(90_000)
+  const photos = readdirSync(join(bundle, 'photos')).filter((name) => name.endsWith('.webp'))
+  expect(photos).toHaveLength(8)
+  await setGoal(tab, 'Finish the proposal')
+  await tab.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [
+    [375, 812],
+    [768, 1024],
+    [1366, 768],
+    [1440, 900],
+  ]) {
+    await tab.setViewportSize({ width, height })
+    let label = Infinity
+    for (const photo of photos) {
+      const readings = await contrast(tab, photo)
+      expect(readings).toHaveLength(7)
+      for (const { selector, ratio, minimum } of readings) {
+        expect(ratio, [photo, width, selector].join(' ')).toBeGreaterThanOrEqual(minimum)
+        if (selector === '.ad-over') label = Math.min(label, ratio)
+      }
+    }
+    console.log('Minimum priority label contrast at', width, 'px', label.toFixed(2))
+  }
+})

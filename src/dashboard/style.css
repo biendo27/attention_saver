@@ -27,8 +27,8 @@ body {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(180deg, #041816b3, #081c1c57 28%, #041a1b63 65%, #031516ba),
-    radial-gradient(ellipse 57% 44% at center, #041d1d66, transparent);
+    linear-gradient(180deg, #041816bc 5%, #081c1c57 28%, #041a1b63 65%, #031516ba),
+    radial-gradient(ellipse 70% 55% at 50% 43%, #041d1d75 33%, transparent);
 }
 .attention-dashboard:has(.ad-focus)::before {
   background:
