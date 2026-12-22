@@ -3,22 +3,8 @@
 .ad-clock-menu,
 .ad-quote-toolbar,
 :is(.ad-goal-row, .ad-body) .ad-menu {
-  color-scheme: dark;
   --panel-edge: 18px;
-  --ui-surface: #242528;
-  --ui-subtle: #ffffff12;
-  --ui-line: #ffffff20;
-  --ui-control: #ffffff9e;
-  --ui-switch: #6edbb1;
-  --ui-active: #ffffff20;
-  --ui-hover: #ffffff17;
-  --ui-text: #fff;
-  --ui-muted: #ffffffbf;
-  --ui-accent: #f5f5f6;
-  --ui-on-accent: #18191b;
-  --ui-ring: #fff;
-  --ui-danger: #ffb9ac;
-  background: var(--panel-glass, rgb(23 23 25 / 85%));
+  background: var(--panel-glass);
   backdrop-filter: var(--panel-blur, blur(24px) saturate(1.15));
   border: 0;
   color: var(--ui-text);
@@ -33,7 +19,7 @@
   --floor: calc(var(--bottom) + 58px);
   --side: max(10px, var(--edge) - 6px);
   position: fixed;
-  inset: auto var(--side) var(--floor) auto;
+  inset: auto auto var(--floor) var(--side);
   margin: 0;
   max-height: calc(100dvh - var(--floor) - 14px);
   overflow: hidden;
@@ -54,11 +40,8 @@
 .ad-dialog:not(.ad-wide)::backdrop {
   background: transparent;
 }
-.ad-dialog:is([data-edge='left'], [data-edge='top-left']):not(.ad-wide) {
-  inset-inline: var(--side) auto;
-}
-.ad-dialog[data-edge^='top-']:not(.ad-wide) {
-  inset-block: calc(var(--top) + 56px) auto;
+.ad-dialog[data-edge='top-right']:not(.ad-wide) {
+  inset: calc(var(--top) + 56px) var(--side) auto auto;
   max-height: calc(100dvh - var(--top) - 74px);
 }
 .ad-dialog[data-panel='weather']:not(.ad-wide) {
@@ -83,16 +66,66 @@
 .ad-dialog:not(.ad-wide) .ad-bar button {
   border-radius: 50%;
 }
-.ad-dialog[data-panel='tools'] {
-  width: min(302px, calc(100vw - 28px));
+/* The switch stays over the gear while the content above it changes height. */
+.ad-dialog:not(.ad-wide):is([data-panel='tools'], [data-panel='settings']) {
+  width: min(330px, calc(100vw - 28px));
+}
+.ad-hub-bar {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  padding: var(--panel-inset);
+  border-top: 1px solid var(--ui-line);
+}
+.ad-hub-bar button {
+  padding: 0;
+  color: var(--ui-muted);
+  font-weight: 530;
+  outline-offset: -2px;
+}
+.ad-hub-bar button[aria-pressed='true'] {
+  color: var(--ui-text);
+  background: var(--ui-active);
 }
 .ad-dialog[data-panel='tools'] .ad-body {
-  padding: 8px;
+  padding: var(--panel-inset);
   gap: 1px;
 }
 .ad-body .ad-search {
   padding: 0;
   margin-bottom: 4px;
+}
+.ad-search .ad-input {
+  background: var(--ui-subtle);
+}
+.ad-dialog .ad-attribution {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--ui-line);
+  margin-top: var(--panel-inset);
+  padding-top: 14px;
+  min-height: var(--ui-touch);
+  text-decoration: none;
+}
+.ad-attribution img {
+  width: 50px;
+  height: 35px;
+  object-fit: cover;
+  border-radius: var(--panel-row);
+}
+.ad-attribution span {
+  flex: 1;
+}
+.ad-attribution small {
+  display: block;
+}
+.ad-attribution svg {
+  color: var(--ui-muted);
+}
+.ad-attribution:hover span {
+  text-decoration: underline;
 }
 .ad-input {
   display: flex;
@@ -144,27 +177,76 @@
 }
 .ad-pref {
   display: grid;
-  grid-template-columns: 1fr minmax(0, 50%);
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
-  gap: 0 var(--panel-inset);
+  gap: 0 calc(2 * var(--panel-inset));
   min-height: var(--ui-touch);
-}
-.ad-times .ad-pref {
-  grid-template-columns: 1fr 76px;
 }
 .ad-pref small {
   grid-column: 1/-1;
 }
-.ad-dialog .ad-pref > input[name] {
+.ad-dialog .ad-pref > input[name],
+.ad-dialog .ad-pref > select {
+  field-sizing: content;
+  justify-self: end;
+  width: auto;
+  min-width: var(--ui-touch);
+  max-width: 100%;
   border-color: transparent;
   margin: 0;
-  padding: 4px 8px;
+  padding: 4px 10px;
   min-height: 34px;
-  text-align: end;
+}
+.ad-pref input:not(:focus) {
+  text-overflow: ellipsis;
+}
+.ad-pref input[type='number'] {
+  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+.ad-pref input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
 }
 .ad-dialog .ad-pref input[aria-invalid='true'] {
   border-color: var(--ui-danger);
+}
+.ad-dialog .ad-pref > select {
+  padding-inline: 8px 6px;
+}
+.ad-pref option {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.ad-solar {
+  margin-block: 4px;
+}
+.ad-solar-city {
+  text-align: left;
+  padding: 7px 10px;
+  background: var(--ui-subtle);
+  min-width: 0;
+  gap: 10px;
+}
+.ad-solar-city > span {
+  flex: 1;
+  min-width: 0;
+}
+.ad-solar-city > span > span {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ad-solar-city small {
+  font-weight: 430;
+  font-variant-numeric: tabular-nums;
+}
+.ad-solar-city svg {
+  color: var(--ui-muted);
+}
+.ad-solar-city[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
 }
 .ad-toggles {
   border-top: 1px solid var(--ui-line);
@@ -253,7 +335,7 @@
   margin-top: var(--panel-inset);
 }
 .ad-body .ad-menu {
-  background: rgb(49 49 51 / 97%);
+  background: var(--ui-surface);
   box-shadow:
     0 6px 28px #0006,
     inset 0 0 0 1px var(--ui-line);
@@ -350,7 +432,7 @@
   background: var(--ui-hover);
 }
 .ad-quote-toolbar input {
-  accent-color: white;
+  accent-color: var(--ui-accent);
   margin: 0;
   width: 18px;
   height: 18px;

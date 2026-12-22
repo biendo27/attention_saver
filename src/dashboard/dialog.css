@@ -3,7 +3,6 @@ body:has(.ad-dialog[open]) {
 }
 .ad-dialog {
   --panel-edge: var(--ui-gutter);
-  color-scheme: light dark;
   color: var(--ui-text);
   background: var(--ui-surface);
   width: min(350px, calc(100vw - 28px));

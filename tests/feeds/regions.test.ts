@@ -119,6 +119,10 @@ it('shows the priority before the quote, with a single work action above the lan
   spy.mockRestore()
   try {
     card.render(view)
+    const mark = root.querySelector('.mark > svg')
+    expect(mark?.getAttribute('aria-hidden')).toBe('true')
+    expect(mark?.querySelector('circle')?.getAttribute('fill')).toBe('#ffc450')
+    expect(mark?.querySelector('title')).toBeNull()
     const heading = root.querySelector('h2')!
     expect(heading.textContent).toBe('Private goal')
     expect(root.querySelector('h2 ~ .widget blockquote')?.textContent).toBe('“Private quote”')
@@ -134,6 +138,7 @@ it('shows the priority before the quote, with a single work action above the lan
     expect(heading.firstChild).toBe(goalText)
     expect(back.firstChild).toBe(backText)
     card.render({ ...view, language: 'vi' })
+    expect(root.querySelector('.mark > svg')).toBe(mark)
     expect(root.textContent).toContain('Việc quan trọng nhất')
     expect(root.querySelector('small')?.hidden).toBe(false)
     card.render({ ...view, goal: null })

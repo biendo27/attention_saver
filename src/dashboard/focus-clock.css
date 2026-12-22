@@ -87,7 +87,7 @@
   min-width: clamp(114px, var(--dial-size) * 0.205, 170px);
   min-height: max(var(--hit), var(--dial-size) * 0.067);
   font-size: clamp(14px, var(--dial-size) * 0.024, 19px);
-  border: 2px solid #fffe;
+  border: 2px solid var(--on-photo);
   text-transform: uppercase;
   letter-spacing: 0.035em;
   background: #0002;
@@ -97,7 +97,7 @@
   top: var(--top);
   border-radius: 50%;
   padding: 0;
-  color: #fffd;
+  color: var(--on-photo);
 }
 .ad-focus :is(.ad-minimize, .ad-end):is(:hover, :focus-visible) {
   color: var(--on-photo);

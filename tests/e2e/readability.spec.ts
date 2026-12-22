@@ -48,17 +48,14 @@ async function contrast(tab: Page, photo: string) {
       '.ad-focus .ad-minimize svg',
       '.ad-header span',
       '.ad-header strong',
-      '.ad-header button svg',
+      '.ad-launchers button svg',
       '.ad-welcome span',
       '.ad-editor label',
       '.ad-editor textarea',
       '.ad-over',
       'h1 button',
       'blockquote button>span',
-      '.ad-credit span',
-      '.ad-credit small',
-      '.ad-footer .ad-organize span',
-      '.ad-footer :is(.ad-credit,.ad-organize) button svg',
+      '.ad-footer .ad-credit button svg',
     ]
     return labels.flatMap((selector) =>
       [...document.querySelectorAll(selector)]
@@ -117,19 +114,15 @@ for (const screen of ['question', 'priority'])
               'time',
               '.ad-welcome span',
               '.ad-header strong',
-              '.ad-header span',
-              '.ad-header button svg',
+              ...(width > 730 ? ['.ad-header span'] : []),
+              '.ad-launchers button svg',
               'blockquote button>span',
-              '.ad-footer :is(.ad-credit,.ad-organize) button svg',
+              '.ad-footer .ad-credit button svg',
               ...(screen === 'question'
                 ? ['.ad-editor label', '.ad-editor textarea']
                 : ['.ad-over', 'h1 button']),
             ]),
           )
-          if (width >= 1366)
-            expect(selectors).toEqual(
-              expect.arrayContaining(['.ad-credit span', '.ad-credit small', '.ad-footer .ad-organize span']),
-            )
           for (const { selector, ratio, minimum } of readings) {
             expect(ratio, [photo, width, selector].join(' ')).toBeGreaterThanOrEqual(minimum)
             if (selector === '.ad-over' || selector === '.ad-editor label') label = Math.min(label, ratio)

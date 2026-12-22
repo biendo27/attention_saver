@@ -86,6 +86,7 @@ export function restoreState(raw: unknown, now: number): AppState {
         celsius: true,
         showQuote: true,
         showPhoto: true,
+        theme: 'system',
         focusMinutes: 25,
         breakMinutes: 5,
       },

@@ -67,7 +67,7 @@ export default defineUnlistedScript(() => {
         ? 'Không mở được · Thử lại'
         : 'Couldn’t open · Retry'
       : undefined
-    const videoView = { language, goal, returnToWork, retryLabel }
+    const videoView = { language, goal, returnToWork, retryLabel, theme: preferences.theme }
     video?.update(videoView)
     const view: FeedView = {
       ...videoView,

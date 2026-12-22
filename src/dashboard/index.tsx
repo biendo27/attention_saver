@@ -1,15 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
-import {
-  Settings as Gear,
-  LayoutGrid,
-  ChevronRight,
-  PanelsTopLeft,
-  Scan,
-  Search,
-  ListChecks,
-  NotebookPen,
-  ChevronDown,
-} from 'lucide-react'
+import { Settings as Gear, ChevronRight, PanelsTopLeft, Scan, ArrowUpRight } from 'lucide-react'
 import { focusTotals } from '../core/state-clock'
 import { QuoteLine } from './quote-line'
 import { Collections, useQuoteEditor } from '../feeds/collections'
@@ -100,7 +90,7 @@ export function Dashboard({
     if (key === 'goal') {
       if (state.goal && !draft) setDraft(goalDraft(state, 'text'))
       else focusGoal()
-    } else show(key === 'search' && session.expanded ? 'tools' : key)
+    } else show(key)
   })
   async function promoteTask(text: string) {
     if (text.length > 200) setDraft(goalDraft(state, 'new', text))
@@ -148,8 +138,7 @@ export function Dashboard({
   const date = new Date(now)
   const wide = panel === 'feeds' || panel === 'quotes'
   const parent = wide ? 'settings' : viaTools.current && panel && panel in toolItems ? 'tools' : null
-  const searching = panel === 'search'
-  const hasPanel = !!panel && !searching
+  const hasPanel = !!panel
   const commands = { t, run }
   const failure = error && (
     <p className="ad-error" role="alert">
@@ -168,43 +157,17 @@ export function Dashboard({
         inert={hasPanel || !!session.expanded}
         aria-hidden={!!session.expanded || undefined}
       >
-        <nav className="ad-launchers">
-          <button aria-label={t('links')} title={t('links')} onClick={() => show('links')}>
-            <span>{t('linksLabel')}</span>
-            <ChevronDown className="ad-chevron" />
-          </button>
+        <div className="ad-launchers">
           {session.startButton || (
             <button
               title={t('focusAction')}
               aria-label={t('focusAction')}
               onClick={() => (state.goal?.done && !draft ? setDraft(goalDraft(state, 'new')) : focusGoal())}
             >
-              <Scan />
-              <span>{t('focusAction')}</span>
+              <Scan aria-hidden="true" />
             </button>
           )}
-          <button
-            className="ad-icon"
-            aria-haspopup="dialog"
-            title={t('tools')}
-            aria-label={t('tools')}
-            onClick={() => show('tools')}
-          >
-            <LayoutGrid />
-          </button>
-          {searching ? (
-            <SearchForm search={search} t={t} close={() => show(null)} />
-          ) : (
-            <button
-              className="ad-icon"
-              title={t('search')}
-              aria-label={t('search')}
-              onClick={() => show('search')}
-            >
-              <Search />
-            </button>
-          )}
-        </nav>
+        </div>
         <div className="ad-widgets">
           <button
             className="ad-statistic"
@@ -234,23 +197,14 @@ export function Dashboard({
           <button
             className="ad-icon"
             aria-haspopup="dialog"
+            title={t('tools') + ' · ' + t('settings')}
             aria-label={t('settings')}
-            title={t('settings')}
-            onClick={() => show('settings')}
+            aria-description={notes.failed ? t('conflict') : t('tools')}
+            data-warning={notes.failed || undefined}
+            onClick={() => show('tools')}
           >
-            <Gear />
+            <Gear aria-hidden="true" />
           </button>
-          {prefs.showPhoto && (
-            <a
-              href={photo.source}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={photo.caption[language] + ' · ' + t('photoBy') + ' ' + photo.credit}
-            >
-              <span>{photo.caption[language]}</span>
-              <small>{photo.credit}</small>
-            </a>
-          )}
         </div>
         {prefs.showQuote && quote && (
           <QuoteLine
@@ -261,19 +215,8 @@ export function Dashboard({
             settings={() => show('quotes')}
           />
         )}
-        <div className="ad-organize">
-          <button title={t('notes')} aria-label={t('notes')} onClick={() => show('notes')}>
-            <NotebookPen />
-            <span>{t('notes')}</span>
-            {notes.failed && ' !'}
-          </button>
-          <button title={t('tasks')} aria-label={t('tasks')} onClick={() => show('tasks')}>
-            <ListChecks />
-            <span>{t('tasks')}</span>
-          </button>
-        </div>
       </footer>
-      {panel && panel !== 'search' && (
+      {panel && (
         <PanelWindow
           panel={panel}
           parent={parent}
@@ -317,6 +260,23 @@ export function Dashboard({
                     <ChevronRight />
                   </button>
                   <Settings {...commands} prefs={prefs} findCities={findCities} />
+                  {prefs.showPhoto && (
+                    <a
+                      className="ad-attribution"
+                      href={photo.source}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <img src={photo.url} alt="" />
+                      <span>
+                        {photo.caption[language]}
+                        <small>
+                          {t('photoBy')} {photo.credit}
+                        </small>
+                      </span>
+                      <ArrowUpRight aria-hidden="true" />
+                    </a>
+                  )}
                 </>
               )}
               {panel === 'tasks' && (

@@ -1,4 +1,14 @@
-import { test, expect, button, state, setGoal, protect, accessible, nativeKeys } from './browser'
+import {
+  test,
+  expect,
+  button,
+  openSettings,
+  state,
+  setGoal,
+  protect,
+  accessible,
+  nativeKeys,
+} from './browser'
 import { facebook, facebookPages, expectLocked } from './facebook'
 import type { Page } from '@playwright/test'
 
@@ -17,12 +27,12 @@ test('one-minute Pomodoro, background restart, automatic break and a minute on t
   test.setTimeout(85_000)
   const { tab } = app
   await setGoal(tab, 'Record the passage of a minute')
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await tab.getByLabel('Focus (min)').fill('1')
   await tab.getByLabel('Break (min)').fill('1')
   await tab.getByLabel('Break (min)').press('Enter')
   await expect.poll(async () => (await state(tab)).prefs).toMatchObject({ focusMinutes: 1, breakMinutes: 1 })
-  await button(tab, 'Close').click()
+  await tab.keyboard.press('Escape')
   await button(tab, 'Start now').click()
   await expect(tab.getByRole('timer')).toBeVisible()
   const original = (await state(tab)).timer!
@@ -41,7 +51,7 @@ test('one-minute Pomodoro, background restart, automatic break and a minute on t
   await button(tab, 'Skip break').click()
   await expect(button(tab, 'Start now')).toBeVisible()
   expect((await state(tab)).timer).toBeNull()
-  await button(tab, 'Tools').click()
+  await button(tab, 'Settings').click()
   await button(tab.getByRole('dialog'), 'Focus time').click()
   await expect(tab.getByRole('heading', { name: 'Last 7 days 1 min', exact: true })).toBeVisible()
   const meters = tab.getByRole('meter')

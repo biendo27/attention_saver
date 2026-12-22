@@ -81,6 +81,11 @@ export function button(page: Page | Locator, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
+export async function openSettings(page: Page) {
+  await button(page, 'Settings').click()
+  await button(page.getByRole('dialog'), 'Settings').click()
+}
+
 export async function setGoal(page: Page, text: string, url?: string) {
   const prompt = page.getByRole('textbox', { name: 'What is your main goal for today?' })
   await prompt.fill(text)
@@ -117,8 +122,10 @@ export async function permission(control: Locator, grant = true) {
 
 export async function protect(app: Extension) {
   const popup = await app.open('popup.html')
-  await permission(button(popup, 'Enable Facebook protection'))
-  await expect(popup.getByText('Facebook protection on')).toBeVisible()
+  await popup.getByRole('button', { name: 'Choose sites to filter' }).click()
+  const facebookSwitch = popup.getByRole('switch', { name: 'Facebook', exact: true })
+  await permission(facebookSwitch)
+  await expect(popup.getByRole('status')).toContainText('Filtering 1 site')
   await popup.close()
 }
 

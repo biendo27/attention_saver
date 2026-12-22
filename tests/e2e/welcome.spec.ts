@@ -1,4 +1,4 @@
-import { button, capture, expect, setGoal, state, test } from './browser'
+import { button, openSettings, capture, expect, setGoal, state, test } from './browser'
 
 test('the clock reveals only its own format toggle and the greeting edits in place', async ({
   app: { tab, open },
@@ -34,7 +34,7 @@ test('the clock reveals only its own format toggle and the greeting edits in pla
   await expect(greeting).toContainText(', Minh.')
   expect((await state(tab)).goal?.text).toBe('Write the first page')
   const popup = await open('popup.html')
-  await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
   await popup.close()
   await tab.bringToFront()
   await tab.setViewportSize({ width: 375, height: 812 })
@@ -75,31 +75,31 @@ test('the goal menu starts the same session and the clock menu closes without sh
   expect((await state(tab)).timer?.id).toBe(id)
 })
 
-test('photo attribution reveals on hover or keyboard without moving the quote or loading a remote photo', async ({
-  app: { tab },
-}) => {
-  const credit = tab.locator('.ad-credit a')
-  const caption = credit.locator('span')
-  const photographer = credit.locator('small')
+test('Settings shows the local photo credit on desktop and narrow screens', async ({ app: { tab } }) => {
   const quote = tab.locator('.ad-quote')
   const original = await quote.boundingBox()
+  await openSettings(tab)
+  const credit = tab.getByRole('dialog').locator('a.ad-attribution')
   await expect(credit).toHaveAttribute('href', /^https:\/\/unsplash\.com\/photos\/[a-zA-Z0-9_-]{11}$/)
   await expect(credit).toHaveAttribute('rel', /noreferrer/)
-  await expect(caption).toBeVisible()
-  await expect(photographer).toHaveCSS('opacity', '0')
-  await caption.hover()
-  await expect(photographer).toHaveCSS('opacity', '1')
-  await expect(photographer).toBeInViewport({ ratio: 1 })
-  await tab.mouse.move(550, 120)
-  await expect(photographer).toHaveCSS('opacity', '0')
-  await credit.focus()
-  await expect(photographer).toHaveCSS('opacity', '1')
   expect(await quote.boundingBox()).toEqual(original)
+  for (const width of [1440, 375]) {
+    await tab.setViewportSize({ width, height: 812 })
+    await credit.scrollIntoViewIfNeeded()
+    await credit.focus()
+    await expect(credit).toBeFocused()
+    for (const part of ['span', 'small']) {
+      const text = credit.locator(part)
+      await expect(text).toHaveText(/\S/)
+      await expect(text).toHaveCSS('opacity', '1')
+      await expect(text).toBeInViewport({ ratio: 1 })
+    }
+  }
+  await tab.getByLabel('Daily photo').click()
+  await expect(credit).toHaveCount(0)
   expect(
     await tab.evaluate(() =>
       performance.getEntriesByType('resource').some((e) => e.name.includes('unsplash.com')),
     ),
   ).toBe(false)
-  await tab.setViewportSize({ width: 768, height: 640 })
-  await expect(credit).toBeHidden()
 })

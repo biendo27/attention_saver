@@ -26,9 +26,11 @@ export function ActionMenu({ label, actions, ref }: Props) {
     menu.current?.hidePopover()
     trigger.current?.focus({ preventScroll: true })
   }
-  function choose(action: MenuAction) {
-    if (action.confirm && !pending) {
-      setPending(action)
+  function choose(action: MenuAction, confirmed = false) {
+    if (action.confirm && !confirmed) {
+      // A shortcut can reopen the popover before its close event arrives.
+      // Each request needs a fresh focus pass and an explicit confirmation.
+      setPending({ ...action })
       menu.current?.showPopover()
     } else {
       close()
@@ -120,7 +122,7 @@ export function ActionMenu({ label, actions, ref }: Props) {
             role="menuitem"
             tabIndex={-1}
             className={action.danger ? 'ad-danger' : undefined}
-            onClick={() => choose(action)}
+            onClick={() => choose(action, pending === action)}
           >
             <action.icon />
             {action.label}

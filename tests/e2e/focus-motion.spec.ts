@@ -100,9 +100,9 @@ test('a fast stop cannot be submitted twice or leave a fading header in the tab 
   for (let i = 0; i < 3; i++) {
     await button(tab, 'Start now').click()
     await expect(tab.getByRole('timer')).toBeVisible()
-    await expect(button(tab, 'Tools')).toHaveCount(0)
+    await expect(button(tab, 'Start now')).toHaveCount(0)
     await expect(button(tab, 'Quote options')).toHaveCount(0)
-    // The header stays mounted during the fade. Its tools must only be
+    // The header stays mounted during the fade. Its controls must only be
     // announced when they can really receive keyboard focus.
     await expect(tab.locator('.ad-header')).toHaveAttribute('aria-hidden', 'true')
     const locked = await button(tab, 'Stop').evaluate(async (el: HTMLButtonElement) => {
@@ -112,7 +112,7 @@ test('a fast stop cannot be submitted twice or leave a fading header in the tab 
       return el.disabled
     })
     expect(locked).toBe(true)
-    await button(tab, 'Tools').focus()
+    await button(tab, 'Settings').focus()
     await tab.keyboard.press('Enter')
     await expect(tab.getByRole('searchbox')).toBeFocused()
     await tab.keyboard.press('Escape')

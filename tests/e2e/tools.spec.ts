@@ -1,4 +1,4 @@
-import { button, expect, state, test } from './browser'
+import { button, openSettings, expect, state, test } from './browser'
 
 test('commands are discoverable, anchored and leave typing alone', async ({ app: { tab } }) => {
   const dialog = tab.getByRole('dialog')
@@ -8,18 +8,37 @@ test('commands are discoverable, anchored and leave typing alone', async ({ app:
   await expect(dialog).toHaveCount(0)
   await prompt.press('Escape')
   await tab.keyboard.press('/')
-  await expect(tab.getByRole('searchbox')).toBeFocused()
+  await expect(dialog).toHaveAccessibleName('Tools')
+  await expect(dialog.getByRole('searchbox')).toBeFocused()
+  await button(dialog, 'Tasks').focus()
+  await tab.keyboard.press('/')
   await expect(dialog).toHaveCount(0)
+  await tab.keyboard.press('/')
+  await expect(dialog.getByRole('searchbox')).toBeFocused()
   await tab.keyboard.press('Escape')
   await expect(tab.getByRole('searchbox')).toHaveCount(0)
-  const opener = await button(tab, 'Tools').boundingBox()
-  await button(tab, 'Tools').click()
+  const opener = await button(tab, 'Settings').boundingBox()
+  await button(tab, 'Settings').click()
+  await expect(dialog).toHaveAttribute('data-panel', 'tools')
+  const tools = button(dialog, 'Tools')
+  const settings = button(dialog, 'Settings')
+  await expect(tools).toHaveAttribute('aria-pressed', 'true')
+  await expect(settings).toHaveAttribute('aria-pressed', 'false')
+  await settings.click()
+  await expect(dialog).toHaveAccessibleName('Settings')
+  await expect(settings).toHaveAttribute('aria-pressed', 'true')
+  await expect(tools).toHaveAttribute('aria-pressed', 'false')
+  await tools.click()
+  await expect(dialog.getByRole('searchbox')).toBeFocused()
   await expect(button(dialog, 'Tasks')).toContainText('T')
+  await dialog.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished))
+  })
   const area = await dialog.boundingBox()
   expect(area!.width).toBeLessThan(340)
-  expect(area!.x).toBeLessThan(opener!.x)
+  expect(area!.x).toBeLessThanOrEqual(opener!.x + opener!.width / 2)
   expect(area!.x + area!.width).toBeGreaterThan(opener!.x)
-  expect(area!.y).toBeGreaterThan(opener!.y + opener!.height)
+  expect(area!.y + area!.height).toBeLessThanOrEqual(opener!.y)
   await button(tab, 'Keyboard shortcuts').click()
   await expect(dialog).toContainText('Alt + ↵')
   await tab.keyboard.press('Escape')
@@ -75,7 +94,18 @@ test('a task becomes today’s goal from its menu or keyboard without losing the
   await expect(dialog).toBeVisible()
   expect((await state(tab)).goal?.text).toBe('Send estimate')
   await second.press('Alt+Enter')
-  await expect(tab.getByRole('menuitem', { name: 'Set as daily goal' })).toBeFocused()
+  const confirm = tab.getByRole('menuitem', { name: 'Set as daily goal' })
+  await expect(confirm).toBeFocused()
+  // Reopen before the browser delivers the popover's deferred toggle event.
+  await second.evaluate((checkbox) => {
+    const key = (key: string, altKey = false) =>
+      new KeyboardEvent('keydown', { key, altKey, bubbles: true, cancelable: true })
+    document.activeElement!.dispatchEvent(key('Escape'))
+    checkbox.focus()
+    checkbox.dispatchEvent(key('Enter', true))
+  })
+  await expect(confirm).toBeFocused()
+  expect((await state(tab)).goal?.text).toBe('Send estimate')
   await tab.keyboard.press('Enter')
   await expect(button(tab, 'Submit tax forms')).toBeVisible()
   expect((await state(tab)).tasks.map((task) => task.text)).toEqual(['Send estimate', 'Submit tax forms'])
@@ -113,7 +143,7 @@ test('edit a single row in place and use an overlong task without truncation', a
 test('preferences persist on dismissal, with invalid values confined to the field', async ({
   app: { tab },
 }) => {
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   const name = tab.getByLabel('Your name')
   await name.fill('An')
   await tab.mouse.click(8, 8)
@@ -161,7 +191,7 @@ test('a quick link needs only its address and editing it is reversible', async (
 
 test('the quotes editor keeps its draft on outside click, and confirms discard', async ({ app: { tab } }) => {
   async function openQuotes() {
-    await button(tab, 'Settings').click()
+    await openSettings(tab)
     await button(tab, 'Feed filters & quotes').click()
     await button(tab, 'Quotes').click()
   }
@@ -295,7 +325,7 @@ test('dragging a link moves it without opening a tab and keyboard moves keep the
   await expect(last).toHaveAttribute('href', 'https://three.example.org/work')
   expect(context.pages()).toHaveLength(before)
   await tab.reload()
-  await expect(button(tab, 'Quick links')).toBeVisible()
+  await expect(button(tab, 'Settings')).toBeVisible()
   await tab.keyboard.press('l')
   await expect(links).toHaveText(['one.example.org', 'three.example.org', 'two.example.org'])
 })

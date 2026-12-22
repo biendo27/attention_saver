@@ -1,29 +1,94 @@
-import { test, expect, nativeKeys, button, state } from './browser'
+import { test, expect, nativeKeys, button, state, permission, capture } from './browser'
 
 test('the native toolbar popup can change language and grant Facebook access', async ({ app: { tab } }) => {
   await tab.bringToFront()
   const popupState = () =>
     tab.evaluate(() => {
       const view = chrome.extension.getViews({ type: 'popup' })[0]
-      return view
-        ? [
-            view.document.documentElement.lang,
-            view.document.activeElement?.tagName,
-            view.document.activeElement?.textContent?.slice(0, 40),
-          ]
-        : null
+      if (!view?.document.querySelector('select')) return null
+      const active = view.document.activeElement
+      return {
+        tag: active?.tagName,
+        text: active?.textContent,
+        role: active?.getAttribute('role'),
+        label: active?.getAttribute('aria-label'),
+      }
     })
   await tab.evaluate(() => chrome.action.openPopup())
   await expect.poll(popupState).not.toBeNull()
   nativeKeys('Tab')
-  expect((await popupState())?.[1]).toBe('INPUT')
-  nativeKeys('Right')
+  await expect.poll(async () => (await popupState())?.tag).toBe('SELECT')
+  nativeKeys('Down')
   await expect(tab.getByRole('textbox', { name: 'Hôm nay, điều gì quan trọng nhất?' })).toBeVisible()
   nativeKeys('Tab')
-  expect((await popupState())?.[2]).toBe('Bật bảo vệ Facebook')
-  nativeKeys('Return')
+  await expect.poll(async () => (await popupState())?.text).toContain('Chọn trang cần lọc')
+  nativeKeys('Return', 'Tab')
+  await expect.poll(popupState).toMatchObject({ role: 'switch', label: 'Facebook' })
+  nativeKeys('space')
   await tab.waitForTimeout(750)
   nativeKeys('Tab', 'Return')
   await tab.waitForTimeout(500)
   await expect.poll(async () => (await state(tab)).sites.facebook.enabled).toBe(true)
+})
+
+test('popup tracks independent site grants and opens both dashboard editors', async ({
+  app: { open, tab, context, url },
+}) => {
+  const popup = await open('popup.html')
+  await popup.setViewportSize({ width: 312, height: 560 })
+  const summary = popup.getByRole('button', { name: 'Choose sites to filter' })
+  await expect(summary).toHaveAttribute('aria-expanded', 'false')
+  await expect(popup.getByRole('switch')).toHaveCount(0)
+  await summary.click()
+  await expect(summary).toHaveAttribute('aria-expanded', 'true')
+  await expect(popup.getByRole('switch')).toHaveCount(12)
+  const facebook = popup.getByRole('switch', { name: 'Facebook', exact: true })
+  const youtube = popup.getByRole('switch', { name: 'YouTube', exact: true })
+  await permission(youtube)
+  await expect(youtube).toBeChecked()
+  await expect(facebook).not.toBeChecked()
+  const status = popup.getByRole('status')
+  await expect(status).toContainText('Filtering 1 site')
+  await permission(facebook)
+  await expect(facebook).toBeChecked()
+  await expect(status).toContainText('Filtering 2 sites')
+  await capture(popup, 'popup-multiple-sites')
+  const pause = async (snoozedUntil: number) => {
+    await tab.evaluate(
+      (until) =>
+        chrome.runtime.sendMessage({
+          kind: 'change',
+          action: { type: 'site', siteId: 'facebook', patch: { snoozedUntil: until } },
+        }),
+      snoozedUntil,
+    )
+  }
+  await pause(Date.now() + 300000)
+  await expect(popup.getByRole('button', { name: 'Filtering 1 site 1 site paused' })).toBeVisible()
+  await expect(facebook).toHaveAccessibleDescription(/Videos still locked/)
+  await pause(0)
+  await expect(status).toHaveText('Filtering 2 sites')
+  await popup.reload()
+  await popup.getByRole('button', { name: 'Filtering 2 sites' }).click()
+  await expect(youtube).toBeChecked()
+  await expect(facebook).toBeChecked()
+  await facebook.click()
+  await expect(status).toContainText('Filtering 1 site')
+  await expect(facebook).not.toBeChecked()
+  await expect(youtube).toBeChecked()
+  expect((await state(tab)).sites.youtube.enabled).toBe(true)
+  await popup.getByRole('button', { name: 'Filtering 1 site' }).click()
+  await expect(popup.getByRole('switch')).toHaveCount(0)
+  for (const [name, panel] of [
+    ['Feed filters', 'feeds'],
+    ['Quotes', 'quotes'],
+  ]) {
+    await popup.bringToFront()
+    const opened = context.waitForEvent('page')
+    await button(popup, name).click()
+    const page = await opened
+    await expect(page).toHaveURL(url + 'newtab.html#' + panel)
+    await expect(page.getByRole('dialog')).toHaveAttribute('data-panel', panel)
+    await page.close()
+  }
 })

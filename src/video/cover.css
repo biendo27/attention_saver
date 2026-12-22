@@ -1,6 +1,12 @@
 @import '../ui/prompt.css';
 :host {
   container-type: size;
+  color-scheme: light;
+  --glow: #dce9dd;
+  --zenith: #fffdf6;
+  --warning: #945118;
+}
+:host([data-attention-dark]) {
   color-scheme: dark;
   --paper: #0d201f;
   --ink: #fafbf6;
@@ -16,6 +22,10 @@
   --ridge-2: #1d3b38;
   --ridge-3: #102b29;
   --ridge-4: #091d1c;
+  --glow: #36534b;
+  --zenith: #0b1b1b;
+  --sky: #17332f;
+  --warning: var(--ring);
 }
 dialog {
   inset: 0;
@@ -29,7 +39,7 @@ dialog {
   background-color: var(--paper);
 }
 dialog::backdrop {
-  background: var(--paper);
+  background: var(--paper, Canvas);
 }
 section:focus {
   outline: none;
@@ -42,8 +52,8 @@ section {
   overflow: auto;
   overscroll-behavior: contain;
   background:
-    radial-gradient(ellipse 95% 70% at 76% 106%, #36534b, transparent),
-    linear-gradient(165deg, #0b1b1b, var(--paper) 44%, #17332f);
+    radial-gradient(ellipse 95% 70% at 76% 106%, var(--glow), transparent),
+    linear-gradient(165deg, var(--zenith), var(--paper) 44%, var(--sky));
   text-align: center;
 }
 article {
@@ -53,7 +63,7 @@ article {
   padding: var(--space) clamp(20px, 5cqw, 52px) calc(var(--space) + var(--land-height) * 0.32);
 }
 strong {
-  color: var(--ring);
+  color: var(--warning);
   font-size: clamp(17px, 2.8cqw, 23px);
   letter-spacing: -0.022em;
   font-weight: 650;
@@ -96,7 +106,6 @@ button.primary {
 .watch {
   font-size: 15px;
   font-variant-numeric: tabular-nums;
-  color: #bccfc9;
   gap: 9px;
 }
 .watch:enabled {

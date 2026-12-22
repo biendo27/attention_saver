@@ -1,6 +1,7 @@
 import type { AppState } from '../core/contracts'
 import { originsFor, type SiteMessage, type UiMessage } from '../core/protocol'
 import { advance, applyAction, nextWake, restoreState } from '../core/state'
+import { themeAt } from '../core/theme'
 import { url as validateUrl } from '../core/state-validation'
 import { sites } from '../feeds/catalog'
 import { authorize, snapshot, type Request } from './messages'
@@ -63,8 +64,9 @@ async function transaction(event: Event, history: QuoteHistory) {
   if (stored?.schemaVersion !== state.schemaVersion || stored.revision !== state.revision) {
     await local.set({ attention: state, ...(pruned && { quoteVisibility: pruned }) })
   }
-  const when = nextWake(state, now)
-  if ((await chrome.alarms.get(alarmName))?.scheduledTime !== when) {
+  const when = Math.min(nextWake(state, now), themeAt(state.prefs, now).next ?? Infinity)
+  const scheduled = (await chrome.alarms.get(alarmName))?.scheduledTime
+  if (scheduled !== when) {
     await chrome.alarms.create(alarmName, { when })
   }
   const selection =
@@ -76,6 +78,11 @@ async function transaction(event: Event, history: QuoteHistory) {
     before.goal !== state.goal ||
     before.day !== state.day ||
     before.language !== state.language ||
+    before.prefs.theme !== state.prefs.theme ||
+    before.prefs.city !== state.prefs.city ||
+    (state.prefs.theme === 'sun' &&
+      (('wake' in event && (event.wake === 'alarm' || event.wake === 'boot')) ||
+        (scheduled !== undefined && scheduled <= now))) ||
     before.quotes !== state.quotes ||
     before.sites !== state.sites
   await syncScripts(state, refresh, 'wake' in event && event.wake === 'install')
@@ -87,7 +94,7 @@ async function transaction(event: Event, history: QuoteHistory) {
   }
   if (start) await navigate(state, tabId)
   if (request.openQuotes) await chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#quotes') })
-  if (siteId) return snapshot(state, siteId, selection?.quote ?? null)
+  if (siteId) return snapshot(state, siteId, selection?.quote ?? null, now)
   if (selection) return { ...state, displayedQuote: selection.quote, hiddenQuotes: selection.hiddenQuotes }
   return state
 }

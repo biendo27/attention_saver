@@ -10,7 +10,7 @@ export const toolItems = {
   shortcuts: { icon: Keyboard, key: '?' },
 }
 export type Tool = keyof typeof toolItems
-export type Panel = 'search' | 'weather' | 'settings' | 'tools' | 'feeds' | 'quotes' | Tool
+export type Panel = 'weather' | 'settings' | 'tools' | 'feeds' | 'quotes' | Tool
 
 const keys = {
   goal: 'G',
@@ -24,8 +24,9 @@ const keys = {
   shortcuts: toolItems.shortcuts.key,
 }
 type Shortcut = keyof typeof keys
+type Destination = Exclude<Shortcut, 'search'> | 'tools'
 
-export function useShortcuts(panel: Panel | null, onKey: (key: Shortcut) => void) {
+export function useShortcuts(panel: Panel | null, onKey: (key: Destination) => void) {
   useLayoutEffect(() => {
     function handle(e: KeyboardEvent) {
       if (
@@ -47,9 +48,10 @@ export function useShortcuts(panel: Panel | null, onKey: (key: Shortcut) => void
         return
       if (document.querySelector(':popover-open')) return
       const action = (Object.keys(keys) as Shortcut[]).find((key) => keys[key] === e.key.toUpperCase())
-      if (action && (!panel || panel === action)) {
+      const destination = action === 'search' ? 'tools' : action
+      if (destination && (!panel || panel === destination)) {
         e.preventDefault()
-        onKey(action)
+        onKey(destination)
       }
     }
     document.addEventListener('keydown', handle)

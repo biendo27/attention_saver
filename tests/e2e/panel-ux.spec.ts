@@ -1,4 +1,4 @@
-import { button, capture, expect, setGoal, test } from './browser'
+import { button, capture, expect, setGoal, state, test } from './browser'
 
 test('corner panels keep the dashboard still and controls within reach', async ({ app: { tab, open } }) => {
   await setGoal(tab, 'Send the proposal')
@@ -28,7 +28,7 @@ test('corner panels keep the dashboard still and controls within reach', async (
   for (const lang of ['en', 'vi']) {
     if (lang === 'vi') {
       const popup = await open('popup.html')
-      await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+      await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
       await expect(button(tab, 'Cài đặt')).toBeVisible()
       await popup.close()
       await tab.bringToFront()
@@ -41,7 +41,7 @@ test('corner panels keep the dashboard still and controls within reach', async (
       await tab.setViewportSize({ width, height })
       const before = await clock.boundingBox()
       for (const key of [',', 'w', 'l', 'n', 't', 'f', '?', 'tools']) {
-        if (key === 'tools') await button(tab, lang === 'vi' ? 'Công cụ' : 'Tools').click()
+        if (key === 'tools') await button(tab, lang === 'vi' ? 'Cài đặt' : 'Settings').click()
         else await tab.keyboard.press(key)
         await expect(panel).toBeInViewport({ ratio: 1 })
         expect(
@@ -53,8 +53,10 @@ test('corner panels keep the dashboard still and controls within reach', async (
         expect(current.x + current.width / 2).toBeCloseTo(before!.x + before!.width / 2, 0)
         expect(current.y).toBe(before!.y)
         if (key === ',') {
+          const theme = panel.getByRole('combobox', { name: lang === 'vi' ? 'Giao diện' : 'Theme' })
+          await expect(theme).toHaveValue('system')
           const rows = panel.locator('label')
-          await expect(rows).toHaveCount(9)
+          await expect(rows).toHaveCount(10)
           expect(await rows.evaluateAll((labels) => labels.every((row) => row.clientHeight >= 44))).toBe(true)
         }
         await capture(tab, 'panel-' + lang + '-' + width + '-' + (await panel.getAttribute('data-panel')))
@@ -67,7 +69,7 @@ test('corner panels keep the dashboard still and controls within reach', async (
 
 test('Tools keeps its corner while navigating, even when panel contents scroll', async ({ app: { tab } }) => {
   await tab.setViewportSize({ width: 375, height: 320 })
-  await button(tab, 'Tools').click()
+  await button(tab, 'Settings').click()
   const panel = tab.getByRole('dialog')
   await panel.evaluate(async (el) => {
     await Promise.all(el.getAnimations().map((a) => a.finished))
@@ -79,7 +81,7 @@ test('Tools keeps its corner while navigating, even when panel contents scroll',
   await expect(button(panel, 'Back')).toBeInViewport({ ratio: 1 })
   const shortcuts = await panel.boundingBox()
   expect(shortcuts!.x).toEqual(tools!.x)
-  expect(shortcuts!.y).toEqual(tools!.y)
+  expect(shortcuts!.y + shortcuts!.height).toEqual(tools!.y + tools!.height)
   await button(panel, 'Back').click()
   await expect(panel.getByRole('searchbox')).toBeFocused()
 })
@@ -98,12 +100,99 @@ test('a panel beside a long daily goal never nudges the clock or rewraps the goa
       }),
     )
   const original = await layout()
-  for (const name of ['Settings', 'Notes']) {
-    await button(tab, name).click()
-    await expect(tab.getByRole('dialog')).toBeVisible()
+  for (const [key, name] of [
+    [',', 'Settings'],
+    ['n', 'Notes'],
+  ]) {
+    await tab.keyboard.press(key)
+    await expect(tab.getByRole('dialog')).toHaveAccessibleName(name)
     expect(await layout()).toEqual(original)
     await tab.keyboard.press('Escape')
     await expect(tab.getByRole('dialog')).toHaveCount(0)
     expect(await layout()).toEqual(original)
   }
+})
+
+test('Settings fields fit their values and keep a long name editable at 320px', async ({ app: { tab } }) => {
+  await tab.setViewportSize({ width: 320, height: 740 })
+  await tab.keyboard.press(',')
+  const name = tab.getByLabel('Your name')
+  const focus = tab.getByLabel('Focus (min)')
+  const rest = tab.getByLabel('Break (min)')
+  await name.fill('An')
+  const short = (await name.boundingBox())!.width
+  expect(short).toBeGreaterThanOrEqual(44)
+  expect(short).toBeLessThan(64)
+  await name.hover()
+  await expect(name).not.toHaveAttribute('title')
+  await tab.mouse.move(1, 1)
+  const long = 'NguyễnThịMinhÁnh'.repeat(3)
+  await name.fill(long)
+  expect((await name.boundingBox())!.width).toBeGreaterThan(short)
+  await expect(name).not.toHaveCSS('text-overflow', 'ellipsis')
+  await name.press('Home')
+  await tab.keyboard.insertText('Lê')
+  await name.press('End')
+  await tab.keyboard.insertText('Vân')
+  await name.press('Enter')
+  await expect(name).toHaveCSS('text-overflow', 'ellipsis')
+  await name.hover()
+  await expect(name).toHaveAttribute('title', 'Lê' + long + 'Vân')
+  await focus.fill('120')
+  await focus.press('Enter')
+  await rest.fill('30')
+  await rest.press('Enter')
+  await tab.keyboard.press('Escape')
+  await tab.keyboard.press(',')
+  await expect(name).toHaveValue('Lê' + long + 'Vân')
+  await expect(focus).toHaveValue('120')
+  await expect(rest).toHaveValue('30')
+  const fields = await tab.locator('.ad-pref input').evaluateAll((inputs) =>
+    inputs.map((el) => {
+      const row = el.closest('label')!
+      const { width, right } = el.getBoundingClientRect()
+      return {
+        width,
+        right,
+        fits: el.scrollWidth <= el.clientWidth + 1,
+        contained: row.scrollWidth <= row.clientWidth + 1 && row.getBoundingClientRect().right <= innerWidth,
+      }
+    }),
+  )
+  expect(fields).toHaveLength(3)
+  for (const field of fields) {
+    expect(field.right).toBeCloseTo(fields[0].right, 0)
+    expect(field.contained).toBe(true)
+  }
+  for (const field of fields.slice(1)) {
+    expect(field.width).toBeGreaterThanOrEqual(44)
+    expect(field.width).toBeLessThan(76)
+    expect(field.fits).toBe(true)
+  }
+})
+
+test('Tools and Settings dismiss outside or with Escape and keep the last edit', async ({ app: { tab } }) => {
+  const gear = button(tab, 'Settings')
+  const panel = tab.getByRole('dialog')
+  const outside = async () => {
+    await tab.mouse.click(600, 180)
+    await expect(panel).toHaveCount(0)
+    await expect(gear).toBeFocused()
+  }
+  await gear.click()
+  await expect(panel).toHaveAccessibleName('Tools')
+  await expect(button(panel, 'Close')).toHaveCount(0)
+  await outside()
+  await gear.click()
+  await button(panel, 'Settings').click()
+  await expect(panel).toHaveAccessibleName('Settings')
+  await expect(button(panel, 'Close')).toHaveCount(0)
+  await tab.getByLabel('Your name').fill('Minh')
+  await outside()
+  await expect.poll(async () => (await state(tab)).prefs.name).toBe('Minh')
+  await tab.keyboard.press(',')
+  await tab.getByLabel('Focus (min)').fill('55')
+  await tab.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect.poll(async () => (await state(tab)).prefs.focusMinutes).toBe(55)
 })

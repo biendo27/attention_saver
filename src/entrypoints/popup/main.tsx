@@ -1,37 +1,42 @@
 import '@fontsource-variable/inter/index.css'
 import './popup.css'
-import { ArrowUpRight, ShieldCheck, ShieldPlus, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ListFilter, Quote, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useAttention } from '../../browser/client'
+import { sites } from '../../feeds/catalog'
 
 const copy = {
   en: {
     language: 'Language',
-    enable: 'Enable Facebook protection',
-    enabled: 'Facebook protection on',
-    paused: 'Feeds paused until',
+    choose: 'Choose sites to filter',
+    filtering: (n: number) => 'Filtering ' + n + (n === 1 ? ' site' : ' sites'),
+    paused: (n: number) => n + (n === 1 ? ' site paused' : ' sites paused'),
+    until: 'Feeds paused until',
     locked: 'Videos still locked',
-    settings: 'Feeds & quotes',
+    feeds: 'Feed filters',
+    quotes: 'Quotes',
     retry: 'Try again',
     loading: 'Loading…',
     failed: 'Couldn’t save. Try again.',
     unavailable: 'Settings unavailable.',
-    denied: 'Allow access to Facebook to enable protection.',
+    denied: 'Allow access to this site to enable filtering.',
     tabFailed: 'Couldn’t open settings.',
   },
   vi: {
     language: 'Ngôn ngữ',
-    enable: 'Bật bảo vệ Facebook',
-    enabled: 'Đã bật bảo vệ Facebook',
-    paused: 'Tạm hiện bảng tin đến',
+    choose: 'Chọn trang cần lọc',
+    filtering: (n: number) => 'Đang lọc ' + n + ' trang',
+    paused: (n: number) => 'Tạm dừng ' + n + ' trang',
+    until: 'Tạm hiện bảng tin đến',
     locked: 'Vẫn khóa video',
-    settings: 'Bảng tin và trích dẫn',
+    feeds: 'Bộ lọc bảng tin',
+    quotes: 'Trích dẫn',
     retry: 'Thử lại',
     loading: 'Đang tải…',
     failed: 'Không thể lưu. Vui lòng thử lại.',
     unavailable: 'Không thể tải cài đặt.',
-    denied: 'Hãy cho phép truy cập Facebook để bật bảo vệ.',
+    denied: 'Hãy cho phép truy cập trang này để bật bộ lọc.',
     tabFailed: 'Không thể mở cài đặt.',
   },
 }
@@ -39,10 +44,15 @@ const copy = {
 function Popup() {
   const { state, unavailable, read, dispatch, toggleSite } = useAttention()
   const [busy, setBusy] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState<'failed' | 'denied' | 'tabFailed' | null>(null)
   const language = state?.language ?? 'en'
   const t = copy[language]
-  const until = state?.sites.facebook.snoozedUntil ?? 0
+  const now = Date.now()
+  const enabled = Object.values(state?.sites ?? {}).filter((site) => site.enabled)
+  const active = enabled.filter((site) => site.snoozedUntil <= now)
+  const paused = enabled.length - active.length
+  const summary = active.length ? t.filtering(active.length) : paused ? t.paused(paused) : t.choose
   useEffect(() => {
     document.documentElement.lang = language
   }, [language])
@@ -59,12 +69,39 @@ function Popup() {
     }
   }
 
+  function openPanel(panel: 'feeds' | 'quotes') {
+    void run(() => chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#' + panel) }), 'tabFailed')
+  }
+
   return (
     <main>
-      <h1>
-        <img src="/icon/96.png" width="26" height="26" alt="" />
-        Attention
-      </h1>
+      <header>
+        <h1>
+          <img src="/icon/mark.svg" width="26" height="26" alt="" />
+          Attention
+        </h1>
+        {state && !unavailable && (
+          <label className="language">
+            <select
+              aria-label={t.language}
+              value={language}
+              disabled={busy}
+              onChange={(event) => {
+                const value = event.target.value === 'vi' ? 'vi' : 'en'
+                void run(() => dispatch({ type: 'language', value }))
+              }}
+            >
+              <option value="en" lang="en">
+                English
+              </option>
+              <option value="vi" lang="vi">
+                Tiếng Việt
+              </option>
+            </select>
+            <ChevronDown aria-hidden />
+          </label>
+        )}
+      </header>
       {unavailable ? (
         <>
           <p role="alert">{t.unavailable}</p>
@@ -74,54 +111,70 @@ function Popup() {
         <p role="status">{t.loading}</p>
       ) : (
         <>
-          <fieldset disabled={busy}>
-            <legend className="visually-hidden">{t.language}</legend>
-            <div className="choices">
-              {(['en', 'vi'] as const).map((value) => (
-                <label key={value} lang={value}>
-                  <input
-                    type="radio"
-                    name="language"
-                    value={value}
-                    checked={language === value}
-                    onChange={() => run(() => dispatch({ type: 'language', value }))}
-                  />
-                  {value === 'en' ? 'English' : 'Tiếng Việt'}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          {state.sites.facebook.enabled ? (
-            <div className="enabled" role="status">
-              <ShieldCheck aria-hidden />
-              {until > Date.now() ? (
-                <span>
-                  {t.paused}{' '}
-                  {new Date(until).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}
-                  <small>{t.locked}</small>
-                </span>
-              ) : (
-                t.enabled
-              )}
-            </div>
-          ) : (
-            <button disabled={busy} onClick={() => run(() => toggleSite('facebook', true))}>
-              <ShieldPlus aria-hidden />
-              {t.enable}
-            </button>
-          )}
           <button
-            className="settings"
-            disabled={busy}
-            onClick={() =>
-              run(() => chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#feeds') }), 'tabFailed')
-            }
+            className="summary"
+            aria-labelledby="site-summary"
+            aria-expanded={expanded}
+            aria-controls="site-list"
+            onClick={() => setExpanded(!expanded)}
           >
-            <SlidersHorizontal aria-hidden />
-            {t.settings}
-            <ArrowUpRight size={16} aria-hidden />
+            <ListFilter aria-hidden />
+            <span id="site-summary" role="status">
+              {summary}
+              {!!paused && !!active.length && <small> {t.paused(paused)}</small>}
+            </span>
+            <ChevronDown aria-hidden />
           </button>
           {error && <p role="alert">{t[error]}</p>}
+          <div id="site-list" hidden={!expanded}>
+            {sites.map(({ id, name }) => {
+              const pref = state.sites[id]
+              const snoozed = pref?.enabled && pref.snoozedUntil > now
+              return (
+                <button
+                  key={id}
+                  role="switch"
+                  aria-label={name}
+                  aria-checked={!!pref?.enabled}
+                  aria-describedby={snoozed ? 'pause-' + id : undefined}
+                  disabled={busy}
+                  onClick={() => run(() => toggleSite(id, !pref?.enabled))}
+                >
+                  <span>
+                    {name}
+                    {snoozed && (
+                      <small id={'pause-' + id}>
+                        {t.until}{' '}
+                        {new Date(pref.snoozedUntil).toLocaleTimeString(language, {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                        {id === 'facebook' && (
+                          <>
+                            <br />
+                            {t.locked}
+                          </>
+                        )}
+                      </small>
+                    )}
+                  </span>
+                  <span className="toggle" aria-hidden />
+                </button>
+              )
+            })}
+          </div>
+          <div className="destinations">
+            <button className="settings" disabled={busy} onClick={() => openPanel('feeds')}>
+              <SlidersHorizontal aria-hidden />
+              {t.feeds}
+              <ArrowUpRight aria-hidden />
+            </button>
+            <button disabled={busy} onClick={() => openPanel('quotes')}>
+              <Quote aria-hidden />
+              {t.quotes}
+              <ArrowUpRight aria-hidden />
+            </button>
+          </div>
         </>
       )}
     </main>

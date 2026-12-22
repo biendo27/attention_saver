@@ -1,5 +1,6 @@
 import type { Action, AppState, DisplayQuote, QuoteChoice } from '../core/contracts'
 import type { UiMessage, SiteMessage, SiteSnapshot } from '../core/protocol'
+import { themeAt } from '../core/theme'
 import { sites } from '../feeds/catalog'
 
 export type Request = {
@@ -60,13 +61,22 @@ export function authorize(message: UiMessage | SiteMessage, sender: chrome.runti
   throw Error()
 }
 
-export function snapshot(state: AppState, siteId: string, quote: DisplayQuote | null): SiteSnapshot {
+export function snapshot(
+  state: AppState,
+  siteId: string,
+  quote: DisplayQuote | null,
+  now = Date.now(),
+): SiteSnapshot {
   const { goal, language, revision } = state
+  const preferences = state.sites[siteId]
   return {
     revision,
     language,
     siteId,
-    preferences: state.sites[siteId],
+    preferences:
+      preferences.theme === 'system'
+        ? { ...preferences, theme: themeAt(state.prefs, now).theme }
+        : preferences,
     goal: goal && { text: goal.text, done: goal.done },
     goalId: goal?.id ?? null,
     quote,

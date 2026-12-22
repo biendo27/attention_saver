@@ -80,6 +80,9 @@ export function preferences(current: Preferences, patch: unknown): Preferences {
       case 'breakMinutes':
         check(integer(value, 1, 60))
         break
+      case 'theme':
+        check(value === 'system' || value === 'dark' || value === 'light' || value === 'sun')
+        break
       case 'city':
         if (value === null) break
         only(value, ['name', 'latitude', 'longitude'])

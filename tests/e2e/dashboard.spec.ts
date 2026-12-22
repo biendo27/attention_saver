@@ -1,4 +1,36 @@
-import { test, expect, button, capture, setGoal, state } from './browser'
+import { test, expect, button, openSettings, capture, setGoal, state } from './browser'
+
+test('the two left corners keep one icon each and the quote stays centered', async ({ app: { tab } }) => {
+  const launch = tab.locator('.ad-launchers button')
+  const footer = tab.locator('.ad-footer')
+  const gear = footer.locator('.ad-credit > button')
+  await expect(launch).toHaveCount(1)
+  await expect(launch).toHaveAccessibleName('Focus')
+  await expect(gear).toHaveAccessibleName('Settings')
+  await expect(footer.locator(':scope > *')).toHaveCount(2)
+  await expect(footer.locator('.ad-credit')).toHaveText('')
+  await expect(footer.locator('.ad-organize, a')).toHaveCount(0)
+  for (const icon of [launch, gear]) {
+    await expect(icon).toHaveText('')
+    await expect(icon.locator('svg')).toBeVisible()
+  }
+  for (const width of [1440, 375]) {
+    await tab.setViewportSize({ width, height: 812 })
+    const top = (await launch.boundingBox())!
+    const bottom = (await gear.boundingBox())!
+    const quote = (await footer.locator('.ad-quote').boundingBox())!
+    expect(top.x).toBeLessThan(64)
+    expect(top.y).toBeLessThan(64)
+    expect(bottom.x).toBeLessThan(64)
+    expect(bottom.y + bottom.height).toBeGreaterThan(812 - 64)
+    expect(quote.x + quote.width / 2).toBeCloseTo(width / 2, 0)
+  }
+  await launch.click()
+  await expect(tab.getByRole('textbox', { name: 'What is your main goal for today?' })).toBeFocused()
+  await setGoal(tab, 'Draft the plan')
+  await expect(launch).toHaveAccessibleName('Start now')
+  await expect(launch).toHaveText('')
+})
 
 test('new tab, focus, a work destination and the language chosen only from the toolbar', async ({ app }) => {
   const { tab, open, context } = app
@@ -26,13 +58,20 @@ test('new tab, focus, a work destination and the language chosen only from the t
   await expect(tab.locator('.ad-welcome')).toBeHidden()
   await expect(tab.locator('.ad-launchers')).toBeHidden()
   await capture(tab, 'focus')
+  await button(tab, 'Settings').click()
+  await expect(tab.getByRole('searchbox')).toBeFocused()
+  await tab.keyboard.press('Escape')
+  await tab.keyboard.press('n')
+  await expect(tab.getByRole('dialog', { name: 'Notes' })).toBeVisible()
+  await tab.keyboard.press('Escape')
+  expect((await state(tab)).timer?.id).toBe(id)
   await button(tab, 'Pause').click()
   await expect(button(tab, 'Resume')).toBeVisible()
   await expect(tab.getByText('Paused', { exact: true })).toBeVisible()
   await button(tab, 'Back to new tab').click()
   await expect(tab.locator('.ad-mini')).toContainText('Paused')
   await expect(tab.locator('blockquote')).toBeVisible()
-  await button(tab, 'Return to work').click()
+  await button(tab.locator('.ad-launchers'), 'Return to work').click()
   await expect(button(tab, 'Pause')).toBeVisible()
   expect((await state(tab)).timer?.id).toBe(id)
   await button(tab, 'Stop').click()
@@ -41,6 +80,7 @@ test('new tab, focus, a work destination and the language chosen only from the t
   const link = tab.getByRole('textbox', { name: 'Work link' })
   await link.fill('https://work.example/draft')
   await link.press('Enter')
+  await expect(button(tab, 'Start now')).toHaveAttribute('title', 'work.example')
   const work = context.waitForEvent('page')
   await button(tab, 'Start now').click()
   const workPage = await work
@@ -59,7 +99,7 @@ test('new tab, focus, a work destination and the language chosen only from the t
   await button(tab, 'Mark incomplete').click()
   const popup = await open('popup.html')
   await popup.setViewportSize({ width: 312, height: 320 })
-  await expect(popup.getByRole('radio', { name: 'English' })).toBeChecked()
+  await expect(popup.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
   await expect
     .poll(() =>
       popup.evaluate(
@@ -70,7 +110,7 @@ test('new tab, focus, a work destination and the language chosen only from the t
     )
     .toBe(true)
   await capture(popup, 'popup')
-  await popup.getByRole('radio', { name: 'Tiếng Việt' }).click()
+  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await expect(tab.getByRole('heading', { name: goal })).toBeVisible()
   await popup.close()
@@ -94,7 +134,7 @@ test('new tab, focus, a work destination and the language chosen only from the t
 })
 
 test('preferences and personal tools survive reload and keep a private draft', async ({ app: { tab } }) => {
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await tab.getByLabel('Your name').fill('An')
   await tab.getByLabel('Focus (min)').fill('35')
   await tab.getByLabel('Break (min)').fill('7')
@@ -107,7 +147,7 @@ test('preferences and personal tools survive reload and keep a private draft', a
   await tab.getByLabel('Daily photo').click()
   await tab.keyboard.press('Escape')
   await expect(tab.locator('.ad-welcome')).toContainText(', An.')
-  await button(tab, 'Tools').click()
+  await button(tab, 'Settings').click()
   await expect(tab.getByRole('searchbox')).toBeFocused()
   const tools = tab.getByRole('dialog')
   await button(tools, 'Tasks').click()
@@ -138,7 +178,7 @@ test('preferences and personal tools survive reload and keep a private draft', a
 
 test('CSV quotes, all site controls and an actual search through Chrome', async ({ app }) => {
   const { tab, context } = app
-  await button(tab, 'Settings').click()
+  await openSettings(tab)
   await button(tab, 'Feed filters & quotes').click()
   await expect(tab.getByRole('switch')).toHaveCount(12)
   await tab.getByText('Facebook', { exact: true }).click()
@@ -161,13 +201,13 @@ test('CSV quotes, all site controls and an actual search through Chrome', async 
   expect((await download).suggestedFilename()).toContain('.csv')
   await button(tab, 'Close').click()
   await expect(tab.locator('blockquote')).toContainText('Do the work')
-  await button(tab, 'Tools').click()
+  await button(tab, 'Settings').click()
   await context.route(/^https?:/, (route) =>
     route.fulfill({ contentType: 'text/html', body: 'Search destination' }),
   )
   const start = tab.url()
-  for (const entry of ['tools', 'inline']) {
-    if (entry === 'inline') await tab.keyboard.press('/')
+  for (const entry of ['tools', 'shortcut']) {
+    if (entry === 'shortcut') await tab.keyboard.press('/')
     await tab.getByRole('searchbox').fill('attention test')
     const destination = context.waitForEvent('page', { timeout: 5000 })
     await tab.getByRole('searchbox').press('Enter')

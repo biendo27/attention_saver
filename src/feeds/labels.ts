@@ -3,7 +3,7 @@ import type { Labels } from '../core/contracts'
 export const messages = {
   hide: { en: 'Hide on', vi: 'Ẩn trên' },
   theme: { en: 'Card theme', vi: 'Giao diện thẻ' },
-  system: { en: 'System', vi: 'Theo hệ thống' },
+  system: { en: 'Follow Attention', vi: 'Theo Attention' },
   light: { en: 'Light', vi: 'Sáng' },
   dark: { en: 'Dark', vi: 'Tối' },
   pause: { en: 'Pause filters', vi: 'Tạm dừng bộ lọc' },

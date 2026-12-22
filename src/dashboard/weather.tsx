@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Cloud, CloudRain, CloudSnow, CloudLightning, Sun, Moon, CloudFog, Search, X } from 'lucide-react'
+import {
+  Cloud,
+  CloudRain,
+  CloudSnow,
+  CloudLightning,
+  Sun,
+  Moon,
+  CloudFog,
+  Search,
+  Trash2,
+} from 'lucide-react'
 import type { DashboardProps, City } from '../core/contracts'
 import type { Commands } from './helpers'
 
@@ -75,12 +85,28 @@ export function Weather({
   )
 }
 
+export function SavedCity({ city, t, run }: Commands & { city: City }) {
+  return (
+    <div className="ad-line">
+      <span>{city.name}</span>
+      <button
+        aria-label={t('remove')}
+        title={t('remove')}
+        onClick={() => run({ type: 'preferences', patch: { city: null } })}
+      >
+        <Trash2 />
+      </button>
+    </div>
+  )
+}
+
 export function CityPicker({
   t,
   run,
   findCities,
   city,
-}: Commands & Pick<DashboardProps, 'findCities'> & { city: City | null }) {
+  enableWeather = true,
+}: Commands & Pick<DashboardProps, 'findCities'> & { city: City | null; enableWeather?: boolean }) {
   const [results, setResults] = useState<City[]>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -116,25 +142,19 @@ export function CityPicker({
           className="ad-option"
           key={i}
           onClick={async () => {
-            if (await run({ type: 'preferences', patch: { city: result, showWeather: true } }))
+            if (
+              await run({
+                type: 'preferences',
+                patch: { city: result, ...(enableWeather && { showWeather: true }) },
+              })
+            )
               setResults(undefined)
           }}
         >
           {result.name}
         </button>
       ))}
-      {city && (
-        <div className="ad-line">
-          <span>{city.name}</span>
-          <button
-            aria-label={t('remove')}
-            title={t('remove')}
-            onClick={() => run({ type: 'preferences', patch: { city: null } })}
-          >
-            <X />
-          </button>
-        </div>
-      )}
+      {city && <SavedCity {...{ city, t, run }} />}
       <p>
         {t('places')}{' '}
         <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">
