@@ -45,11 +45,15 @@ body {
   --veil: 0.29;
   --fade: 0.22;
 }
-.attention-dashboard::before {
+.attention-dashboard::before,
+.attention-dashboard::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
+  transition: opacity 460ms ease-in-out;
+}
+.attention-dashboard::before {
   background:
     linear-gradient(to bottom, #000a, #0009 var(--header-band), transparent max(176px, 23vh)),
     linear-gradient(to top, #000a, #0009 var(--footer-band), transparent max(175px, 22vh)),
@@ -60,12 +64,35 @@ body {
       transparent 92%
     );
 }
-.attention-dashboard:has(.ad-focus)::before {
+.attention-dashboard::after {
+  opacity: 0;
   background:
     radial-gradient(ellipse at center, #0008, transparent 82%), linear-gradient(#0004, #0002 42%, #0007);
 }
-.attention-dashboard:has(.ad-focus) :is(.ad-widgets, .ad-quote, .ad-launchers) {
+.attention-dashboard:has(.ad-focus)::before {
+  opacity: 0;
+}
+.attention-dashboard:has(.ad-focus)::after {
+  opacity: 1;
+}
+.ad-exit {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  text-align: center;
+  pointer-events: none;
+}
+.ad-header,
+.ad-quote {
+  transition:
+    opacity 320ms ease-out,
+    visibility 320ms;
+}
+.attention-dashboard:has(.ad-focus) :is(.ad-header, .ad-quote) {
   visibility: hidden;
+  opacity: 0;
+  interactivity: inert;
+  transition-duration: 180ms;
   pointer-events: none;
 }
 :is(.ad-footer, .ad-header, .ad-priority) button:hover:enabled {
