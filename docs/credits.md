@@ -17,6 +17,10 @@ The daily backgrounds ship with Attention under the [Unsplash license](https://u
 - [island — Dennis Zhang](https://unsplash.com/photos/calm-ocean-waves-at-sunset-with-distant-island-VjEy-OLpUgM)
 - [hills — carlo marzetti](https://unsplash.com/photos/a-grassy-field-with-trees-and-hills-in-the-background-j5zuMYe4oeE)
 
+## Optional photography
+
+The [online collection](https://biendo27.github.io/attention_saver/photos/credits.txt) includes photographs marked [CC0](https://creativecommons.org/publicdomain/zero/1.0/) on Wikimedia Commons, resized and converted to WebP. Each image links to its source from Settings. GitHub Pages serves the images only when you enable the collection.
+
 ## Weather and city names
 
 [Open-Meteo](https://open-meteo.com/) provides weather data under [CC BY 4.0](https://open-meteo.com/en/licence). Attention rounds the temperature and converts it to Fahrenheit when you select that unit. [Open-Meteo’s city search](https://open-meteo.com/en/docs/geocoding-api) uses [GeoNames](https://www.geonames.org/) location data. See the [privacy policy](./privacy.md#when-information-leaves-your-device) for details about the requests.

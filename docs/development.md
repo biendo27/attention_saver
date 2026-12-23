@@ -74,6 +74,12 @@ With GitHub CLI authenticated for write access, run `make store-status` and chec
 
 These commands queue work on GitHub. Verify the run and dashboard before retrying a timeout. The [API script](../scripts/chrome-store.sh) stops on warnings during submission. If processing is asynchronous, verify the uploaded version in the dashboard before submitting there. Keep listing text and screenshots current manually. The CI preview artifact contains sample data.
 
+### Maintain the optional photo collection
+
+The `photos/` directory on `gh-pages` contains `index.json`, `credits.txt` and WebP files named after numeric Wikimedia Commons page IDs. Use only reviewed CC0 landscapes. Keep existing file IDs immutable. Each of the four arrays has 31 unique photos with a credit and English and Vietnamese captions. The local calendar day selects an array index, so avoid reordering or changing the array length during a rotation.
+
+Check new entries against the [catalog validator](../src/browser/photo-cache.ts) and [image limits](../src/background/photo-downloads.ts). Upload images before referencing them in the index. Verify CORS, image decoding and the source links. An already cached week can take seven days to rotate out.
+
 ### Publish the privacy policy
 
 The [public policy](https://biendo27.github.io/attention_saver/) is served over HTTPS from the root of the separate [gh-pages branch](https://github.com/biendo27/attention_saver/tree/gh-pages). Keep the root `index.html` and `.nojekyll` in place when updating the product page. Updating the [policy text](./privacy.md) on the main branch does not publish it automatically. Use Pandoc and the [HTML template](./privacy-page.html) to render the English page.
