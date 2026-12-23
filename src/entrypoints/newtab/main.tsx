@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter/index.css'
 import { Dashboard } from '../../dashboard'
 import { FeedSettings } from '../../feeds/settings'
-import { photoForDay } from '../../browser/photos'
+import { useBackgroundPhoto } from '../../browser/use-background-photo'
 import { useAttention } from '../../browser/client'
 import { findCities, getWeather } from '../../browser/weather'
 
@@ -22,6 +22,7 @@ async function search(query: string) {
 
 function NewTab() {
   const { state, unavailable, dispatch, toggleSite, read, changeQuote } = useAttention()
+  const photo = useBackgroundPhoto(state)
   useEffect(() => {
     // Switching tabs can focus Chrome’s address bar instead of the page.
     // Refresh only this tab so a new tab can avoid the last visible line.
@@ -60,7 +61,7 @@ function NewTab() {
       quote={state.displayedQuote ?? null}
       hiddenQuotes={state.hiddenQuotes ?? 0}
       changeQuote={changeQuote}
-      photo={photoForDay(state.day)}
+      photo={photo}
       feedSettings={<FeedSettings state={state} dispatch={dispatch} toggleSite={toggleSite} />}
       findCities={findCities}
       getWeather={getWeather}

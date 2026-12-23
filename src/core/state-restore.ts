@@ -25,7 +25,15 @@ function restoreTimer(value: unknown): Timer | null {
   check(startedAt === null || integer(startedAt, 0, 8.64e15 - 180 * 60000))
   check(integer(durationMs, 1, (phase === 'focus' ? 180 : 60) * 60000))
   check(integer(remainingMs, 1, durationMs))
-  return { id, phase, startedAt, durationMs, remainingMs }
+  const { photoAt } = value
+  return {
+    id,
+    phase,
+    startedAt,
+    durationMs,
+    remainingMs,
+    ...(integer(photoAt, 0, 8.64e15) ? { photoAt } : {}),
+  }
 }
 
 function restoreGoal(value: unknown, revision: number): Goal | null {
@@ -78,6 +86,7 @@ export function restoreState(raw: unknown, now: number): AppState {
     day,
     language,
     notes,
+    ...(data.onlinePhotos === true ? { onlinePhotos: true } : {}),
     prefs: preferences(
       {
         name: '',

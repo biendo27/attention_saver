@@ -1,3 +1,4 @@
+import { photoSlot } from '../core/photo-period'
 import { ridgeline } from '../ui/landscape'
 
 const slopes = [
@@ -8,14 +9,6 @@ const slopes = [
   [237, 219, 212, 199, 195, 206, 195, 187, 199, 173, 165, 146, 127],
   [240, 230, 230, 220, 217, 224, 216, 213, 207, 198, 183, 172, 144],
 ]
-
-const dawn = 5
-const daytimeBoundaries = [
-  [dawn, 'night'],
-  [11, 'morning'],
-  [17, 'afternoon'],
-  [20, 'sunset'],
-] as const
 
 export function feedLandscape() {
   const frame = document.createElement('div')
@@ -57,12 +50,9 @@ export function watchPeriod(section: HTMLElement) {
   function refresh() {
     window.clearTimeout(timer)
     const now = new Date()
-    const hour = now.getHours()
-    const [endHour, period] = daytimeBoundaries.find(([end]) => hour < end) ?? [24 + dawn, 'night']
+    const { period, end } = photoSlot(now)
     section.dataset.period = period
-    const boundary = new Date(now)
-    boundary.setHours(endHour, 0, 0, 0)
-    timer = window.setTimeout(refresh, boundary.getTime() - now.getTime())
+    timer = window.setTimeout(refresh, end - now.getTime())
   }
   refresh()
   document.addEventListener('visibilitychange', refresh)

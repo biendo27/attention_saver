@@ -32,7 +32,14 @@ export function nextWake(state: AppState, now: number) {
 
 export function newTimer(state: AppState, phase: Timer['phase'], startedAt: number): Timer {
   const durationMs = state.prefs[phase === 'focus' ? 'focusMinutes' : 'breakMinutes'] * 60000
-  return { phase, id: phase + '-' + (state.revision + 1), startedAt, durationMs, remainingMs: durationMs }
+  return {
+    phase,
+    ...(phase === 'focus' && state.onlinePhotos ? { photoAt: startedAt } : {}),
+    id: phase + '-' + (state.revision + 1),
+    startedAt,
+    durationMs,
+    remainingMs: durationMs,
+  }
 }
 
 // The live chart and the persisted totals must split a session at the same local boundary.

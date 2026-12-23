@@ -32,6 +32,7 @@ export interface Timer {
   id: string
   phase: 'focus' | 'break'
   // Remaining time as of startedAt. A paused timer has startedAt === null.
+  photoAt?: number
   startedAt: number | null
   remainingMs: number
   durationMs: number
@@ -43,6 +44,7 @@ export interface SitePreference {
   snoozedUntil: number
 }
 export interface AppState {
+  onlinePhotos?: boolean
   schemaVersion: 2
   revision: number
   day: string // local YYYY-MM-DD, with 04:00 as the start of a day
@@ -60,6 +62,7 @@ export interface AppState {
 }
 export type Action =
   | { type: 'language'; value: Language }
+  | { type: 'online-photos'; enabled: boolean }
   | { type: 'preferences'; patch: Partial<Preferences> }
   | { type: 'goal'; day: string; expectedId: string | null; text: string; url: string }
   | { type: 'goal-edit'; id: string; text: string; url: string }

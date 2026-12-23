@@ -66,7 +66,12 @@ const labels = {
   clock24: ['24-hour time', 'Định dạng 24 giờ'],
   showGreeting: ['Greeting', 'Lời chào'],
   showWeather: ['Weather', 'Thời tiết'],
-  showPhoto: ['Daily photo', 'Ảnh mỗi ngày'],
+  showPhoto: ['Background photo', 'Ảnh nền'],
+  onlinePhotos: ['Change photos by time of day', 'Đổi ảnh theo buổi'],
+  photoNotice: [
+    'Download a week of photos from GitHub Pages. GitHub receives your IP address. Turn this off to clear the cache.',
+    'Tải trước ảnh cho 7 ngày từ GitHub Pages. GitHub nhận địa chỉ IP của bạn. Tắt để xóa ảnh đã tải.',
+  ],
   showQuote: ['Quotes', 'Trích dẫn'],
   temperatureUnit: ['Temperature unit', 'Đơn vị nhiệt độ'],
   focusMinutes: ['Focus (min)', 'Tập trung (phút)'],

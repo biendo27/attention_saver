@@ -28,6 +28,12 @@ Pin Attention from Chrome’s Extensions menu. Open the [toolbar popup](./images
 
 Feed filters and weather start off. You can use goals and the timer without granting access to any website. **Built-in feed reminders and Facebook video warnings contain profanity.** Your goal can appear on sites you choose to filter, so pick wording you are comfortable showing on screen. Read the [privacy policy](https://biendo27.github.io/attention_saver/) or its [offline copy](./privacy.md).
 
+## Change the background by time of day
+
+By default the new tab uses a bundled daily photo. In **Settings**, leave **Background photo** on and enable **Change photos by time of day** for a morning, afternoon, sunset and night scene. They change at 5 a.m., 11 a.m., 5 p.m. and 8 p.m. on your local clock. A running focus session keeps its scene.
+
+Attention downloads up to seven days of photos from GitHub Pages in the background and checks daily for the next set. New tabs use cached images or a built-in scene while offline. Turn off the option to clear downloaded photos. See [what leaves your device](./privacy.md#when-information-leaves-your-device).
+
 ## Start a focus session
 
 1. On a new tab, type your goal and press **Enter** to save. Press **Enter** again or select **Start now** at the top left.

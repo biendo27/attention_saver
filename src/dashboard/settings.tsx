@@ -106,7 +106,8 @@ function WeatherSwitch({ prefs, t, run, close }: Omit<Props, 'findCities'> & { c
   )
 }
 
-export function Settings({ prefs, findCities, t, run }: Props) {
+export function Settings({ prefs, onlinePhotos, findCities, t, run }: Props & { onlinePhotos: boolean }) {
+  const photoNotice = useId()
   return (
     <>
       {(['name', 'focusMinutes', 'breakMinutes'] as const).map((field) => (
@@ -114,18 +115,37 @@ export function Settings({ prefs, findCities, t, run }: Props) {
       ))}
       <ThemeSettings {...{ prefs, findCities, t, run }} />
       <div className="ad-toggles">
-        {(['showClock', 'clock24', 'showGreeting', 'showPhoto', 'showQuote'] as const).map(
+        {(['showClock', 'clock24', 'showGreeting', 'showQuote', 'showPhoto'] as const).map(
           (key) =>
             (key !== 'clock24' || prefs.showClock) && (
               <label className="ad-switch" key={key}>
                 <input
                   type="checkbox"
                   checked={prefs[key]}
-                  onChange={() => run({ type: 'preferences', patch: { [key]: !prefs[key] } })}
+                  onChange={() =>
+                    run({
+                      type: 'preferences',
+                      patch: { [key]: !prefs[key] },
+                    })
+                  }
                 />
                 {t(key)}
               </label>
             ),
+        )}
+        {prefs.showPhoto && (
+          <div className="ad-location">
+            <label className="ad-switch">
+              <input
+                type="checkbox"
+                checked={onlinePhotos}
+                aria-describedby={photoNotice}
+                onChange={() => run({ type: 'online-photos', enabled: !onlinePhotos })}
+              />
+              {t('onlinePhotos')}
+            </label>
+            <p id={photoNotice}>{t('photoNotice')}</p>
+          </div>
         )}
         <WeatherSwitch {...{ prefs, t, run }} />
       </div>
