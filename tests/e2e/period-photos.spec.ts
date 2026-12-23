@@ -58,7 +58,7 @@ test('period photos opt in, fill a week, work offline and clear when disabled', 
     (timerId) => chrome.runtime.sendMessage({ kind: 'change', action: { type: 'stop', timerId } }),
     timerId,
   )
-  await expect(credit).toHaveAttribute('href', /^https:\/\/commons.wikimedia.org\/\?curid=\d+/, {
+  await expect(credit).toHaveAttribute('href', /^https:\/\/commons\.wikimedia\.org\/\?curid=\d+$/, {
     timeout: 12000,
   })
   const url = await credit.getAttribute('href')
@@ -76,6 +76,6 @@ test('period photos opt in, fill a week, work offline and clear when disabled', 
   await toggle.click()
   await expect(toggle).not.toBeChecked()
   await expect.poll(size).toBe(0)
-  await expect(credit).toHaveAttribute('href', /^https:\/\/unsplash.com\//)
+  await expect(credit).toHaveAttribute('href', /^https:\/\/unsplash\.com\//)
   expect(requests).toHaveLength(29)
 })
