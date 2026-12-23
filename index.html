@@ -57,9 +57,9 @@
   <main>
     <article>
 <h1 id="attention-privacy-policy">Attention privacy policy</h1>
-<p>Effective December 22, 2026 · Attention 1.7.0</p>
+<p>Updated December 23, 2026 · Includes optional backgrounds in Attention 1.7.2</p>
 <p>Attention replaces Chrome’s new tab page with a place to choose a daily goal and run a focus session. You can also ask it to hide distracting feeds on selected sites. You can use Attention without creating an account.</p>
-<p><strong>Your workspace stays in your Chrome profile.</strong> The extension has no developer-operated server, analytics service or advertising integration. It does not sync your workspace between devices. City lookup, weather, web search and opening links can contact other services as described below.</p>
+<p><strong>Your workspace stays in your Chrome profile.</strong> The extension has no developer-operated server, analytics service or advertising integration. It does not sync your workspace between devices. Optional photo downloads, city lookup, weather, web search and opening links can contact other services as described below.</p>
 <h2 id="what-attention-keeps-on-your-device">What Attention keeps on your device</h2>
 <table>
 <thead>
@@ -87,6 +87,7 @@
 </tr>
 </tbody>
 </table>
+<p>If you enable <strong>Change photos by time of day</strong>, Attention saves up to 28 photos with their credits in local Cache Storage. It keeps the next check time and a photo availability marker in extension storage. Turning off the option or disabling background photos clears this cache.</p>
 <p>Attention also keeps temporary information in Chrome’s extension session storage. This includes tab and document identifiers, quote selections, feed visits by site, focus time used in reminders, and weather results keyed by city coordinates. A quote identifier can contain the text of a custom quote. When a new feed visit is counted, Attention uses the preceding ten minutes to decide whether to show a repeat-visit reminder.</p>
 <p>Turning off a filter or deleting a city can leave temporary entries until Chrome clears the session. Restarting Chrome or disabling, reloading or updating the extension clears <a href="https://developer.chrome.com/docs/extensions/reference/api/storage#storage_areas">session storage</a>.</p>
 <h2 id="what-happens-on-sites-you-choose">What happens on sites you choose</h2>
@@ -95,10 +96,11 @@
 <p>Turn a site off in Attention to remove its permission. Pausing a feed keeps the permission and, on Facebook, keeps the video guard active.</p>
 <h2 id="when-information-leaves-your-device">When information leaves your device</h2>
 <ul>
+<li><strong>Optional backgrounds.</strong> Online photos are off by default. When enabled, Attention requests a shared catalog and images from <code>biendo27.github.io/attention_saver/photos/</code> on GitHub Pages. It checks daily and can retry after an interrupted download. GitHub receives your IP address, request times and requested file names. The requests omit cookies and referrer information. Attention does not send your goals, saved city or browsing history with these requests. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</li>
 <li><strong>City lookup.</strong> Selecting <strong>Find</strong> requests access to the city search service only. If allowed, Attention sends the search text to <code>geocoding-api.open-meteo.com</code>. This also happens when choosing a city for the sunrise and sunset theme with weather off. Once you choose a city, sunrise and sunset are calculated locally. Attention does not request GPS access.</li>
 <li><strong>Weather.</strong> Attention requests forecast access separately when you enable Weather with a saved city or choose a city with Weather on. If you decline, the city stays saved and Weather turns off. With your permission, Attention sends that city’s latitude and longitude to <code>api.open-meteo.com</code> to retrieve conditions. An open new tab checks on display and every 30 minutes. It can reuse a result for 20 minutes. Turning off weather stops automatic forecast updates. It leaves the city and host permissions available for later use.</li>
 <li><strong>Provider records.</strong> Open-Meteo receives connection information such as your IP address. Its <a href="https://open-meteo.com/en/terms">free API privacy notice</a> says troubleshooting logs may include coordinates and are deleted after 90 days. Attention omits cookies and referrer information from its API requests.</li>
-<li><strong>Search and links.</strong> When you submit a web search, Attention passes the query to Chrome’s default search provider. Following a work link, quick link or credit opens the destination under that site’s own privacy policy. Opening a photo credit visits Unsplash. Displaying the bundled backgrounds, fonts and quotes requires no request to their sources.</li>
+<li><strong>Search and links.</strong> When you submit a web search, Attention passes the query to Chrome’s default search provider. Following a work link, quick link or credit opens the destination under that site’s own privacy policy. Opening a photo credit visits Unsplash or Wikimedia Commons. Displaying the bundled backgrounds, fonts and quotes requires no request to their sources.</li>
 <li><strong>This policy page.</strong> GitHub Pages serves this page and can log visitor IP addresses for security. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. The extension does not load this page in the background.</li>
 </ul>
 <h2 id="your-choices">Your choices</h2>
