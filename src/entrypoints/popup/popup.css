@@ -162,3 +162,92 @@ p {
     border-color: Highlight;
   }
 }
+
+/* Keep the native picker on Chrome versions without customizable selects. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .language select,
+  .language select::picker(select) {
+    appearance: base-select;
+  }
+  .language select {
+    align-items: center;
+    justify-content: flex-end;
+    transition:
+      background-color var(--ui-press),
+      color var(--ui-press);
+  }
+  .language select::picker-icon {
+    display: none;
+  }
+  .language select:open {
+    background: var(--ui-hover);
+    color: var(--ui-accent);
+  }
+  .language svg {
+    transition: rotate var(--ui-press);
+    transform-origin: 50% 0;
+  }
+  .language select:open + svg {
+    color: var(--ui-accent);
+    rotate: 180deg;
+  }
+  .language select::picker(select) {
+    inset: anchor(bottom) anchor(right) auto auto;
+    margin: 4px 0 0;
+    width: 148px;
+    padding: 4px;
+    border: 1px solid var(--ui-line);
+    border-radius: 13px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    box-shadow:
+      0 8px 24px #03151126,
+      0 2px 6px #03151112;
+    font: 490 var(--ui-body)/1.4 var(--ui-font);
+    transform-origin: top right;
+  }
+  .language option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--ui-touch);
+    padding: 0 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    outline-offset: -2px;
+  }
+  .language option:checked {
+    background: var(--ui-hover);
+    color: var(--ui-accent);
+    font-weight: 600;
+  }
+  .language option::checkmark {
+    order: 1;
+    content: '';
+    width: 13px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-2px) rotate(-45deg);
+  }
+  header:has(select:open) ~ * {
+    opacity: 0.42;
+  }
+  .language option:focus-visible {
+    outline: 2px solid var(--ui-ring);
+  }
+  .language option:hover {
+    background: var(--ui-active);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .language select:open::picker(select) {
+    animation: language-open 140ms ease-out;
+  }
+}
+@keyframes language-open {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}

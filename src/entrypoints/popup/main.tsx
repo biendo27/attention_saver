@@ -70,6 +70,10 @@ function Popup() {
     }
   }
 
+  function changeLanguage(value: 'en' | 'vi') {
+    if (value !== language) void run(() => dispatch({ type: 'language', value }))
+  }
+
   function openPanel(panel: 'feeds' | 'quotes') {
     void run(() => chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#' + panel) }), 'tabFailed')
   }
@@ -87,9 +91,14 @@ function Popup() {
               aria-label={t.language}
               value={language}
               disabled={busy}
-              onChange={(event) => {
-                const value = event.target.value === 'vi' ? 'vi' : 'en'
-                void run(() => dispatch({ type: 'language', value }))
+              onChange={(event) => changeLanguage(event.target.value === 'vi' ? 'vi' : 'en')}
+              onKeyDown={(event) => {
+                // Keep single-key switching when base-select would open the picker instead.
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+                if (!CSS.supports('appearance: base-select') || event.currentTarget.matches(':open')) return
+                event.preventDefault()
+                changeLanguage(event.key === 'ArrowDown' ? 'vi' : 'en')
               }}
             >
               <option value="en" lang="en">
