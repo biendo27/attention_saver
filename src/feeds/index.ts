@@ -64,7 +64,7 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
     }
     column.reset()
     clearance?.dispose()
-    anchor.before(card.host)
+    card.mount(anchor)
     clearance = clearToolbars(card.host, view.siteId)
   }
 

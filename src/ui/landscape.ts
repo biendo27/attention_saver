@@ -1,4 +1,4 @@
-// A single, reusable silhouette. Draw the same skyline at every size and keep
+// Draw the same skyline at every size and keep
 // it inside the shadow root, with no network, external fonts or page CSS.
 const ns = 'http://www.w3.org/2000/svg'
 const slopes = [
@@ -9,7 +9,7 @@ const slopes = [
   [151, 177, 202, 233, 222, 236, 246, 252, 250, 259, 243, 253, 239, 228, 233, 211, 186, 165, 177, 163, 138],
 ]
 
-function ridgeline(heights: number[], layer: number) {
+export function ridgeline(heights: number[], layer: number) {
   let seed = layer + 17
   function noise() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -24,7 +24,8 @@ function ridgeline(heights: number[], layer: number) {
   }
   let d = 'M0 280'
   for (let i = 1; i < heights.length; i++) d += edge((i - 1) * 60, heights[i - 1], heights[i], 60)
-  return d + ' 1200,' + heights.at(-1) + ' 1200,280Z'
+  const width = (heights.length - 1) * 60
+  return d + ' ' + width + ',' + heights.at(-1) + ' ' + width + ',280Z'
 }
 
 function build() {
