@@ -119,10 +119,8 @@ it('shows the priority before the quote, with a single work action above the lan
   spy.mockRestore()
   try {
     card.render(view)
-    const mark = root.querySelector('.mark > svg')
-    expect(mark?.getAttribute('aria-hidden')).toBe('true')
-    expect(mark?.querySelector('circle')?.getAttribute('fill')).toBe('#ffc450')
-    expect(mark?.querySelector('title')).toBeNull()
+    expect(root.querySelector('.mark, small')).toBeNull()
+    expect(root.querySelector('.horizon')?.getAttribute('aria-hidden')).toBe('true')
     const heading = root.querySelector('h2')!
     expect(heading.textContent).toBe('Private goal')
     expect(root.querySelector('h2 ~ .widget blockquote')?.textContent).toBe('“Private quote”')
@@ -132,17 +130,19 @@ it('shows the priority before the quote, with a single work action above the lan
     expect(buttons).toHaveLength(1)
     const back = buttons[0]
     expect(back.textContent).toBe('Back to work')
-    const goalText = heading.firstChild
+    const goalText = heading.lastChild!.firstChild
     const backText = back.firstChild
     card.render({ ...view })
-    expect(heading.firstChild).toBe(goalText)
+    expect(heading.lastChild!.firstChild).toBe(goalText)
     expect(back.firstChild).toBe(backText)
     card.render({ ...view, language: 'vi' })
-    expect(root.querySelector('.mark > svg')).toBe(mark)
-    expect(root.textContent).toContain('Việc quan trọng nhất')
-    expect(root.querySelector('small')?.hidden).toBe(false)
+    expect(back.textContent).toBe('Quay lại làm việc')
+    card.render({ ...view, goal: { text: 'Private goal', done: true } })
+    expect(heading.textContent).toBe('Completed · Private goal')
+    card.render({ ...view, goal: { text: 'كتابة التقرير', done: true } })
+    expect(heading.querySelector('bdi[dir="auto"]')?.textContent).toBe('كتابة التقرير')
+    expect(back.textContent).toBe('Open Attention')
     card.render({ ...view, goal: null })
-    expect(root.querySelector('small')?.hidden).toBe(true)
     expect(heading.hidden).toBe(false)
     expect(heading.textContent).toBe('Choose your priority for today')
     expect(back.textContent).toBe('Open Attention')
@@ -212,4 +212,40 @@ it('keeps legacy YouTube guide sections separate and matches only full navigatio
     preferences: { ...view.preferences, regions: { subscriptions: true, 'explore-nav': false } },
   })
   expect(hidden()).toEqual(['sub', 'channels'])
+})
+
+it('changes scenery at local boundaries without replacing the quote or leaving a timer behind', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 23, 4, 59))
+  const spy = vi.spyOn(HTMLElement.prototype, 'attachShadow')
+  const card = createCard()
+  const root: ShadowRoot = spy.mock.results[0].value
+  spy.mockRestore()
+  const anchor = document.createElement('div')
+  document.body.append(anchor)
+  const text = 'Một câu nhắc rất dài để thử xuống dòng. '.repeat(8)
+  card.render({ ...view, quote: { ...view.quote!, text } })
+  const quote = root.querySelector('blockquote')!
+  const section = root.querySelector('section')!
+  const timers = vi.getTimerCount()
+  try {
+    card.mount(anchor)
+    expect(section.dataset.period).toBe('night')
+    for (const [minutes, period] of [
+      [1, 'morning'],
+      [360, 'afternoon'],
+      [360, 'sunset'],
+      [180, 'night'],
+      [540, 'morning'],
+    ] as const) {
+      vi.advanceTimersByTime(minutes * 60000)
+      expect(section.dataset.period).toBe(period)
+      expect(root.querySelector('blockquote')).toBe(quote)
+      expect(quote.textContent).toBe('“' + text + '”')
+    }
+    card.remove()
+    expect(vi.getTimerCount()).toBe(timers)
+  } finally {
+    card.dispose()
+  }
 })

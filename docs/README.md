@@ -74,6 +74,7 @@ Double-click the greeting to change your name. Use the clock menu to switch to 2
 
 In the toolbar popup, select **Choose sites to filter** or the current filtering status. Turn on a site and grant access when Chrome asks. If the popup closes during the prompt, reopen it to check the status. Open [Feed filters](./images/1.6.0/filters.png) to select the parts of each site to hide. You can also use **Settings** and then **Feed filters & quotes** on a new tab.
 
+- The mountain background on feed reminders changes at 5 a.m., 11 a.m., 5 p.m. and 8 p.m. local time. The scenery is drawn on your device. Turn on reduced motion in your operating system to stop the animation.
 - **Back to work** on a reminder takes you to the work link or your goal. If you have no active goal, it opens the goal editor.
 - **Pause filters** temporarily restores a feed. Choose a duration in the site’s filter settings. **Resume now** ends the pause early. Turn off the site entirely to revoke access.
 - On YouTube, control Explore and Subscriptions independently. On Facebook, you can hide Stories, Reels and Watch shortcuts, Marketplace or Gaming while keeping access to other parts of the site.

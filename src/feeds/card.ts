@@ -1,11 +1,9 @@
 import type { FeedView, Labels } from '../core/contracts'
-import { landscape } from '../ui/landscape'
-import { brandLabel } from '../ui/brand'
+import { feedLandscape, watchPeriod } from './feed-landscape'
 import { createQuoteWidget } from './quote-widget'
 import css from './card.css?inline'
 
 const copy = {
-  goal: { en: 'The One Thing', vi: 'Việc quan trọng nhất' },
   empty: { en: 'Choose your priority for today', vi: 'Chọn việc quan trọng nhất hôm nay' },
   done: { en: 'Completed', vi: 'Đã hoàn thành' },
   back: { en: 'Back to work', vi: 'Quay lại làm việc' },
@@ -22,18 +20,19 @@ export function createCard() {
   const style = document.createElement('style')
   style.textContent = css
   const section = document.createElement('section')
-  const title = document.createElement('small')
   const goal = document.createElement('h2')
+  const completion = document.createElement('bdi')
+  const goalText = document.createElement('bdi')
+  goalText.dir = 'auto'
+  goal.append(completion, goalText)
   const back = document.createElement('button')
   const widget = createQuoteWidget(host, back)
   back.setAttribute('aria-live', 'polite')
   back.type = 'button'
   const footer = document.createElement('footer')
-  const label = brandLabel(title)
   back.className = 'primary'
-  goal.dir = 'auto'
   footer.append(back)
-  section.append(title, goal, widget.element, footer, landscape())
+  section.append(goal, widget.element, footer, feedLandscape())
   root.append(style, section)
 
   const dark = window.matchMedia?.('(prefers-color-scheme: dark)')
@@ -43,11 +42,18 @@ export function createCard() {
     widget.render(view, section.className === 'dark')
   }
   let view: FeedView
+  let stopPeriod: (() => void) | undefined
   back.onclick = () => view.returnToWork()
 
   return {
     host,
+    mount(anchor: Element) {
+      stopPeriod ??= watchPeriod(section)
+      anchor.before(host)
+    },
     remove() {
+      stopPeriod?.()
+      stopPeriod = undefined
       widget.reset()
       host.remove()
     },
@@ -63,10 +69,9 @@ export function createCard() {
       if (preferences.theme === 'system') dark?.addEventListener('change', theme)
       else dark?.removeEventListener('change', theme)
       theme()
-      title.hidden = !priority
-      setText(label, (priority?.done ? copy.done : copy.goal)[l])
       const heading = priority?.text || copy.empty[l]
-      setText(goal, heading)
+      setText(completion, priority?.done ? copy.done[l] + ' · ' : '')
+      setText(goalText, heading)
       goal.classList.toggle('long', heading.length > 64)
       setText(back, view.retryLabel ?? (priority && !priority.done ? copy.back : copy.open)[l])
     },
