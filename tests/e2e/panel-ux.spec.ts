@@ -56,7 +56,9 @@ test('corner panels keep the dashboard still and controls within reach', async (
           const theme = panel.getByRole('combobox', { name: lang === 'vi' ? 'Giao diện' : 'Theme' })
           await expect(theme).toHaveValue('system')
           const rows = panel.locator('label')
-          await expect(rows).toHaveCount(10)
+          const photos = lang === 'vi' ? 'Đổi ảnh theo buổi' : 'Change photos by time of day'
+          await expect(panel.getByRole('checkbox', { name: photos })).not.toBeChecked()
+          await expect(rows).toHaveCount(11)
           expect(await rows.evaluateAll((labels) => labels.every((row) => row.clientHeight >= 44))).toBe(true)
         }
         await capture(tab, 'panel-' + lang + '-' + width + '-' + (await panel.getAttribute('data-panel')))
