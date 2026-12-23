@@ -14,7 +14,7 @@ export default defineConfig({
     action: { default_title: 'Attention' },
     content_security_policy: {
       extension_pages:
-        "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com",
+        "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://biendo27.github.io/attention_saver/photos/",
     },
   },
 })

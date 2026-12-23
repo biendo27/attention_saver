@@ -142,9 +142,9 @@ test('preferences and personal tools survive reload and keep a private draft', a
   await expect
     .poll(async () => (await state(tab)).prefs)
     .toMatchObject({ name: 'An', focusMinutes: 35, breakMinutes: 7 })
-  await tab.getByLabel('Daily photo').click()
+  await tab.getByLabel('Background photo').click()
   await expect.poll(async () => (await state(tab)).prefs.showPhoto).toBe(false)
-  await tab.getByLabel('Daily photo').click()
+  await tab.getByLabel('Background photo').click()
   await tab.keyboard.press('Escape')
   await expect(tab.locator('.ad-welcome')).toContainText(', An.')
   await button(tab, 'Settings').click()

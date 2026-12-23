@@ -7,6 +7,7 @@ export { restoreState } from './state-restore'
 
 const fields: Record<Action['type'], string[]> = {
   language: ['value'],
+  'online-photos': ['enabled'],
   preferences: ['patch'],
   goal: ['day', 'expectedId', 'text', 'url'],
   'goal-edit': ['id', 'text', 'url'],
@@ -40,8 +41,13 @@ function change(state: AppState, action: Action, now: number): Partial<AppState>
     case 'language':
       check(action.value === 'en' || action.value === 'vi')
       return { language: action.value }
-    case 'preferences':
-      return { prefs: preferences(state.prefs, action.patch) }
+    case 'online-photos':
+      check(typeof action.enabled === 'boolean' && state.prefs.showPhoto)
+      return { onlinePhotos: action.enabled }
+    case 'preferences': {
+      const prefs = preferences(state.prefs, action.patch)
+      return prefs.showPhoto || !state.onlinePhotos ? { prefs } : { prefs, onlinePhotos: false }
+    }
     case 'site': {
       const { siteId, patch } = action
       check(typeof siteId === 'string' && Object.hasOwn(state.sites, siteId))

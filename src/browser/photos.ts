@@ -1,3 +1,4 @@
+import type { Period } from '../core/photo-period'
 // The order determines the photo of the day. See docs/credits.md for sources.
 const photos = [
   {
@@ -57,7 +58,16 @@ export function photoTone(name: string) {
 
 export function photoForDay(day: string) {
   const days = Math.floor(Date.parse(day) / 86_400_000)
-  const { image, credit, id, caption } = photos[((days % photos.length) + photos.length) % photos.length]
+  return localPhoto(((days % photos.length) + photos.length) % photos.length)
+}
+
+export function photoForPeriod(day: number, period: Period) {
+  const pairs = { morning: [5, 0], afternoon: [2, 6], sunset: [7, 4], night: [3, 1] }
+  return localPhoto(pairs[period][day % 2])
+}
+
+function localPhoto(index: number) {
+  const { image, credit, id, caption } = photos[index]
   return {
     url: chrome.runtime.getURL('photos/' + image + '.webp'),
     credit,

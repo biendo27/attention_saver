@@ -259,7 +259,12 @@ export function Dashboard({
                     {t('feeds')}
                     <ChevronRight />
                   </button>
-                  <Settings {...commands} prefs={prefs} findCities={findCities} />
+                  <Settings
+                    onlinePhotos={!!state.onlinePhotos}
+                    {...commands}
+                    prefs={prefs}
+                    findCities={findCities}
+                  />
                   {prefs.showPhoto && (
                     <a
                       className="ad-attribution"

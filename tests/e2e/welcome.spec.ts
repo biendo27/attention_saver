@@ -95,7 +95,7 @@ test('Settings shows the local photo credit on desktop and narrow screens', asyn
       await expect(text).toBeInViewport({ ratio: 1 })
     }
   }
-  await tab.getByLabel('Daily photo').click()
+  await tab.getByLabel('Background photo').click()
   await expect(credit).toHaveCount(0)
   expect(
     await tab.evaluate(() =>
