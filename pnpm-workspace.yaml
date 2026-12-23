@@ -1,0 +1,3 @@
+# Remove when linkedom accepts htmlparser2 11+ with domutils 4.
+overrides:
+  'linkedom@0.18.15>htmlparser2': '11.0.0'
