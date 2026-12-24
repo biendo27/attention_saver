@@ -15,6 +15,11 @@ async function contrast(tab: Page, photo: string) {
       const root = document.querySelector<HTMLElement>('.attention-dashboard')!
       root.dataset.tone = tone
       root.style.backgroundImage = 'url("' + image.src + '")'
+      // Decoding the source does not paint the inherited, blurred photo layer.
+      // Give the compositor a frame before hiding the foreground for sampling.
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      )
     },
     { name: photo, tone: photoTone(photo.replace(/\.webp$/, '')) },
   )
@@ -141,7 +146,11 @@ test('Focus keeps the numbers, action and task legible over all eight blurred ph
   await setGoal(tab, 'Write first draft')
   await button(tab, 'Start now').click()
   await expect(tab.getByRole('timer')).toBeVisible()
-  await tab.waitForTimeout(750)
+  await expect
+    .poll(() =>
+      tab.locator('.attention-dashboard').evaluate((root) => getComputedStyle(root, '::after').opacity),
+    )
+    .toBe('1')
   for (const width of [375, 768, 1440]) {
     await tab.setViewportSize({ width, height: 900 })
     let lowest = Infinity
