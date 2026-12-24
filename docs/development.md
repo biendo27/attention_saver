@@ -25,17 +25,11 @@ Branch from current `main` for each change. Use `feat/`, `fix/`, `chore/` or `re
 
 Open a draft pull request against `main` with a Conventional Commit title. Include checks run and explain changes to permissions, storage or data sharing. Review the diff and resolve conversations before squash merging. Check [Actions](https://github.com/biendo27/attention_saver/actions/workflows/ci.yml) for **Verify extension** on the latest revision. The [workflow](../.github/workflows/ci.yml) tests the extracted ZIP. To check external sites, choose **Run workflow**, select the candidate ref and enable the live option. Inspect the [public site results](#test-the-right-build) manually.
 
-For a release, bump [package.json](../package.json) in the PR. After merge and green checks, a maintainer with write access can tag the reviewed commit from a clean, up-to-date main checkout.
+To release, increase the stable version in [package.json](../package.json) in the pull request. After squash merge, [CI](../.github/workflows/ci.yml) verifies the extracted ZIP again on main. Only a version increase on a main push triggers [publication](../scripts/publish-release.sh). It checks the current main commit, source archive, manifest and checksums, creates the matching tag and public GitHub release, then downloads the four assets and compares them byte for byte. The Store job reuses this release when the repository variable `CWS_AUTO_SUBMIT` is `true`. Other merges, PRs and manual verification runs do not submit.
 
-```sh
-git switch main
-git pull --ff-only origin main
-make draft
-```
+Check the GitHub release and the **Chrome Web Store** job summary. Google makes the final review decision. Keep the matching release linked from the Store listing. To pause automatic submission, set `CWS_AUTO_SUBMIT` to `false` before merging. For a manual retry use [Store automation](#chrome-web-store-automation). The legacy `make draft` path is only for a verified main revision without an existing version tag. A manually pushed tag creates a draft and never submits to Google.
 
-Check the tag run and [draft release](https://github.com/biendo27/attention_saver/releases). Download all four assets into an empty directory and run `sha256sum -c *.sha256`. Review notes, permissions and migration steps. Publish the ZIP and corresponding source together. Link the matching public release from the Store listing and use the [Store workflow](#chrome-web-store-automation) or [manual submission](#prepare-a-chrome-web-store-candidate). Publishing a tag does not submit to Google or change Pages.
-
-If validation fails, keep the draft unpublished. Rerun transient failures on the same commit. For a code defect, fix or revert through a PR and release a higher version. Never move a published tag or downgrade a profile with a newer storage schema.
+If verification fails, fix it before publishing. Rerun failed jobs on the same commit after checking existing releases and Store status. A mismatched tag or asset stops publication. For a code defect, fix or revert through a PR and release a higher version. Never move a published tag or downgrade a profile with a newer storage schema.
 
 ## Package a local installation
 
@@ -65,14 +59,19 @@ In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), che
 
 ### Chrome Web Store automation
 
-Create the initial listing and complete its disclosures in the Developer Dashboard. The [Store workflow](../.github/workflows/store.yml) updates that existing item. Follow [Google’s OAuth setup](https://developer.chrome.com/docs/webstore/using-api) with the publisher account and the `chromewebstore` scope. A repository admin configures **Settings → Environments → chrome-web-store** with `main` as the only deployment branch. Set environment variables `CWS_PUBLISHER_ID` and `CWS_EXTENSION_ID`, plus environment secrets `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` and `CWS_REFRESH_TOKEN`. Keep credentials out of local files and logs.
+Create the initial listing and disclosures in the Developer Dashboard. Restrict the GitHub environment `chrome-web-store` to main and configure `CWS_PUBLISHER_ID` and `CWS_EXTENSION_ID` there. Use a dedicated Google Cloud project with IAM, IAM Credentials, STS and Chrome Web Store APIs enabled.
+
+1. Link a dedicated [service account](https://developer.chrome.com/docs/webstore/service-accounts) to the publisher. This grants API access to all its items. Keep the account free of project roles and keys.
+2. Configure [Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) for GitHub Actions. Restrict the provider to the numeric owner and repository IDs, the main ref, the protected environment subject, and the main Store workflow for push or dispatch. Grant only that repository principal set `roles/iam.workloadIdentityUser` on the service account.
+3. Set environment variables `CWS_PROVIDER` to the full provider resource name and `CWS_SERVICE_ACCOUNT` to the service account email. The [Store workflow](../.github/workflows/store.yml) requests a short-lived token for the Chrome Web Store scope. No key file is needed. Legacy setups without a provider use environment secrets `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` and `CWS_REFRESH_TOKEN`.
+4. Verify `make store-status` and enable the **repository** variable `CWS_AUTO_SUBMIT=true` to submit future releases automatically. Run `bash tests/release/store.sh` to exercise the offline response checks.
 
 With GitHub CLI authenticated for write access, run `make store-status` and check the **Chrome Web Store** run in Actions. Choose one operation for a published stable release, replacing the example tag.
 
 - `make store-upload TAG=v1.7.0` replaces the Store draft. Review it and submit manually in the dashboard.
 - `make store-submit TAG=v1.7.0` uploads the ZIP and requests review with automatic publication after approval. Avoid editing the draft during the run.
 
-These commands queue work on GitHub. Verify the run and dashboard before retrying a timeout. The [API script](../scripts/chrome-store.sh) stops on warnings during submission. If processing is asynchronous, verify the uploaded version in the dashboard before submitting there. Keep listing text and screenshots current manually. The CI preview artifact contains sample data.
+These commands queue work on GitHub. Verify the run and dashboard before retrying a timeout. The [API script](../scripts/chrome-store.sh) stops on warnings during submission. Google can omit the version for asynchronous uploads. The workflow checks the ZIP before upload and waits for successful processing of the same item. Avoid concurrent dashboard edits. A matching pending or published version is a no-op. Keep listing text and screenshots current manually. The CI preview artifact contains sample data.
 
 ### Maintain the optional photo collection
 
