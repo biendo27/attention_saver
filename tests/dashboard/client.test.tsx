@@ -118,3 +118,14 @@ it('keeps the dashboard during a refresh failure and clears the warning on retry
   expect(client.unavailable).toBe(false)
   expect(client.state?.revision).toBe(2)
 })
+
+it('records a brief tab revisit before a later activation can cancel the read', async () => {
+  sendMessage.mockResolvedValueOnce(sample(1))
+  await act(async () => {
+    client.activate(false)
+    client.activate(true)
+    client.activate(false)
+    await vi.advanceTimersByTimeAsync(20)
+  })
+  expect(sendMessage).toHaveBeenCalledTimes(1)
+})

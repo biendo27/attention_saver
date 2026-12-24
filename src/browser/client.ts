@@ -24,7 +24,9 @@ function useView<T extends View>(request: (message: UiMessage) => Promise<T>, po
       // A request sent by an inactive tab cannot record the last visible quote.
       if (value && !active && (reading || writes)) invalidated = true
       active = value
-      if (active) schedule()
+      // Send immediately. A new tab can open before the focus debounce fires,
+      // and Chrome can deliver onActivated before visibilitychange.
+      if (active && !reading && !writes) void read()
     }
     function accept(next: T) {
       setUnavailable(false)
