@@ -104,6 +104,7 @@ test('the open arc frames the remaining time, priority and pause control across 
   for (const vi of [false, true]) {
     if (vi) {
       await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+      await tab.bringToFront()
       await expect(button(tab, 'Tạm dừng')).toBeVisible()
     }
     await tab.bringToFront()

@@ -1,5 +1,5 @@
 import type { Action, AppState, DisplayQuote, QuoteChoice } from '../core/contracts'
-import type { UiMessage, SiteMessage, SiteSnapshot } from '../core/protocol'
+import type { PopupView, UiMessage, SiteMessage, SiteSnapshot } from '../core/protocol'
 import { themeAt } from '../core/theme'
 import { sites } from '../feeds/catalog'
 
@@ -7,6 +7,7 @@ export type Request = {
   siteId?: string
   tabId?: number
   action?: Action
+  popup?: boolean
   dashboard?: boolean
   command?: QuoteChoice | 'restore'
   expected?: string
@@ -23,7 +24,7 @@ export function authorize(message: UiMessage | SiteMessage, sender: chrome.runti
   const page = url.href.split(/[?#]/)[0]
   const popup = page === chrome.runtime.getURL('popup.html')
   if (popup || page === chrome.runtime.getURL('newtab.html')) {
-    if (message.kind === 'read') return { dashboard: !popup }
+    if (message.kind === 'read') return { popup, dashboard: !popup }
     if (
       !popup &&
       message.kind === 'tab-quote' &&
@@ -31,7 +32,7 @@ export function authorize(message: UiMessage | SiteMessage, sender: chrome.runti
     )
       return { dashboard: true, command: message.command, expected: message.expected }
     if (message.kind !== 'change' || (!popup && message.action.type === 'language')) throw Error()
-    return { action: message.action, dashboard: !popup }
+    return { action: message.action, popup, dashboard: !popup }
   }
 
   const tabId = sender.tab?.id
@@ -90,5 +91,20 @@ export function snapshot(
     goal: goal && { text: goal.text, done: goal.done },
     goalId: goal?.id ?? null,
     quote,
+  }
+}
+
+export function popupView(state: AppState, now: number): PopupView {
+  const { schemaVersion, revision, language } = state
+  const { theme, next } = themeAt(state.prefs, now)
+  return {
+    schemaVersion,
+    revision,
+    language,
+    theme,
+    nextTheme: next,
+    sites: Object.fromEntries(
+      Object.entries(state.sites).map(([id, { enabled, snoozedUntil }]) => [id, { enabled, snoozedUntil }]),
+    ),
   }
 }

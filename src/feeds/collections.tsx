@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import { Download, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { ActionMenu } from '../ui/action-menu'
-import type { Dispatch, Language, QuoteList, Quotes } from '../core/contracts'
+import { isConflict } from '../core/protocol'
+import type { Action, Quote, Dispatch, Language, QuoteList, Quotes } from '../core/contracts'
 import { messages as m } from './labels'
 import { exportQuotes, importQuotes } from './quotes'
 
@@ -15,29 +16,123 @@ function download(list: QuoteList) {
   window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
-const blank = { text: '', author: '' }
+let nextKey = 0
+function row(quote: Quote = { text: '', author: '' }) {
+  return { ...quote, key: ++nextKey }
+}
+type Draft = Omit<QuoteList, 'quotes'> & { quotes: ReturnType<typeof row>[]; previous: QuoteList | null }
+type Update = (index: number, quote: Quote | null) => void
+
+const QuoteRow = memo(function QuoteRow({
+  q,
+  i,
+  l,
+  update,
+}: {
+  q: Quote
+  i: number
+  l: Language
+  update: Update
+}) {
+  return (
+    <div className="af-row">
+      <textarea
+        aria-label={m.quote[l] + ' ' + (i + 1)}
+        placeholder={m.quote[l]}
+        maxLength={500}
+        value={q.text}
+        onChange={(e) => update(i, { ...q, text: e.target.value })}
+      />
+      <input
+        type="text"
+        aria-label={m.author[l] + ' ' + (i + 1)}
+        placeholder={m.author[l]}
+        maxLength={120}
+        value={q.author}
+        onChange={(e) => update(i, { ...q, author: e.target.value })}
+      />
+      <button
+        type="button"
+        aria-label={m.remove[l] + ' ' + (i + 1)}
+        title={m.remove[l]}
+        onClick={() => update(i, null)}
+      >
+        <X />
+      </button>
+    </div>
+  )
+})
 
 export function useQuoteEditor() {
-  const [draft, setDraft] = useState<QuoteList | null>(null)
+  const [error, setError] = useState<'invalid' | 'limit' | 'error' | 'conflict' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [draft, setDraft] = useState<Draft | null>(null)
   const [discarding, setDiscarding] = useState(false)
-  const initial = useRef<QuoteList | null>(null)
-  function edit(next: QuoteList | null) {
-    if (!next || draft?.id !== next.id) initial.current = next
+  const initial = useRef<Draft | null>(null)
+  function edit(next: Draft | null) {
+    if (!next) {
+      initial.current = null
+      setError(null)
+    }
     setDraft(next)
     setDiscarding(false)
   }
+  function open(previous: QuoteList | null) {
+    const list = previous ?? {
+      id: crypto.randomUUID(),
+      name: '',
+      enabled: true,
+      quotes: [{ text: '', author: '' }],
+    }
+    initial.current = { ...list, previous, quotes: list.quotes.map(row) }
+    edit(initial.current)
+  }
+  const update = useCallback<Update>((index, quote) => {
+    setDiscarding(false)
+    setDraft(
+      (current) =>
+        current && {
+          ...current,
+          quotes: quote
+            ? current.quotes.with(index, { ...current.quotes[index], ...quote })
+            : current.quotes.toSpliced(index, 1),
+        },
+    )
+  }, [])
   function back() {
+    if (busy) return
     if (draft !== initial.current) setDiscarding(true)
     else edit(null)
   }
-  return { draft, edit, discarding, back, keep: () => setDiscarding(false) }
+  return {
+    draft,
+    error,
+    setError,
+    busy,
+    setBusy,
+    edit,
+    open,
+    update,
+    discarding,
+    back,
+    keep: () => setDiscarding(false),
+  }
+}
+
+function clean(draft: Draft): QuoteList {
+  return {
+    id: draft.id,
+    enabled: draft.enabled,
+    name: draft.name.trim(),
+    quotes: draft.quotes.map((q) => ({ text: q.text.trim(), author: q.author.trim() })),
+  }
 }
 
 export function Collections({
   language: l,
   quotes,
   dispatch,
-  editor: { draft, edit, discarding, keep },
+  editor: { draft, error, setError, busy, setBusy, edit, open, update, discarding, keep },
   hiddenQuotes = 0,
   restore,
 }: {
@@ -49,42 +144,43 @@ export function Collections({
   restore?: () => Promise<void>
 }) {
   const upload = useRef<HTMLInputElement>(null)
-  const [error, setError] = useState<'invalid' | 'limit' | 'error' | null>(null)
-  const [reading, setReading] = useState(false)
   const others = quotes.lists.filter((list) => list.id !== draft?.id)
   const available = 2000 - others.reduce((n, list) => n + list.quotes.length, 0)
-  async function save(value: Quotes) {
+  async function save(action: Action) {
+    setBusy(true)
     setError(null)
     try {
-      await dispatch({ type: 'quotes', value })
-      edit(null)
-    } catch {
-      setError('error')
+      await dispatch(action)
+      if (draft) edit(null)
+    } catch (error) {
+      setError(isConflict(error) ? 'conflict' : 'error')
+    } finally {
+      setBusy(false)
     }
   }
   async function addFile(file: File) {
     if (!draft) return
-    setReading(true)
+    setBusy(true)
     setError(null)
     try {
       if (file.size > 6000000) throw new Error('size')
       const items = [
         ...draft.quotes.filter((q) => q.text.trim() || q.author.trim()),
-        ...importQuotes(await file.text()),
+        ...importQuotes(await file.text()).map(row),
       ]
       if (items.length > available) setError('limit')
       else edit({ ...draft, quotes: items })
     } catch {
       setError('invalid')
     } finally {
-      setReading(false)
+      setBusy(false)
     }
   }
 
   return (
     <section className="af-settings af-quotes">
       {draft ? (
-        <fieldset disabled={reading}>
+        <fieldset disabled={busy}>
           <label className="af-list-title">
             <span className="visually-hidden">{m.name[l]}</span>
             <input
@@ -117,35 +213,7 @@ export function Collections({
           )}
           <div className="af-items">
             {draft.quotes.map((q, i) => (
-              <div key={i} className="af-row">
-                <textarea
-                  aria-label={m.quote[l] + ' ' + (i + 1)}
-                  placeholder={m.quote[l]}
-                  maxLength={500}
-                  value={q.text}
-                  onChange={(e) =>
-                    edit({ ...draft, quotes: draft.quotes.with(i, { ...q, text: e.target.value }) })
-                  }
-                />
-                <input
-                  type="text"
-                  aria-label={m.author[l] + ' ' + (i + 1)}
-                  placeholder={m.author[l]}
-                  maxLength={120}
-                  value={q.author}
-                  onChange={(e) =>
-                    edit({ ...draft, quotes: draft.quotes.with(i, { ...q, author: e.target.value }) })
-                  }
-                />
-                <button
-                  type="button"
-                  aria-label={m.remove[l] + ' ' + (i + 1)}
-                  title={m.remove[l]}
-                  onClick={() => edit({ ...draft, quotes: draft.quotes.filter((_, idx) => idx !== i) })}
-                >
-                  <X />
-                </button>
-              </div>
+              <QuoteRow key={q.key} q={q} i={i} l={l} update={update} />
             ))}
           </div>
           <div className="af-row af-add">
@@ -153,7 +221,7 @@ export function Collections({
               type="button"
               disabled={draft.quotes.length >= available}
               onClick={() => {
-                edit({ ...draft, quotes: [...draft.quotes, blank] })
+                edit({ ...draft, quotes: [...draft.quotes, row()] })
                 requestAnimationFrame(() =>
                   document.querySelector<HTMLTextAreaElement>('.af-items > div:last-child textarea')?.focus(),
                 )
@@ -184,16 +252,9 @@ export function Collections({
                 !draft.name.trim() || !draft.quotes.length || draft.quotes.some((q) => !q.text.trim())
               }
               onClick={() => {
-                const list = {
-                  ...draft,
-                  name: draft.name.trim(),
-                  quotes: draft.quotes.map((q) => ({ text: q.text.trim(), author: q.author.trim() })),
-                }
-                const index = quotes.lists.findIndex((q) => q.id === draft.id)
-                void save({
-                  ...quotes,
-                  lists: index < 0 ? [...others, list] : quotes.lists.with(index, list),
-                })
+                if (draft.quotes.length > available || (!draft.previous && others.length >= 50))
+                  return setError('limit')
+                void save({ type: 'quote-list', previous: draft.previous, list: clean(draft) })
               }}
             >
               {m.save[l]}
@@ -207,7 +268,7 @@ export function Collections({
               type="checkbox"
               aria-describedby="af-collection-details"
               checked={quotes.builtIn}
-              onChange={(e) => save({ ...quotes, builtIn: e.target.checked })}
+              onChange={(e) => save({ type: 'quote-built-in', enabled: e.target.checked })}
             />
             {m.originals[l]}
           </label>
@@ -223,14 +284,14 @@ export function Collections({
               {m.restore[l]} ({hiddenQuotes})
             </button>
           )}
-          {quotes.lists.map((list, i) => (
+          {quotes.lists.map((list) => (
             <div className="af-row" key={list.id}>
               <label>
                 <input
                   type="checkbox"
                   checked={list.enabled}
                   onChange={(e) =>
-                    save({ ...quotes, lists: quotes.lists.with(i, { ...list, enabled: e.target.checked }) })
+                    save({ type: 'quote-list', previous: list, list: { ...list, enabled: e.target.checked } })
                   }
                 />
                 {list.name} ({list.quotes.length})
@@ -242,7 +303,7 @@ export function Collections({
                     label: m.edit[l],
                     icon: Pencil,
                     invoke: () => {
-                      edit(list)
+                      open(list)
                       setError(null)
                     },
                   },
@@ -252,7 +313,7 @@ export function Collections({
                     icon: Trash2,
                     danger: true,
                     confirm: m.confirm[l],
-                    invoke: () => save({ ...quotes, lists: quotes.lists.filter((q) => q.id !== list.id) }),
+                    invoke: () => save({ type: 'quote-list', previous: list, list: null }),
                   },
                 ]}
               />
@@ -263,7 +324,7 @@ export function Collections({
               type="button"
               disabled={quotes.lists.length >= 50 || available < 1}
               onClick={() => {
-                edit({ id: crypto.randomUUID(), name: '', enabled: true, quotes: [blank] })
+                open(null)
                 setError(null)
               }}
             >
@@ -276,7 +337,15 @@ export function Collections({
       )}
       {error && (
         <p role="alert">
-          {m[error][l]} {error === 'invalid' && m.format[l]}
+          {error === 'conflict'
+            ? l === 'en'
+              ? 'This list changed or was deleted in another tab.'
+              : 'Danh sách này đã được sửa hoặc xoá ở tab khác.'
+            : m[error][l]}
+          {draft && error === 'conflict' && (
+            <button onClick={() => download(clean(draft))}>{m.export[l]}</button>
+          )}{' '}
+          {error === 'invalid' && m.format[l]}
         </p>
       )}
     </section>

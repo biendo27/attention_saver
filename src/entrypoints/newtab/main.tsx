@@ -21,24 +21,40 @@ async function search(query: string) {
 }
 
 function NewTab() {
-  const { state, unavailable, dispatch, toggleSite, read, changeQuote } = useAttention()
+  const { state, unavailable, dispatch, toggleSite, read, refresh, activate, reload, changeQuote } =
+    useAttention()
   const photo = useBackgroundPhoto(state)
   useEffect(() => {
     // Switching tabs can focus Chrome’s address bar instead of the page.
     // Refresh only this tab so a new tab can avoid the last visible line.
-    let ownTab: number | undefined
-    void chrome.tabs
-      .getCurrent()
-      .then((tab) => {
-        ownTab = tab?.id
-      })
-      .catch(() => {})
-    const activate = ({ tabId }: chrome.tabs.OnActivatedInfo) => {
-      if (tabId === ownTab) void read()
+    let own: chrome.tabs.Tab | undefined
+    const identify = () => {
+      void chrome.tabs
+        .getCurrent()
+        .then((tab) => {
+          own = tab
+          if (tab && !tab.active) activate(false)
+        })
+        .catch(() => {})
     }
-    chrome.tabs.onActivated.addListener(activate)
-    return () => chrome.tabs.onActivated.removeListener(activate)
-  }, [read])
+    const onActivated = ({ tabId, windowId }: chrome.tabs.OnActivatedInfo) => {
+      if (tabId === own?.id || windowId === own?.windowId) activate(tabId === own?.id)
+    }
+    const onAttached = (tabId: number, info: chrome.tabs.OnAttachedInfo) => {
+      if (own && tabId === own.id) {
+        own.windowId = info.newWindowId
+        identify()
+        activate(true)
+      }
+    }
+    identify()
+    chrome.tabs.onActivated.addListener(onActivated)
+    chrome.tabs.onAttached.addListener(onAttached)
+    return () => {
+      chrome.tabs.onActivated.removeListener(onActivated)
+      chrome.tabs.onAttached.removeListener(onAttached)
+    }
+  }, [activate])
   if (unavailable && !state) {
     return (
       <main style={{ textAlign: 'center', padding: '15vh 2rem', font: '1.1rem system-ui' }}>
@@ -54,19 +70,34 @@ function NewTab() {
   if (!state) return null
   document.documentElement.lang = state.language
   return (
-    <Dashboard
-      state={state}
-      dispatch={dispatch}
-      initialPanel={initialPanel}
-      quote={state.displayedQuote ?? null}
-      hiddenQuotes={state.hiddenQuotes ?? 0}
-      changeQuote={changeQuote}
-      photo={photo}
-      feedSettings={<FeedSettings state={state} dispatch={dispatch} toggleSite={toggleSite} />}
-      findCities={findCities}
-      getWeather={getWeather}
-      search={search}
-    />
+    <>
+      {(reload || unavailable) && (
+        <div className="ad-sync-error" role="alert">
+          {reload
+            ? state.language === 'vi'
+              ? 'Tải lại Attention để hoàn tất cập nhật.'
+              : 'Reload Attention to finish updating.'
+            : state.language === 'vi'
+              ? 'Không thể cập nhật dữ liệu trên máy.'
+              : 'Couldn’t refresh your local data.'}
+          {!reload && <button onClick={read}>{state.language === 'vi' ? 'Thử lại' : 'Retry'}</button>}
+        </div>
+      )}
+      <Dashboard
+        refresh={refresh}
+        state={state}
+        dispatch={dispatch}
+        initialPanel={initialPanel}
+        quote={state.displayedQuote ?? null}
+        hiddenQuotes={state.hiddenQuotes ?? 0}
+        changeQuote={changeQuote}
+        photo={photo}
+        feedSettings={<FeedSettings state={state} dispatch={dispatch} toggleSite={toggleSite} />}
+        findCities={findCities}
+        getWeather={getWeather}
+        search={search}
+      />
+    </>
   )
 }
 

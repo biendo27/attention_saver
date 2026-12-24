@@ -78,5 +78,10 @@ it('blocks stale worker settings before a new tab can resume forecasts', async (
   sendMessage.mockResolvedValueOnce({ ok: true, data: { schemaVersion: 1, prefs: { showWeather: true } } })
   await expect(send({ kind: 'read' })).rejects.toThrow('Reload Attention')
   sendMessage.mockResolvedValueOnce({ ok: true, data: { schemaVersion: 2, prefs: { showWeather: false } } })
+  await expect(send({ kind: 'read' })).rejects.toThrow('Reload Attention')
+  sendMessage.mockResolvedValueOnce({
+    ok: true,
+    data: { schemaVersion: 2, uiVersion: 1, prefs: { showWeather: false } },
+  })
   await expect(send({ kind: 'read' })).resolves.toMatchObject({ prefs: { showWeather: false } })
 })

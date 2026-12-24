@@ -111,6 +111,7 @@ test('new tab, focus, a work destination and the language chosen only from the t
     .toBe(true)
   await capture(popup, 'popup')
   await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await expect(tab.getByRole('heading', { name: goal })).toBeVisible()
   await popup.close()

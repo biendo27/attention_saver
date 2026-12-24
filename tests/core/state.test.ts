@@ -215,19 +215,81 @@ describe('serialized writes', () => {
     }
   })
 
-  it('upserts and removes tasks and links by client ID', () => {
+  it('merges independent fields and refuses obsolete drafts and removals', () => {
     const task = { id: 'item', text: 'Write', done: false }
     const link = { id: 'item', title: 'Docs', url: draft.url }
-    let state: AppState = empty
-    for (const done of [false, true]) {
-      state = applyAction(state, { type: 'task-save', task: { ...task, done } }, now)
-      state = applyAction(state, { type: 'link-save', link }, now)
-    }
-    expect(state.tasks).toEqual([{ ...task, done: true }])
-    expect(state.links).toEqual([link])
-    state = applyAction(state, { type: 'task-remove', id: task.id }, now)
-    state = applyAction(state, { type: 'link-remove', id: link.id }, now)
+    let state = applyAction(
+      empty,
+      { type: 'task-save', id: task.id, previous: null, patch: { text: task.text, done: false } },
+      now,
+    )
+    state = applyAction(
+      state,
+      { type: 'link-save', id: link.id, previous: null, patch: { title: link.title, url: link.url } },
+      now,
+    )
+    const rename = {
+      type: 'task-save',
+      id: task.id,
+      previous: { text: task.text },
+      patch: { text: 'Send' },
+    } as const
+    state = applyAction(
+      state,
+      { type: 'task-save', id: task.id, previous: { done: false }, patch: { done: true } },
+      now,
+    )
+    state = applyAction(state, rename, now)
+    expect(state.tasks).toEqual([{ ...task, text: 'Send', done: true }])
+    expect(() => applyAction(state, rename, now)).toThrow('Stale')
+    expect(() => applyAction(state, { type: 'task-remove', previous: task }, now)).toThrow('Stale')
+    state = applyAction(state, { type: 'task-remove', previous: state.tasks[0] }, now)
+    expect(() => applyAction(state, rename, now)).toThrow('Stale')
+    state = applyAction(
+      state,
+      { type: 'link-save', id: link.id, previous: { url: link.url }, patch: { url: 'https://new.org' } },
+      now,
+    )
+    state = applyAction(
+      state,
+      { type: 'link-save', id: link.id, previous: { title: 'Docs' }, patch: { title: 'New' } },
+      now,
+    )
+    expect(state.links).toEqual([{ ...link, title: 'New', url: 'https://new.org' }])
+    state = applyAction(state, { type: 'link-remove', previous: state.links[0] }, now)
     expect(state).toMatchObject({ tasks: [], links: [] })
+  })
+
+  it('protects the opened quote list and merges independent lists under the combined limits', () => {
+    const q = { text: 'Go', author: '' }
+    const a = { id: 'a', name: 'A', enabled: true, quotes: Array(10).fill(q) }
+    const b = { ...a, id: 'b' }
+    const initial = { ...empty, quotes: { builtIn: true, lists: [a, b] } }
+    const save = {
+      type: 'quote-list',
+      previous: a,
+      list: { ...a, quotes: a.quotes.with(0, { ...q, text: 'Stop' }) },
+    } as const
+    for (const list of [
+      null,
+      { ...a, name: 'Renamed' },
+      { ...a, enabled: false },
+      { ...a, quotes: [...a.quotes, q] },
+    ]) {
+      const updated = applyAction(initial, { type: 'quote-list', previous: a, list }, now)
+      expect(() => applyAction(updated, save, now)).toThrow('Stale')
+    }
+    const other = { ...b, name: 'New B', quotes: Array(1990).fill(q) }
+    const changed = applyAction(initial, { type: 'quote-list', previous: b, list: other }, now)
+    const toggled = applyAction(changed, { type: 'quote-built-in', enabled: false }, now)
+    expect(applyAction(toggled, save, now).quotes).toEqual({ builtIn: false, lists: [save.list, other] })
+    expect(() => applyAction(changed, { ...save, list: { ...a, quotes: [...a.quotes, q] } }, now)).toThrow()
+    expect(() => applyAction(initial, { ...save, previous: null }, now)).toThrow()
+    const full = {
+      ...empty,
+      quotes: { builtIn: true, lists: Array.from({ length: 50 }, (_, id) => ({ ...a, id: String(id) })) },
+    }
+    expect(() => applyAction(full, { ...save, previous: null }, now)).toThrow()
   })
 
   it('moves by ID without copying an old title, reviving removed items or touching the other list', () => {
@@ -237,7 +299,16 @@ describe('serialized writes', () => {
     const initial = { ...planned, tasks, links }
     const place = { type: 'move-item', list: 'tasks', id: 'a', anchor: 'c', after: true } as const
     const edit = { ...tasks[0], text: 'Revised elsewhere', done: true }
-    const changed = applyAction(initial, { type: 'task-save', task: edit }, now)
+    const changed = applyAction(
+      initial,
+      {
+        type: 'task-save',
+        id: 'a',
+        previous: { text: 'a', done: false },
+        patch: { text: edit.text, done: true },
+      },
+      now,
+    )
     const ordered = applyAction(changed, place, now)
     expect(ordered.tasks).toEqual([tasks[1], tasks[2], edit])
     expect(ordered.links).toBe(links)
@@ -247,7 +318,7 @@ describe('serialized writes', () => {
     expect(next.links).toEqual([links[0], links[2], links[1]])
     expect(next.tasks).toBe(ordered.tasks)
     expect(initial.tasks).toEqual(tasks)
-    const removed = applyAction(next, { type: 'task-remove', id: 'c' }, now)
+    const removed = applyAction(next, { type: 'task-remove', previous: tasks[2] }, now)
     expect(() => applyAction(removed, place, now)).toThrow()
     expect(removed.tasks).toEqual([tasks[1], edit])
     for (const invalid of [
@@ -263,7 +334,7 @@ describe('serialized writes', () => {
   it('rejects malformed messages atomically', () => {
     const list = { id: 'a', name: 'Words', enabled: true, quotes: [{ text: 'Go', author: '' }] }
     const value = { builtIn: false, lists: [list] }
-    expect(applyAction(empty, { type: 'quotes', value }, now).quotes).toEqual(value)
+    expect(applyAction(empty, { type: 'quote-list', previous: null, list }, now).quotes.lists).toEqual([list])
     for (const action of [
       null,
       {},
@@ -290,7 +361,10 @@ describe('serialized writes', () => {
       ].map((patch) => ({ type: 'preferences', patch })),
       { type: 'site', siteId: '__proto__', patch: {} },
       { type: 'site', siteId: 'youtube', patch: { regions: { unknown: true } } },
-      { type: 'quotes', value: { ...value, lists: [list, list] } },
+      { type: 'quotes', value },
+      { type: 'task-save', task: { id: 'a', text: 'A', done: false } },
+      { type: 'link-save', id: 'a', patch: { title: 'A', url: draft.url } },
+      { type: 'quote-list', list },
       { type: 'quotes', value: { ...value, lists: [{ ...list, quotes: Array(2001).fill(list.quotes[0]) }] } },
     ])
       expect(() => applyAction(empty, action as Action, now)).toThrow()

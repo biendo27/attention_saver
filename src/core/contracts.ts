@@ -60,6 +60,12 @@ export interface AppState {
   quotes: Quotes
   lastStartId?: string
 }
+type SaveItem<T extends { id: string }> = {
+  id: string
+  patch: Partial<Omit<T, 'id'>>
+  previous: Partial<Omit<T, 'id'>> | null
+}
+
 export type Action =
   | { type: 'language'; value: Language }
   | { type: 'online-photos'; enabled: boolean }
@@ -68,19 +74,21 @@ export type Action =
   | { type: 'goal-edit'; id: string; text: string; url: string }
   | { type: 'goal-done'; id: string; done: boolean }
   | { type: 'goal-clear'; id: string }
-  | { type: 'task-save'; task: Task }
-  | { type: 'task-remove'; id: string }
-  | { type: 'link-save'; link: QuickLink }
-  | { type: 'link-remove'; id: string }
+  | ({ type: 'task-save' } & SaveItem<Task>)
+  | { type: 'task-remove'; previous: Task }
+  | ({ type: 'link-save' } & SaveItem<QuickLink>)
+  | { type: 'link-remove'; previous: QuickLink }
   | { type: 'move-item'; list: 'tasks' | 'links'; id: string; anchor: string; after: boolean }
   | { type: 'notes'; text: string; previous: string }
   | { type: 'start'; goalId: string | null; requestId: string }
   | { type: 'pause' | 'resume' | 'stop' | 'skip-break'; timerId: string }
   | { type: 'site'; siteId: string; patch: Partial<SitePreference> }
-  | { type: 'quotes'; value: Quotes }
+  | { type: 'quote-built-in'; enabled: boolean }
+  | { type: 'quote-list'; previous: QuoteList | null; list: QuoteList | null }
 export type Dispatch = (action: Action) => Promise<void>
 
 export interface DashboardProps {
+  refresh: () => Promise<AppState>
   state: AppState
   dispatch: Dispatch
   photo: { url: string; credit: string; caption: Labels; source: string; tone: 'low-light' | 'daylight' }
@@ -91,7 +99,9 @@ export interface DashboardProps {
   initialPanel?: 'feeds' | 'settings' | 'quotes'
   // Weather helpers handle optional browser grants and requests to Open-Meteo.
   findCities: (query: string) => Promise<City[]>
-  getWeather: (city: City) => Promise<{ temperatureC: number; code: number; isDay: boolean }>
+  getWeather: (
+    city: City,
+  ) => Promise<{ temperatureC: number; code: number; isDay: boolean; updatedAt: number; stale: boolean }>
   search: (query: string) => Promise<void>
 }
 export interface FeedSettingsProps {

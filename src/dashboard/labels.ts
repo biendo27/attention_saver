@@ -25,6 +25,23 @@ const labels = {
   confirmTask: ['Delete this task?', 'Xoá việc này?'],
   confirmLink: ['Delete this link?', 'Xoá liên kết này?'],
   shorten: ['Shorten the goal to 200 characters.', 'Rút gọn mục tiêu còn tối đa 200 ký tự.'],
+  enterSave: ['Press Enter to save', 'Nhấn Enter để lưu'],
+  saveGoal: ['Save', 'Lưu'],
+  begin: ['Start', 'Bắt đầu'],
+  minuteUnit: ['min', 'phút'],
+  updated: ['Last updated', 'Cập nhật lần cuối'],
+  discardDraft: ['Discard draft', 'Bỏ bản nháp'],
+  copyDraft: ['Copy draft', 'Sao chép bản nháp'],
+  copied: ['Draft copied', 'Đã sao chép bản nháp'],
+  savedVersion: ['Saved version', 'Bản đã lưu'],
+  changedItem: [
+    'This item changed or was deleted in another tab.',
+    'Mục này đã được sửa hoặc xoá ở tab khác.',
+  ],
+  copyFailed: [
+    'Couldn’t copy the draft. Select and copy the text manually.',
+    'Không sao chép được bản nháp. Hãy chọn và sao chép văn bản thủ công.',
+  ],
   start: ['Start now', 'Làm ngay'],
   edit: ['Edit', 'Chỉnh sửa'],
   remove: ['Delete', 'Xoá'],
@@ -82,8 +99,8 @@ const labels = {
     'Khi bạn nhấn Tìm, Open-Meteo nhận nội dung tìm kiếm để tra cứu thành phố và thấy địa chỉ IP của bạn.',
   ],
   forecastNotice: [
-    'Turn on Weather to send your selected city’s coordinates to Open-Meteo for forecasts. Each new tab checks on opening and every 30 minutes while open. Open-Meteo sees your IP address.',
-    'Bật Thời tiết để gửi tọa độ thành phố đã chọn đến Open-Meteo và nhận dự báo. Mỗi tab mới kiểm tra khi mở và cứ 30 phút một lần khi còn mở. Open-Meteo thấy địa chỉ IP của bạn.',
+    'Turn on Weather to send your selected city’s coordinates to Open-Meteo for forecasts. Visible tabs check on opening, when you return or reconnect, and every 30 minutes. Open-Meteo sees your IP address.',
+    'Bật Thời tiết để gửi tọa độ thành phố đã chọn đến Open-Meteo và nhận dự báo. Tab đang hiển thị kiểm tra khi mở, khi bạn quay lại hoặc có mạng trở lại và mỗi 30 phút. Open-Meteo thấy địa chỉ IP của bạn.',
   ],
   cityForecastNotice: [
     'Weather is on. Choosing a city sends its coordinates to Open-Meteo for forecasts.',
@@ -125,6 +142,11 @@ const labels = {
   address: ['Web address', 'Địa chỉ web'],
   today: ['Today', 'Hôm nay'],
   week: ['Last 7 days', '7 ngày qua'],
+  checkSaved: ['Check saved notes', 'Kiểm tra ghi chú đã lưu'],
+  checkFailed: [
+    'Couldn’t check the saved notes. Your draft is still here.',
+    'Chưa kiểm tra được ghi chú đã lưu. Bản nháp vẫn còn ở đây.',
+  ],
   conflict: [
     'Your draft couldn’t be saved. Keep it or load the saved notes.',
     'Không lưu được bản nháp. Giữ bản này hoặc tải ghi chú đã lưu.',

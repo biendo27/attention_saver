@@ -120,11 +120,12 @@ test('filters, popup and video controls stay usable at narrow widths in Vietname
   await expect(tab.getByRole('checkbox', { name: 'Lối tắt Trò chơi' })).toBeChecked()
   await expect(tab.getByRole('checkbox', { name: 'Bảng tin tổng hợp các nhóm' })).not.toBeChecked()
   await capture(tab, 'filters-vi-enabled')
-  for (const width of [1440, 768, 375]) {
+  for (const width of [1440, 768, 375, 320]) {
     await tab.setViewportSize({ width, height: 812 })
     await fits(tab)
     await button(tab, 'YouTube').click()
     await expect(tab.getByRole('group', { name: 'Ẩn trên YouTube' })).toBeVisible()
+    await expect(tab.getByText(/Ví dụ, chọn “Video đề xuất”/)).toBeVisible()
     await fits(tab)
     await button(tab, 'Facebook').click()
     await fits(tab)

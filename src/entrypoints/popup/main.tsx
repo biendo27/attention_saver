@@ -3,7 +3,7 @@ import './popup.css'
 import { ArrowUpRight, ChevronDown, ListFilter, Quote, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useAttention } from '../../browser/client'
+import { usePopup } from '../../browser/client'
 import { FilterNotice } from '../../feeds/filter-notice'
 import { sites } from '../../feeds/catalog'
 
@@ -15,7 +15,7 @@ const copy = {
     paused: (n: number) => n + (n === 1 ? ' site paused' : ' sites paused'),
     until: 'Feeds paused until',
     locked: 'Videos still locked',
-    feeds: 'Feed filters',
+    feeds: 'Customize feed sections',
     quotes: 'Quotes',
     retry: 'Try again',
     loading: 'Loading…',
@@ -31,7 +31,7 @@ const copy = {
     paused: (n: number) => 'Tạm dừng ' + n + ' trang',
     until: 'Tạm hiện bảng tin đến',
     locked: 'Vẫn khóa video',
-    feeds: 'Bộ lọc bảng tin',
+    feeds: 'Tùy chỉnh từng khu vực',
     quotes: 'Trích dẫn',
     retry: 'Thử lại',
     loading: 'Đang tải…',
@@ -43,7 +43,7 @@ const copy = {
 }
 
 function Popup() {
-  const { state, unavailable, read, dispatch, toggleSite } = useAttention()
+  const { state, unavailable, reload, read, dispatch, toggleSite } = usePopup()
   const [busy, setBusy] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState<'failed' | 'denied' | 'tabFailed' | null>(null)
@@ -112,7 +112,9 @@ function Popup() {
           </label>
         )}
       </header>
-      {unavailable ? (
+      {reload ? (
+        <p role="alert">Reload Attention / Tải lại Attention</p>
+      ) : unavailable ? (
         <>
           <p role="alert">{t.unavailable}</p>
           <button onClick={read}>{t.retry}</button>

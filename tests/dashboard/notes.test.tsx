@@ -10,8 +10,16 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const el = document.createElement('div')
 document.body.append(el)
 let root: ReturnType<typeof createRoot>
-function Editor({ value, send }: { value: string; send: Dispatch }) {
-  return useNotes(value, send, translate('en')).content
+function Editor({
+  value,
+  send,
+  read = async () => ({ notes: value }),
+}: {
+  value: string
+  send: Dispatch
+  read?: () => Promise<{ notes: string }>
+}) {
+  return useNotes(value, send, translate('en'), read).content
 }
 afterEach(() => act(() => root.unmount()))
 function write(text: string) {
@@ -41,6 +49,14 @@ it('keeps a conflicting draft until an explicit choice, then uses the current se
   })
   expect(el.querySelector('textarea')?.value).toBe('draft')
   expect(el.querySelector('[role=alert]')).toBeTruthy()
+  saved = 'changed again'
+  sync()
+  expect(el.querySelectorAll('textarea')[1].value).toBe('elsewhere')
+  await act(async () => {
+    el.querySelector<HTMLButtonElement>('.ad-solid')!.click()
+  })
+  expect(saved).toBe('changed again')
+  expect(el.querySelectorAll('textarea')[1].value).toBe('changed again')
   await act(async () => {
     el.querySelector<HTMLButtonElement>('.ad-solid')!.click()
   })
@@ -49,6 +65,7 @@ it('keeps a conflicting draft until an explicit choice, then uses the current se
   expect(writes).toEqual([
     { type: 'notes', previous: 'first', text: 'draft' },
     { type: 'notes', previous: 'elsewhere', text: 'draft' },
+    { type: 'notes', previous: 'changed again', text: 'draft' },
   ])
 })
 it('flushes the newest change once even if pagehide interrupts another save', async () => {
@@ -79,4 +96,55 @@ it('flushes the newest change once even if pagehide interrupts another save', as
     { type: 'notes', previous: 'base', text: 'one' },
     { type: 'notes', previous: 'one', text: 'two' },
   ])
+})
+
+it.each([
+  ['draft', 'Unavailable', 1, false],
+  ['different', 'Unavailable', 1, true],
+  ['base', 'Unavailable', 3, true],
+  ['base', 'Invalid input', 1, true],
+  ['base', 'Conflict', 1, true],
+] as const)('reconciles %s after %s with bounded retries', async (saved, error, attempts, failed) => {
+  root = createRoot(el)
+  const calls: string[] = []
+  const send: Dispatch = async () => {
+    calls.push('send')
+    throw Error(error)
+  }
+  const read = async () => {
+    calls.push('read')
+    return { notes: saved }
+  }
+  act(() => root.render(<Editor value="base" send={send} read={read} />))
+  write('draft')
+  await act(async () => {
+    window.dispatchEvent(new Event('pagehide'))
+  })
+  expect(calls).toEqual(Array(attempts).fill(['send', 'read']).flat())
+  expect(!!el.querySelector('[role=alert]')).toBe(failed)
+  if (failed) expect(el.querySelector('textarea')?.value).toBe('draft')
+})
+
+it('lets the user check the saved version after a failed recovery read without losing the draft', async () => {
+  root = createRoot(el)
+  let offline = true
+  const read = async () => {
+    if (offline) throw Error('Unavailable')
+    return { notes: 'newer' }
+  }
+  const send: Dispatch = async () => {
+    throw Error('Unavailable')
+  }
+  act(() => root.render(<Editor value="base" send={send} read={read} />))
+  write('draft')
+  await act(async () => window.dispatchEvent(new Event('pagehide')))
+  expect(el.textContent).toContain('Check saved notes')
+  offline = false
+  await act(async () =>
+    Array.from(el.querySelectorAll('button'))
+      .find((b) => b.textContent === 'Check saved notes')!
+      .click(),
+  )
+  expect(Array.from(el.querySelectorAll('textarea'), (e) => e.value)).toEqual(['draft', 'newer'])
+  expect(el.textContent).toContain('Save my draft')
 })

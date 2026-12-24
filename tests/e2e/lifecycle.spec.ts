@@ -139,3 +139,76 @@ test('two tabs cannot wait together, losing focus or restarting the worker never
   await expectLocked(first)
   await expect.poll(one.seconds).toBeGreaterThanOrEqual(179)
 })
+
+test('a visible tab settles an expired timer even when its alarm is missing', async ({ app: { tab } }) => {
+  await setGoal(tab, 'Finish on time')
+  const initial = await state(tab)
+  const end = await tab.evaluate(async (data) => {
+    const startedAt = Date.now()
+    await chrome.storage.local.set({
+      attention: {
+        ...data,
+        revision: data.revision + 1,
+        timer: {
+          id: 'short-focus',
+          phase: 'focus',
+          durationMs: 3000,
+          remainingMs: 3000,
+          startedAt,
+        },
+      },
+    })
+    return startedAt + 3000
+  }, initial)
+  await expect(tab.getByRole('timer')).toBeVisible()
+  await expect
+    .poll(() => tab.evaluate(async () => (await chrome.alarms.get('attention'))?.scheduledTime))
+    .toBe(end)
+  expect(await tab.evaluate(() => chrome.alarms.clear('attention'))).toBe(true)
+  // Read only the rendered page until it transitions. A worker read would settle the timer itself.
+  const transitioned = await tab.waitForFunction(() =>
+    document.querySelector('main .ad-phase')?.textContent === 'Take a break' ? Date.now() : null,
+  )
+  expect(Number(await transitioned.jsonValue()) - end).toBeLessThan(1000)
+  const settled = await state(tab)
+  expect(settled.timer?.startedAt).toBe(end)
+  expect(settled.focusMs[initial.day]).toBe(3000)
+})
+
+test('two visible windows settle the same deadline only once', async ({ app: { tab, context, url } }) => {
+  await setGoal(tab, 'Two windows')
+  const created = context.waitForEvent('page')
+  await tab.evaluate(
+    (url) => chrome.windows.create({ url: url + 'newtab.html', width: 700, height: 620 }),
+    url,
+  )
+  const second = await created
+  await expect(second.locator('.attention-dashboard')).toBeVisible()
+  const original = await state(tab)
+  const end = await tab.evaluate(async (attention) => {
+    const startedAt = Date.now()
+    await chrome.storage.local.set({
+      attention: {
+        ...attention,
+        revision: attention.revision + 1,
+        timer: { id: 'shared-focus', phase: 'focus', durationMs: 3500, remainingMs: 3500, startedAt },
+      },
+    })
+    return startedAt + 3500
+  }, original)
+  for (const page of [tab, second]) {
+    expect(await page.evaluate(() => document.hidden)).toBe(false)
+    await expect(page.getByRole('timer')).toBeVisible()
+  }
+  await expect
+    .poll(() => tab.evaluate(async () => (await chrome.alarms.get('attention'))?.scheduledTime))
+    .toBe(end)
+  expect(await tab.evaluate(() => chrome.alarms.clear('attention'))).toBe(true)
+  await Promise.all(
+    [tab, second].map((page) => expect(page.locator('main .ad-phase')).toHaveText('Take a break')),
+  )
+  const saved = await state(tab)
+  expect(saved.focusMs[original.day]).toBe(3500)
+  expect(saved.timer?.startedAt).toBe(end)
+  expect(saved.revision).toBe(original.revision + 2)
+})

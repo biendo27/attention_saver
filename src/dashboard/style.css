@@ -78,7 +78,7 @@ body {
     linear-gradient(to bottom, #000a, #0009 var(--header-band), transparent max(176px, 23vh)),
     linear-gradient(to top, #000a, #0009 var(--footer-band), transparent max(175px, 22vh)),
     radial-gradient(
-      ellipse var(--halo) max(52vh, 365px) at 50% 53%,
+      ellipse var(--halo) max(60vh, 410px) at 50% 50%,
       rgb(0 0 0 / var(--veil, 0.55)),
       rgb(0 0 0 / var(--fade, 0.51)) 50%,
       transparent 92%
@@ -399,4 +399,23 @@ body {
   .attention-dashboard main {
     padding-block: 10px;
   }
+}
+.ad-sync-error {
+  position: fixed;
+  z-index: 10;
+  inset: 8px auto auto 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border: 1px solid currentColor;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font: 15px/1.4 system-ui;
+}
+.ad-sync-error button {
+  margin-inline-start: 8px;
+  padding: 8px;
+  text-decoration: underline;
 }

@@ -116,6 +116,13 @@ export function FeedSettings({ state, dispatch, toggleSite }: FeedSettingsProps)
         <legend>
           {m.hide[l]} {selected.name}
         </legend>
+        {selected.id === 'youtube' && (
+          <p className="af-note">
+            {l === 'vi'
+              ? 'Ví dụ, chọn “Video đề xuất” và bỏ chọn “Trình đơn Kênh đăng ký” để vẫn thấy các kênh bạn theo dõi.'
+              : 'For example, check “Suggested videos” and leave “Subscriptions menu” unchecked to keep your subscriptions visible.'}
+          </p>
+        )}
         <div className="af-regions">
           {selected.regions.map((r) => (
             <label key={r.id}>

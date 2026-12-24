@@ -251,3 +251,7 @@ p {
     transform: translateY(-3px) scale(0.98);
   }
 }
+.destinations .settings {
+  text-wrap: balance;
+  line-height: 1.3;
+}

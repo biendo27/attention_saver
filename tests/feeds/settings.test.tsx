@@ -105,19 +105,63 @@ it('calls grants synchronously, dispatches local changes and saves a Vietnamese 
     await act(async () => change(mount.querySelector('textarea')!, 'Một việc'))
     await act(async () => button('Lưu danh sách').click())
     expect(dispatch).toHaveBeenCalledWith({
-      type: 'quotes',
-      value: {
-        builtIn: true,
-        lists: [
-          {
-            name: 'Thử',
-            id: expect.any(String),
-            enabled: true,
-            quotes: [{ text: 'Một việc', author: '' }],
-          },
-        ],
+      type: 'quote-list',
+      previous: null,
+      list: {
+        name: 'Thử',
+        id: expect.any(String),
+        enabled: true,
+        quotes: [{ text: 'Một việc', author: '' }],
       },
     })
+  } finally {
+    await act(async () => root.unmount())
+    mount.remove()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('preserves the focused quote across deletion and rejects CSV overflow without dropping edits', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const mount = document.createElement('div')
+  document.body.append(mount)
+  const root = createRoot(mount)
+  function Lists() {
+    return (
+      <Collections
+        language="en"
+        quotes={{ builtIn: false, lists: [] }}
+        editor={useQuoteEditor()}
+        dispatch={async () => {
+          throw Error('unexpected save')
+        }}
+      />
+    )
+  }
+  try {
+    await act(async () => root.render(<Lists />))
+    await act(async () => mount.querySelector<HTMLButtonElement>('button')!.click())
+    const input = mount.querySelector<HTMLInputElement>('[type=file]')!
+    async function add(csv: string) {
+      Object.defineProperty(input, 'files', { configurable: true, value: [new File([csv], 'quotes.csv')] })
+      await act(async () => {
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+    await add('First,A\nSecond,B\n"Thử\nnghiệm",C')
+    const last = mount.querySelectorAll('textarea')[2]
+    expect(last.value).toBe('Thử\nnghiệm')
+    last.focus()
+    last.setSelectionRange(1, 3)
+    await act(async () => mount.querySelector<HTMLButtonElement>('[aria-label="Remove 2"]')!.click())
+    expect(mount.querySelectorAll('textarea')[1]).toBe(last)
+    expect(document.activeElement).toBe(last)
+    expect(last.selectionStart).toBe(1)
+    expect(last.selectionEnd).toBe(3)
+    await add('Duplicate,A\n'.repeat(1999))
+    expect(mount.querySelector('[role=alert]')?.textContent).toContain('2,000')
+    expect(mount.querySelectorAll('textarea')).toHaveLength(2)
+    expect(last.value).toBe('Thử\nnghiệm')
   } finally {
     await act(async () => root.unmount())
     mount.remove()

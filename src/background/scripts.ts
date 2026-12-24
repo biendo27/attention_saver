@@ -19,7 +19,7 @@ async function inject(site: SiteInfo) {
   }
 }
 
-export async function syncScripts(state: AppState, refresh: boolean, reinstall: boolean) {
+async function reconcile(state: AppState, reinstall: boolean) {
   const active = new Map(
     sites.filter((site) => state.sites[site.id].enabled).map((site) => ['attention-' + site.id, site]),
   )
@@ -50,9 +50,31 @@ export async function syncScripts(state: AppState, refresh: boolean, reinstall: 
     if (!existing || reinstall) await inject(site)
   }
 
+  return remove.length > 0
+}
+
+export function scriptSync() {
+  let dirty = true
+  let pendingRefresh = false
+  function invalidate() {
+    dirty = true
+    pendingRefresh = true
+  }
+  async function sync(state: AppState, refresh: boolean, check: boolean, reinstall: boolean) {
+    if (dirty || check) {
+      dirty = true
+      const removed = await reconcile(state, reinstall)
+      refresh ||= removed
+      dirty = false
+    }
+    if (refresh || pendingRefresh) await notify()
+    pendingRefresh = false
+  }
+  return Object.assign(sync, { invalidate })
+}
+async function notify() {
   // After revocation the URL may no longer be queryable. Broadcast only a
   // signal to tab ids, without data. Receivers reauthorize and detach on null.
-  if (!refresh && !remove.length) return
   const signal: SiteSignal = { kind: 'attention-refresh' }
   for (const { id } of await chrome.tabs.query({})) {
     if (id === undefined) continue

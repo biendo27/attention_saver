@@ -12,10 +12,12 @@ import {
   Unlink,
   Minimize2,
 } from 'lucide-react'
+import type { Timer } from '../core/contracts'
+import { useCountdownTime } from './session-clock'
 import { countdown } from './helpers'
 import { FocusClock } from './focus-clock'
 import { ActionMenu } from '../ui/action-menu'
-import { GoalEditor, goalDraft, type EditorProps } from './goal-editor'
+import { GoalEditor, firstSession, goalDraft, type EditorProps } from './goal-editor'
 
 export function useSession({ state, t, run, draft }: Pick<EditorProps, 'state' | 't' | 'run' | 'draft'>) {
   const { timer, goal } = state
@@ -31,14 +33,23 @@ export function useSession({ state, t, run, draft }: Pick<EditorProps, 'state' |
   useEffect(() => {
     if (!hasGoal && timer?.phase === 'focus') setHidden(timer.id)
   }, [hasGoal, timer?.id, timer?.phase])
+  const focusTimer = useRef(false)
   const [pending, setPending] = useState(false)
   const expanded = timer && timer.id !== hidden && !draft
   async function start() {
-    if (!goal || goal.done) return
+    if (!goal || goal.done || pending) return
+    focusTimer.current = true
     setPending(true)
     if (await run({ type: 'start', goalId: goal.id, requestId: crypto.randomUUID() })) setHidden(null)
+    else focusTimer.current = false
     setPending(false)
   }
+  useLayoutEffect(() => {
+    if (expanded && focusTimer.current) {
+      focusTimer.current = false
+      document.querySelector<HTMLElement>('main [role="timer"]')?.focus({ preventScroll: true })
+    }
+  }, [expanded, pending])
   const label = t(timer?.phase === 'focus' ? 'work' : 'start')
   const startButton = hasGoal && !editing && !expanded && (
     <button
@@ -58,8 +69,12 @@ export function useSession({ state, t, run, draft }: Pick<EditorProps, 'state' |
   return { startButton, primary, pending, expanded, setHidden, start }
 }
 
-export function Priority(props: EditorProps & { now: number; session: ReturnType<typeof useSession> }) {
-  const { state, now, t, run, draft, setDraft, session } = props
+function MiniClock({ timer }: { timer: Timer }) {
+  return countdown(timer, useCountdownTime(timer))
+}
+
+export function Priority(props: EditorProps & { session: ReturnType<typeof useSession> }) {
+  const { state, t, run, draft, setDraft, session } = props
   const { timer, goal } = state
   const { primary, pending, expanded, setHidden, start } = session
   const [ending, setEnding] = useState(false)
@@ -78,7 +93,7 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
         }}
       >
         <div className="ad-phase">{working && timer.startedAt !== null ? t('focusAction') : phase}</div>
-        <FocusClock timer={timer} now={now} />
+        <FocusClock timer={timer} />
         {mainGoal && (
           <h1 data-length={size}>
             {mainGoal.url ? (
@@ -193,11 +208,16 @@ export function Priority(props: EditorProps & { now: number; session: ReturnType
               ]}
             />
           </div>
+          {!goal.done && firstSession(state) && (
+            <button className="ad-mini" disabled={pending} onClick={start}>
+              {t('begin')} {state.prefs.focusMinutes} {t('minuteUnit')}
+            </button>
+          )}
         </>
       )}
       {timer && !draft && (
         <button className="ad-mini" onClick={() => setHidden(null)}>
-          {phase} · {countdown(timer, now)}
+          {phase} · <MiniClock timer={timer} />
         </button>
       )}
     </section>

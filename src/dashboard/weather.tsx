@@ -37,22 +37,30 @@ export function Weather({
     name = city?.name
   useEffect(() => {
     if (lat === undefined || lon === undefined || name === undefined) return
+    const location = { name, latitude: lat, longitude: lon }
     let current = true
-    const refresh = () =>
-      getWeather({ name, latitude: lat, longitude: lon }).then(
-        (result) => {
-          if (current) setData(result)
-        },
-        () => {
-          if (current) setData(null)
-        },
-      )
-    setData(undefined)
+    let pending = false
+    async function refresh() {
+      if (document.hidden || pending) return
+      pending = true
+      try {
+        const result = await getWeather(location)
+        if (current) setData(result)
+      } catch {
+        if (current) setData(null)
+      } finally {
+        pending = false
+      }
+    }
     void refresh()
     const id = setInterval(refresh, 30 * 60 * 1000)
+    window.addEventListener('online', refresh)
+    document.addEventListener('visibilitychange', refresh)
     return () => {
       current = false
       clearInterval(id)
+      window.removeEventListener('online', refresh)
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [lat, lon, name, getWeather])
   const Symbol = data ? symbol(data) : Cloud
@@ -73,6 +81,16 @@ export function Weather({
       </button>
       {city && data && (
         <small title={t('rounded')}>
+          {data.stale && (
+            <>
+              {t('updated')}{' '}
+              {new Date(data.updatedAt).toLocaleString(document.documentElement.lang || undefined, {
+                dateStyle: 'short',
+                timeStyle: 'short',
+              })}
+              <br />
+            </>
+          )}
           <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
             Open-Meteo
           </a>

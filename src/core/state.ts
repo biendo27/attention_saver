@@ -13,10 +13,10 @@ const fields: Record<Action['type'], string[]> = {
   'goal-edit': ['id', 'text', 'url'],
   'goal-done': ['id', 'done'],
   'goal-clear': ['id'],
-  'task-save': ['task'],
-  'task-remove': ['id'],
-  'link-save': ['link'],
-  'link-remove': ['id'],
+  'task-save': ['id', 'patch', 'previous'],
+  'task-remove': ['previous'],
+  'link-save': ['id', 'patch', 'previous'],
+  'link-remove': ['previous'],
   'move-item': ['list', 'id', 'anchor', 'after'],
   notes: ['text', 'previous'],
   start: ['goalId', 'requestId'],
@@ -25,18 +25,49 @@ const fields: Record<Action['type'], string[]> = {
   stop: ['timerId'],
   'skip-break': ['timerId'],
   site: ['siteId', 'patch'],
-  quotes: ['value'],
+  'quote-built-in': ['enabled'],
+  'quote-list': ['previous', 'list'],
 }
 
-function upsert<T extends { id: string }>(rows: T[], item: T) {
-  return rows.some((row) => row.id === item.id)
-    ? rows.map((row) => (row.id === item.id ? item : row))
-    : [...rows, item]
+const stale = 'Stale action'
+
+function editItem<T extends { id: string }>(
+  rows: T[],
+  action: Extract<Action, { type: 'task-save' | 'link-save' | 'task-remove' | 'link-remove' }>,
+  validate: (value: unknown) => asserts value is T,
+  keys: string[],
+) {
+  const { previous } = action
+  if (!('patch' in action)) {
+    validate(previous)
+    const item = rows.find((row) => row.id === previous.id)
+    check(item && Object.entries(previous).every(([key, value]) => item[key as keyof T] === value), stale)
+    return rows.filter((row) => row !== item)
+  }
+  const { id, patch } = action
+  string(id, 128)
+  only(patch, keys)
+  const changed = Object.keys(patch)
+  check(changed.length)
+  const index = rows.findIndex((row) => row.id === id)
+  if (previous === null) {
+    check(index < 0, stale)
+    const item = { id, ...patch }
+    validate(item)
+    return [...rows, item]
+  }
+  only(previous, changed)
+  check(changed.every((key) => Object.hasOwn(previous, key)))
+  const current = rows[index]
+  check(current && Object.entries(previous).every(([key, value]) => current[key as keyof T] === value), stale)
+  const updated = { ...current, ...patch }
+  validate(updated)
+  return rows.with(index, updated)
 }
 
 function change(state: AppState, action: Action, now: number): Partial<AppState> | null {
   const { goal, timer } = state
-  const stale = 'Stale action'
+
   switch (action.type) {
     case 'language':
       check(action.value === 'en' || action.value === 'vi')
@@ -55,9 +86,41 @@ function change(state: AppState, action: Action, now: number): Partial<AppState>
       if (updated.snoozedUntil <= now) updated.snoozedUntil = 0
       return { sites: { ...state.sites, [siteId]: updated } }
     }
-    case 'quotes':
-      quotes(action.value)
-      return { quotes: action.value }
+    case 'quote-built-in':
+      check(typeof action.enabled === 'boolean')
+      return { quotes: { ...state.quotes, builtIn: action.enabled } }
+    case 'quote-list': {
+      const { previous, list } = action
+      const { lists, builtIn } = state.quotes
+      check(previous !== null || list !== null)
+      if (previous !== null) quotes({ builtIn, lists: [previous] })
+      if (list !== null) check(record(list) && (!previous || list.id === previous.id))
+      const index = lists.findIndex((row) => row.id === (previous ?? list)!.id)
+      const current = lists[index]
+      if (previous === null) check(!current, stale)
+      else
+        check(
+          current &&
+            current.name === previous.name &&
+            current.enabled === previous.enabled &&
+            current.quotes.length === previous.quotes.length &&
+            current.quotes.every(
+              (q, i) => q.text === previous.quotes[i].text && q.author === previous.quotes[i].author,
+            ),
+          stale,
+        )
+      const next = {
+        builtIn,
+        lists:
+          list === null
+            ? lists.filter((row) => row !== current)
+            : current
+              ? lists.with(index, list)
+              : [...lists, list],
+      }
+      quotes(next)
+      return { quotes: next }
+    }
     case 'goal':
     case 'goal-edit':
       if (action.type === 'goal-edit') check(goal && goal.id === action.id, stale)
@@ -84,17 +147,11 @@ function change(state: AppState, action: Action, now: number): Partial<AppState>
       string(action.text, 50000, true)
       return { notes: action.text }
     case 'task-save':
-      task(action.task)
-      return { tasks: upsert(state.tasks, action.task) }
-    case 'link-save':
-      link(action.link)
-      return { links: upsert(state.links, action.link) }
     case 'task-remove':
-      string(action.id, 128)
-      return { tasks: state.tasks.filter((item) => item.id !== action.id) }
+      return { tasks: editItem(state.tasks, action, task, ['text', 'done']) }
+    case 'link-save':
     case 'link-remove':
-      string(action.id, 128)
-      return { links: state.links.filter((item) => item.id !== action.id) }
+      return { links: editItem(state.links, action, link, ['title', 'url']) }
     case 'move-item': {
       // Resolve both IDs against the latest list so another tab's edits survive.
       const { list, id, anchor, after } = action

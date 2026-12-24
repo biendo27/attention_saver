@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Timer } from '../core/contracts'
+import { useCountdownTime } from './session-clock'
 import { countdown, elapsed } from './helpers'
 
 // Three quarters of a circle, from the lower left to the lower right.
@@ -7,7 +8,8 @@ import { countdown, elapsed } from './helpers'
 // exactly the same fraction, regardless of the rendered size.
 const arc = 'M62.114 337.886 A195 195 0 1 1 337.886 337.886'
 
-export function FocusClock({ timer, now }: { timer: Timer; now: number }) {
+export function FocusClock({ timer }: { timer: Timer }) {
+  const now = useCountdownTime(timer)
   const path = useRef<SVGPathElement>(null)
   const digits = useRef<HTMLDivElement>(null)
   const clock = countdown(timer, now)
@@ -101,6 +103,7 @@ export function FocusClock({ timer, now }: { timer: Timer; now: number }) {
         ref={digits}
         className="ad-counter"
         role="timer"
+        tabIndex={-1}
         aria-label={clock}
         data-wide={clock.length > 5 || undefined}
       >
