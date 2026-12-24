@@ -33,9 +33,9 @@ export GITHUB_SHA
 gh() {
   echo "$*" >>"$RUNNER_TEMP/requests"
   case "$1 $2" in
-    'pr list') ;;
+    'pr list') if [[ ${RETRY:-} == true ]]; then echo "https://example.invalid/existing"; fi ;;
     'pr create') echo "https://example.invalid/pr" ;;
-    'pr merge') ;;
+    'pr merge') if [[ ${FAIL_MERGE:-} == true ]]; then return 1; fi ;;
     *) exit 2 ;;
   esac
 }
@@ -48,6 +48,20 @@ branch=origin/sync/v1.7.4-to-1.8.0
 git merge-base --is-ancestor "$GITHUB_SHA" "$branch"
 git diff --exit-code "$GITHUB_SHA" "$branch" -- . ':!package.json'
 test "$(git show "$branch:package.json" | jq -r .version)" = 1.8.0
+# A retry must reuse both open PRs and the existing version-preserving commit.
+sync_sha=$(git rev-parse "$branch")
+: >"$temp/requests"
+RETRY=true bash "$sync_script"
+test "$(git rev-parse "$branch")" = "$sync_sha"
+if grep -q 'pr create' "$temp/requests"; then exit 1; fi
+test "$(grep -c 'pr merge https://example.invalid/existing' "$temp/requests")" = 2
+grep -q -- "--match-head-commit $GITHUB_SHA" "$temp/requests"
+grep -q -- "--match-head-commit $sync_sha" "$temp/requests"
+
+# Surface queue failures to CI while still attempting both destinations.
+: >"$temp/requests"
+if RETRY=true FAIL_MERGE=true bash "$sync_script"; then exit 1; fi
+test "$(grep -c 'pr merge ' "$temp/requests")" = 2
 git switch -q release/1.8.0
 git merge -qm sync "$branch"
 test -e applied

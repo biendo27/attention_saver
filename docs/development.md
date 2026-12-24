@@ -23,14 +23,14 @@ Use `pnpm dev` for interactive changes. Use the production output in `.output/ch
 
 Attention follows [Gitflow](https://nvie.com/posts/a-successful-git-branching-model/). The default branch is `develop`. Keep `main` for production, `gh-pages` for the [public site](#publish-the-privacy-policy), and private plans, profile data and credentials outside commits.
 
-| Work | Start at | Branch | PR base |
-| --- | --- | --- | --- |
-| Feature | Latest develop | `feature/short-name` | develop |
-| Maintenance | Latest develop | `fix/`, `docs/`, `test/`, `chore/`, `perf/`, `refactor/`, `ci/`, `build/` or Dependabot | develop |
-| Release | Tested develop | `release/X.Y.Z` | main |
-| Stabilization | Active release | `fix/`, `docs/` or `test/` | That release |
-| Production repair | Latest main | `hotfix/X.Y.Z` | main |
-| Back-merge | Released main | `main` or `sync/...` containing main | develop and newer active releases |
+| Work              | Start at       | Branch                                                                                  | PR base                           |
+| ----------------- | -------------- | --------------------------------------------------------------------------------------- | --------------------------------- |
+| Feature           | Latest develop | `feature/short-name`                                                                    | develop                           |
+| Maintenance       | Latest develop | `fix/`, `docs/`, `test/`, `chore/`, `perf/`, `refactor/`, `ci/`, `build/` or Dependabot | develop                           |
+| Release           | Tested develop | `release/X.Y.Z`                                                                         | main                              |
+| Stabilization     | Active release | `fix/`, `docs/` or `test/`                                                              | That release                      |
+| Production repair | Latest main    | `hotfix/X.Y.Z`                                                                          | main                              |
+| Back-merge        | Released main  | `main` or `sync/...` containing main                                                    | develop and newer active releases |
 
 Start from a clean working tree. Use lowercase slugs. This example starts a focus shortcut.
 
@@ -42,7 +42,7 @@ git push -u origin HEAD
 gh pr create --draft --base develop
 ```
 
-Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. Run `bash tests/release/gitflow.sh` to check branch policy offline.
+Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. The [Branch policy workflow](../.github/workflows/gitflow.yml) refreshes open PRs when CI is requested and completed. If two PRs share a commit and one blocks the other, close the invalid PR and run `gh workflow run gitflow.yml --ref develop` to refresh. Run `bash tests/release/gitflow.sh` to check branch policy offline.
 
 ### Cut a release or hotfix
 
