@@ -127,9 +127,23 @@ To restore a previous policy, revert the incorrect Pages commit in that checkout
 
 The [product page](https://biendo27.github.io/attention_saver/focus/) lives under `focus/`. Use it for the repository homepage and the Store's Homepage URL. Keep the separate privacy URL at the site root. The [page source](./focus/index.html) uses static HTML, the extension icon and three English screenshots with sample data. The [sitemap](./sitemap.xml) lists both canonical pages.
 
-Copy `docs/focus/` and `docs/sitemap.xml` into the root of a separate `gh-pages` checkout. Check the diff for unrelated files and verify that the policy has not changed. After deployment, compare the live HTML, images and sitemap with the local copies. Test gallery selection by keyboard, phone and desktop layouts, and the privacy and support links. Revert only the affected Pages commit if a check fails.
+After the homepage PR merges, fetch origin. Use a clean checkout of the reviewed `origin/develop` commit and a separate worktree based on the latest `origin/gh-pages`. From the source checkout, set `pages` to the absolute path of the Pages worktree and run
 
-Once the Store listing and installation are verified, replace the review notice with the public installation link on the homepage and in the user guide. Keep signed-in dashboard links out of public content. When assessing discovery, compare Store impressions and installs over equal periods and record search results separately.
+```sh
+mkdir -p "${pages:?Set the Pages worktree path}/focus"
+cp -R docs/focus/. "$pages/focus/"
+cp docs/sitemap.xml "$pages/sitemap.xml"
+git -C "$pages" add -- focus/ sitemap.xml
+git -C "$pages" diff --cached --check
+git -C "$pages" diff --cached --stat
+git -C "$pages" diff --exit-code HEAD -- index.html .nojekyll photos/
+```
+
+Review the staged diff. Keep existing public image URLs working. Stop if any other paths changed, especially the root policy, `.nojekyll` or the photo catalog. Commit only the reviewed files and push normally to `gh-pages`. If the remote advances, fetch and repeat the comparison against the new tip.
+
+Wait for Pages deployment of that commit. Compare the live HTML, images and sitemap with the source. Check the root policy, `photos/index.json`, keyboard navigation, mobile and desktop layouts, privacy and support links. If verification fails, revert only the affected Pages commit and verify again.
+
+Once an eligible account outside the publisher team can install the published item, add the verified public Store link to the homepage, [repository README](../README.md) and [user guide](./README.md#install-attention) together. Keep local installation and migration instructions available. Keep signed-in dashboard links out of public content. Compare Store impressions and installs over equal periods and record search results separately.
 
 ## Test the right build
 
