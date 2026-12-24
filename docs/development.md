@@ -21,13 +21,37 @@ Use `pnpm dev` for interactive changes. Use the production output in `.output/ch
 
 ## Branches and releases
 
-Branch from current `main` for each change. Use `feat/`, `fix/`, `chore/` or `release/` and a short description. Hotfixes follow the same pull request path. Reserve `gh-pages` for the [public site](#publish-the-privacy-policy). Keep private plans, profile data and credentials out of commits.
+Attention follows [Gitflow](https://nvie.com/posts/a-successful-git-branching-model/). The default branch is `develop`. Keep `main` for production, `gh-pages` for the [public site](#publish-the-privacy-policy), and private plans, profile data and credentials outside commits.
 
-Open a draft pull request against `main` with a Conventional Commit title. Include checks run and explain changes to permissions, storage or data sharing. Review the diff and resolve conversations before squash merging. Check [Actions](https://github.com/biendo27/attention_saver/actions/workflows/ci.yml) for **Verify extension** on the latest revision. The [workflow](../.github/workflows/ci.yml) tests the extracted ZIP. To check external sites, choose **Run workflow**, select the candidate ref and enable the live option. Inspect the [public site results](#test-the-right-build) manually.
+| Work | Start at | Branch | PR base |
+| --- | --- | --- | --- |
+| Feature | Latest develop | `feature/short-name` | develop |
+| Maintenance | Latest develop | `fix/`, `docs/`, `test/`, `chore/`, `perf/`, `refactor/`, `ci/`, `build/` or Dependabot | develop |
+| Release | Tested develop | `release/X.Y.Z` | main |
+| Stabilization | Active release | `fix/`, `docs/` or `test/` | That release |
+| Production repair | Latest main | `hotfix/X.Y.Z` | main |
+| Back-merge | Released main | `main` or `sync/...` containing main | develop and newer active releases |
 
-To release, increase the stable version in [package.json](../package.json) in the pull request. After squash merge, [CI](../.github/workflows/ci.yml) verifies the extracted ZIP again on main. Only a version increase on a main push triggers [publication](../scripts/publish-release.sh). It checks the current main commit, source archive, manifest and checksums, creates the matching tag and public GitHub release, then downloads the four assets and compares them byte for byte. The Store job reuses this release when the repository variable `CWS_AUTO_SUBMIT` is `true`. Other merges, PRs and manual verification runs do not submit.
+Start from a clean working tree. Use lowercase slugs. This example starts a focus shortcut.
 
-Check the GitHub release and the **Chrome Web Store** job summary. Google makes the final review decision. Keep the matching release linked from the Store listing. To pause automatic submission, set `CWS_AUTO_SUBMIT` to `false` before merging. For a manual retry use [Store automation](#chrome-web-store-automation). The legacy `make draft` path is only for a verified main revision without an existing version tag. A manually pushed tag creates a draft and never submits to Google.
+```sh
+git fetch origin
+git switch --no-track -c feature/focus-shortcut origin/develop
+# Implement, test and commit.
+git push -u origin HEAD
+gh pr create --draft --base develop
+```
+
+Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. Run `bash tests/release/gitflow.sh` to check branch policy offline.
+
+### Cut a release or hotfix
+
+1. Wait for production back-merges and green develop CI. Cut `release/X.Y.Z` from that develop commit. On this branch set the matching, higher stable version in `package.json`, commit and push together. Freeze features. Use separate stabilization PRs for corrections. For an urgent production patch, instead branch `hotfix/X.Y.Z` from main, keep the major and minor version and include only the fix and patch bump.
+2. Target main explicitly. The [base branch policy](../scripts/gitflow.sh) checks names, ancestry and version. Update from main if required. The [CI workflow](../.github/workflows/ci.yml) tests the extracted ZIP, then publishes only for a version increase on a main push. It checks ancestry, current production version, source archive, manifest and checksums. The [release job](../scripts/publish-release.sh) tags the merge, publishes the ZIP and source and downloads all four assets for byte comparison. Store submission uses the same release when `CWS_AUTO_SUBMIT` is `true`. Develop, PRs and manual verification runs cannot publish. To check external sites, dispatch CI with the live option and inspect the results.
+3. The [sync job](../scripts/sync-release.sh) opens a main-to-develop PR and queues auto-merge. For a newer release branch it also opens a sync PR preserving that branch’s version. GitHub may require a writer to approve [workflow runs opened by the workflow token](https://docs.github.com/en/actions/concepts/security/github_token). Check the job summary and approve the runs after review. On conflict, branch `sync/resolve-X.Y.Z` from the target, merge main locally, preserve the target release version or use main’s version on develop, and send a replacement PR. Close the superseded PR. Verify `git merge-base --is-ancestor origin/main origin/develop` before continuing development.
+4. Verify GitHub assets and the Store decision. Google reviews each submission. To pause automatic submission, set `CWS_AUTO_SUBMIT` to `false` before merging. See [Store automation](#chrome-web-store-automation) for retries. A manually pushed tag creates a draft only. Never move a published tag.
+
+Keep the GitHub rulesets on main, develop and release branches. Require PRs, resolved threads, merge commits and both checks. Main must be up to date. Develop accepts a tested back-merge even when new development has diverged. Allow GitHub Actions to create pull requests, keep its default token read-only and restrict the Store environment to main.
 
 If verification fails, fix it before publishing. Rerun failed jobs on the same commit after checking existing releases and Store status. A mismatched tag or asset stops publication. For a code defect, fix or revert through a PR and release a higher version. Never move a published tag or downgrade a profile with a newer storage schema.
 
