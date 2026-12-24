@@ -63,6 +63,33 @@ it('cancels pending insertion on navigation and detaches permanently on disposal
   expect(vi.getTimerCount()).toEqual(0)
 })
 
+it('accepts an empty quote, reuses a replaced column and reacts to navigation immediately', async () => {
+  const navigation = new EventTarget()
+  vi.stubGlobal('navigation', navigation)
+  const request = vi.fn()
+  mounted = mountFeed(view, request)
+  await vi.advanceTimersByTimeAsync(600)
+  expect(request.mock.calls).toEqual([[true]])
+  expect(card()).toBeNull()
+  mounted.update(view)
+  await vi.advanceTimersByTimeAsync(500)
+  const original = card()
+  expect(original).toBeTruthy()
+  document.querySelector('main')!.outerHTML = '<main>' + feed + '</main>'
+  await vi.advanceTimersByTimeAsync(700)
+  expect(card()).toBe(original)
+  expect(request.mock.calls).toEqual([[true]])
+  history.pushState(null, '', '/messages/')
+  navigation.dispatchEvent(new Event('currententrychange'))
+  expect(card()).toBeNull()
+  expect(request.mock.calls).toEqual([[true], [false]])
+  mounted.dispose()
+  history.pushState(null, '', '/')
+  navigation.dispatchEvent(new Event('currententrychange'))
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
 it('eventually shows a card when a growing column never settles', async () => {
   const column = document.querySelector('main')!
   const synchronousRead = vi.spyOn(column, 'getBoundingClientRect')

@@ -23,6 +23,10 @@ test('requires all 180 seconds in foreground, then a real click for only one vid
   await video.bringToFront()
   await expect.poll(() => video.evaluate(() => document.hasFocus())).toBe(true)
   await expect.poll(ui.seconds).toBeLessThan(held!)
+  await expect.poll(ui.seconds).toBeLessThanOrEqual(175)
+  const beforeComments = await ui.seconds()
+  await video.evaluate(() => history.replaceState({}, '', '#comments'))
+  await expect.poll(ui.seconds, { timeout: 3000 }).toBeLessThan(beforeComments!)
   const t = await ui.seconds()
   console.log('Focused countdown resumed at', t, 'seconds')
   await video.waitForTimeout((t! - 3) * 1000)
@@ -47,6 +51,13 @@ test('requires all 180 seconds in foreground, then a real click for only one vid
     )
     .toEqual([false, false, true, '1'])
   await expect(video.locator('attention-video-gate')).toHaveCount(0)
+  await video.evaluate(() => history.replaceState({}, '', location.pathname))
+  await expect(video.locator('attention-video-gate')).toHaveCount(0)
+  await expect
+    .poll(() =>
+      video.locator('video').evaluate((v: HTMLVideoElement) => !v.paused && !v.muted && v.currentTime > 0),
+    )
+    .toBe(true)
   await video.evaluate(() => {
     document.querySelector('video')!.src = '/fixture-media?id=2'
   })

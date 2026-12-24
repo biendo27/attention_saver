@@ -23,6 +23,23 @@ export const itemAttributes = [
   'data-videoid',
 ]
 
+// Only the comments panel on a permalink with an explicit Reel ID is UI.
+// Keep the query, other fragments and ambiguous routes in the clip key.
+function clipUrl() {
+  return location.hash === '#comments' && /^\/reels?\/\d+\/?$/.test(location.pathname)
+    ? location.href.slice(0, -location.hash.length)
+    : location.href
+}
+
+function clipLink(video: HTMLVideoElement) {
+  return (
+    video.closest('a[href]') ??
+    video
+      .closest('[role=article],article')
+      ?.querySelector('a[href*="/reel/"],a[href*="/videos/"],a[href*="/watch?"]')
+  )
+}
+
 export function identity(video: HTMLVideoElement) {
   const sources = Array.from(video.querySelectorAll('source'), (s) =>
     s.getAttribute('src')?.trim() ? s.src : '',
@@ -30,13 +47,9 @@ export function identity(video: HTMLVideoElement) {
   const declared = video.getAttribute('src')?.trim() ? video.src : sources.find(Boolean) || ''
   const provider = video.srcObject
   const loaded = video.readyState >= HTMLMediaElement.HAVE_METADATA
-  const link =
-    video.closest('a[href]') ??
-    video
-      .closest('[role=article],article')
-      ?.querySelector('a[href*="/reel/"],a[href*="/videos/"],a[href*="/watch?"]')
+  const link = clipLink(video)
   const key = JSON.stringify([
-    location.href,
+    clipUrl(),
     video.poster,
     sources,
     link?.getAttribute('href'),
@@ -86,6 +99,15 @@ export function replaced(video: HTMLVideoElement, records: MutationRecord[]) {
     if (!attr || !(target instanceof Element) || record.oldValue === null) return false
     if (target.getAttribute(attr) === record.oldValue) return false
     if (attr === 'src' || attr === 'poster') return video.contains(target)
-    return (itemAttributes.includes(attr) || attr === 'href') && target.contains(video)
+    if (attr === 'href')
+      return (
+        target === clipLink(video) ||
+        (target instanceof HTMLAnchorElement &&
+          /\/(?:reel\/|videos\/|watch\?)/.test(record.oldValue) &&
+          !video.closest('a[href]') &&
+          !!video.closest('[role=article],article')?.contains(target) &&
+          !clipLink(video))
+      )
+    return itemAttributes.includes(attr) && target.contains(video)
   })
 }

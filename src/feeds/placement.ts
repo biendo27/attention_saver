@@ -61,8 +61,11 @@ function align(host: HTMLElement, center: number, top: number, edge: number) {
 // isolated world. Sample the card, page origin and navigation in one frame.
 function facebookClearance(host: HTMLElement) {
   const bars = new Set<Element>()
-  const sizes = new ResizeObserver(sample)
+  let frame = 0
+  let disposed = false
+  const sizes = new ResizeObserver(schedule)
   const layout = new IntersectionObserver((entries) => {
+    if (disposed) return
     const boxes = new Map(entries.map((entry) => [entry.target, entry.boundingClientRect]))
     const card = boxes.get(host)
     const page = boxes.get(document.documentElement)
@@ -90,41 +93,56 @@ function facebookClearance(host: HTMLElement) {
     layout.observe(host)
     for (const bar of bars) layout.observe(bar)
   }
-  function refresh() {
-    for (const bar of bars) {
-      if (!bar.isConnected || !bar.matches(toolbarSelector)) {
-        sizes.unobserve(bar)
-        bars.delete(bar)
-      }
-    }
-    for (const bar of document.querySelectorAll(toolbarSelector)) {
-      if (bars.has(bar) || bar.contains(host)) continue
-      bars.add(bar)
-      sizes.observe(bar)
-    }
-    sample()
+  function schedule() {
+    if (disposed || frame) return
+    frame = requestAnimationFrame(() => {
+      frame = 0
+      sample()
+    })
+  }
+  function track(bar: Element) {
+    if (bars.has(bar) || bar.contains(host)) return
+    bars.add(bar)
+    sizes.observe(bar)
   }
   host.style.visibility = 'hidden'
   sizes.observe(host)
-  refresh()
-  const stop = watchPosition(host, sample)
+  for (const bar of document.querySelectorAll(toolbarSelector)) track(bar)
+  sample()
+  const stop = watchPosition(host, schedule)
   return {
     changed(records: MutationRecord[]) {
-      if (
-        records.some(
-          (r) =>
-            r.type === 'childList' &&
-            (r.target.contains(host) ||
-              [...r.addedNodes, ...r.removedNodes].some(
-                (node) =>
-                  node instanceof Element &&
-                  (node.matches(toolbarSelector) || node.querySelector(toolbarSelector)),
-              )),
-        )
-      )
-        refresh()
+      for (const bar of bars) {
+        if (bar.isConnected && bar.matches(toolbarSelector) && !bar.contains(host)) continue
+        sizes.unobserve(bar)
+        bars.delete(bar)
+        schedule()
+      }
+      for (const record of records) {
+        if (record.type === 'attributes') {
+          if (record.target instanceof Element && record.target.matches(toolbarSelector)) {
+            track(record.target)
+            schedule()
+          }
+          continue
+        }
+        if (record.target.contains(host)) schedule()
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element) || !node.isConnected) continue
+          if (node.matches(toolbarSelector)) {
+            track(node)
+            schedule()
+          }
+          for (const bar of node.querySelectorAll(toolbarSelector)) {
+            track(bar)
+            schedule()
+          }
+        }
+      }
     },
     dispose() {
+      disposed = true
+      cancelAnimationFrame(frame)
       stop()
       sizes.disconnect()
       layout.disconnect()

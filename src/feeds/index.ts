@@ -131,7 +131,9 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
     attributes: true,
     attributeFilter: ['role', 'hidden', 'data-testid', 'data-pagelet'],
   })
-  // Isolated scripts cannot observe every history.pushState through popstate.
+  // Navigation API events also cover pushState and replaceState. Retain the
+  // fallback for older browsers and columns that stop matching in place.
+  window.navigation?.addEventListener('currententrychange', check)
   const poll = window.setInterval(() => {
     if (path !== location.pathname || (target && anchor && !anchor.matches(target))) refresh()
   }, 400)
@@ -150,6 +152,7 @@ export function mountFeed(view: FeedView, onCard?: (visible: boolean) => void): 
       window.clearInterval(poll)
       window.clearTimeout(wake)
       window.clearTimeout(pending)
+      window.navigation?.removeEventListener('currententrychange', check)
       window.removeEventListener('popstate', check)
       window.removeEventListener('pageshow', refresh)
       clearance?.dispose()

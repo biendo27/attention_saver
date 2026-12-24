@@ -255,3 +255,133 @@ it('does not transfer a ready state to another visible Reel on scroll', () => {
   vi.advanceTimersByTime(250)
   expect(timer().textContent).toBe('03:00')
 })
+
+it('keeps only the comments panel on an identified Reel out of the clip key', () => {
+  const el = video()
+  guard = mountVideoGuard(view)
+  const navigate = (path: string) => {
+    history.replaceState(null, '', path)
+    window.dispatchEvent(new Event('hashchange'))
+  }
+  vi.advanceTimersByTime(5000)
+  navigate('#comments')
+  expect(timer().textContent).toBe('02:55')
+  navigate('/reel/1')
+  expect(timer().textContent).toBe('02:55')
+  for (const path of ['/reel/1?v=2#comments', '/reel/1?v=2#other', '/reel/', '/reel/#comments']) {
+    vi.advanceTimersByTime(5000)
+    navigate(path)
+    expect(timer().textContent).toBe('03:00')
+  }
+  navigate('/reel/1')
+  vi.advanceTimersByTime(5000)
+  el.src = '/second.mp4'
+  el.src = '/first.mp4'
+  navigate('#comments')
+  expect(timer().textContent).toBe('03:00')
+})
+
+it('discovers nested players once and reclassifies moved players and dynamic composers', async () => {
+  const scan = vi.spyOn(document, 'querySelectorAll')
+  guard = mountVideoGuard(view)
+  const column = document.createElement('section')
+  column.innerHTML =
+    '<div role="dialog"><div role="textbox" contenteditable="true"></div><video></video></div>'
+  const el = column.querySelector('video')!
+  document.body.append(column)
+  await Promise.resolve()
+  expect(el.muted).toBe(true)
+  const upload = document.createElement('input')
+  upload.type = 'file'
+  el.after(upload)
+  await Promise.resolve()
+  expect(el.muted).toBe(false)
+  upload.remove()
+  await Promise.resolve()
+  expect(el.muted).toBe(true)
+  column.dataset.pagelet = 'ChatTab'
+  await Promise.resolve()
+  expect(el.muted).toBe(false)
+  document.body.append(el)
+  await Promise.resolve()
+  expect(el.muted).toBe(true)
+  el.remove()
+  await Promise.resolve()
+  expect(el.muted).toBe(false)
+  for (let i = 0; i < 20; i++) document.dispatchEvent(new Event('scroll'))
+  vi.advanceTimersByTime(3000)
+  expect(scan.mock.calls.filter(([selector]) => selector === 'video')).toHaveLength(1)
+})
+
+it('locks before paint and waits for a fresh visible sample after hiding', async () => {
+  let deliver: () => void
+  let scheduled = false
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: () => void) {
+        deliver = callback
+      }
+      observe() {
+        scheduled = true
+      }
+      disconnect() {
+        scheduled = false
+      }
+    },
+  )
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(1000)
+  expect(scheduled).toBe(false)
+  const el = video()
+  await Promise.resolve()
+  expect(el.muted).toBe(true)
+  for (let i = 0; i < 10; i++) {
+    document.dispatchEvent(new Event('scroll'))
+    window.dispatchEvent(new Event('resize'))
+  }
+  expect(el.getBoundingClientRect).not.toHaveBeenCalled()
+  expect(scheduled).toBe(true)
+  deliver!()
+  expect(el.getBoundingClientRect).toHaveBeenCalledTimes(1)
+  visibility = 'hidden'
+  document.dispatchEvent(new Event('visibilitychange'))
+  el.src = '/changed.mp4'
+  el.muted = false
+  await Promise.resolve()
+  expect(el.muted).toBe(true)
+  vi.advanceTimersByTime(5000)
+  expect(scheduled).toBe(false)
+  expect(el.getBoundingClientRect).toHaveBeenCalledTimes(1)
+  visibility = 'visible'
+  document.dispatchEvent(new Event('visibilitychange'))
+  vi.advanceTimersByTime(750)
+  expect(timer().textContent).toBe('03:00')
+  deliver!()
+  vi.advanceTimersByTime(500)
+  deliver!()
+  expect(timer().textContent).toBe('03:00')
+  guard.dispose()
+  expect(scheduled).toBe(false)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('ignores unrelated links but resets on a transient change of the identifying clip link', async () => {
+  const post = document.createElement('article')
+  const author = document.createElement('a')
+  const clip = document.createElement('a')
+  author.href = '/author'
+  clip.href = '/reel/1'
+  post.append(author, clip, video())
+  document.body.append(post)
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(5000)
+  author.href = '/author?tracking=1'
+  await Promise.resolve()
+  expect(timer().textContent).toBe('02:55')
+  clip.href = '/reel/2'
+  clip.href = '/reel/1'
+  await Promise.resolve()
+  expect(timer().textContent).toBe('03:00')
+})
