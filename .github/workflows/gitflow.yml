@@ -1,0 +1,35 @@
+name: Branch policy
+on:
+  pull_request_target:
+    branches: [main, develop, 'release/*']
+    types: [opened, reopened, synchronize, edited, ready_for_review, closed]
+  push:
+    branches: [main, develop, 'release/*']
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+
+# Never run a PR checkout or install its dependencies with these permissions.
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+concurrency:
+  group: attention-branch-policy
+  cancel-in-progress: false
+jobs:
+  policy:
+    name: Refresh branch protection
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck open pull requests against production policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check-pull-requests.sh
