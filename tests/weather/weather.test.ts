@@ -66,7 +66,13 @@ it('requests only the forecast host on a separate gesture and handles denial or 
 it('expires each city independently and respects revocation even on cache hits', async () => {
   vi.useFakeTimers()
   network.mockImplementation(async () => Response.json(conditions))
-  expect(await getWeather(city)).toEqual({ temperatureC: 20, code: 2, isDay: false })
+  expect(await getWeather(city)).toEqual({
+    temperatureC: 20,
+    code: 2,
+    isDay: false,
+    updatedAt: Date.now(),
+    stale: false,
+  })
   expect(permissions.contains).toHaveBeenCalledWith(forecastPermission)
   const url = network.mock.calls[0][0]
   expect(url.origin + url.pathname).toBe('https://api.open-meteo.com/v1/forecast')
@@ -96,4 +102,25 @@ it('allows retry after an HTTP error or malformed data', async () => {
   await expect(getWeather(city)).rejects.toThrow()
   await expect(getWeather(city)).rejects.toThrow()
   await expect(getWeather(city)).resolves.toMatchObject({ temperatureC: 20 })
+})
+
+it('retains the original update time and falls back only for the same coordinates', async () => {
+  vi.useFakeTimers()
+  network.mockResolvedValueOnce(Response.json(conditions)).mockRejectedValue(new Error('offline'))
+  const first = await getWeather(city)
+  vi.advanceTimersByTime(19 * 60_000)
+  expect(await getWeather(city)).toEqual(first)
+  vi.advanceTimersByTime(2 * 60_000)
+  expect(await getWeather(city)).toEqual({ ...first, stale: true })
+  await expect(getWeather({ ...city, longitude: 110 })).rejects.toThrow('offline')
+  permissions.contains.mockResolvedValueOnce(true).mockResolvedValue(false)
+  await expect(getWeather(city)).rejects.toThrow('Weather unavailable')
+})
+
+it('discards a forecast if permission is lost during the request', async () => {
+  network.mockResolvedValueOnce(Response.json(conditions))
+  permissions.contains.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+  await expect(getWeather(city)).rejects.toThrow('Weather unavailable')
+  network.mockRejectedValueOnce(new Error('offline'))
+  await expect(getWeather(city)).rejects.toThrow('offline')
 })

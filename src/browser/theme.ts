@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react'
 import type { Preferences } from '../core/contracts'
 import { themeAt } from '../core/theme'
 
-export function useTheme(prefs?: Preferences) {
+export function useTheme(prefs?: Pick<Preferences, 'theme' | 'city'>) {
   const theme = prefs?.theme ?? 'system'
   const city = prefs?.city ?? null
   useLayoutEffect(() => {

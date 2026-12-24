@@ -47,7 +47,7 @@
 .ad-priority:not(.ad-focus) {
   --line-height: calc(var(--question) * 1.32);
   --field-height: max(var(--hit), var(--line-height) + 12px);
-  min-height: calc(var(--line-height) + var(--field-height) + 7px);
+  min-height: calc(var(--line-height) + var(--field-height) + var(--hit) + 22px);
 }
 .ad-over {
   font-size: clamp(16px, min(1.43vw, 2.5vh), 24px);
@@ -132,6 +132,18 @@
   gap: 7px;
   justify-items: center;
   width: min(max(510px, 42vw), 100%, 690px);
+}
+/* Reserve the action row even when a narrow prompt wraps before typing. */
+.ad-editor:not(:has(.ad-save-goal))::after {
+  content: '';
+  height: calc(var(--hit) + 8px);
+}
+.ad-save-goal {
+  font-size: 14px;
+  padding-top: 8px;
+}
+.ad-save-goal .ad-mini {
+  margin-top: 0;
 }
 .ad-editor label {
   font-size: var(--question);

@@ -3,6 +3,10 @@ import { Link2 } from 'lucide-react'
 import type { AppState } from '../core/contracts'
 import { safeUrl, type Commands } from './helpers'
 
+export function firstSession(state: AppState) {
+  return !state.timer && !state.lastStartId && !Object.values(state.focusMs).some(Boolean)
+}
+
 export function goalDraft({ day, goal }: AppState, mode: 'new' | 'text' | 'link', text = '') {
   return {
     mode,
@@ -26,9 +30,9 @@ export function GoalEditor({ state, draft, setDraft, t, run }: EditorProps) {
   const { mode, day, expectedId, text, url } = current
   const link = mode === 'link'
   const stale = day !== state.day || expectedId !== (state.goal?.id ?? null)
-  const error = stale ? 'expired' : text.length > 200 ? 'shorten' : invalid ? 'invalid' : null
+  const error = stale ? 'expired' : text.length > 200 ? 'shorten' : link && invalid ? 'invalid' : null
 
-  async function onKeyDown(event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key === 'Escape' && !busy) {
       setDraft(null)
@@ -37,7 +41,11 @@ export function GoalEditor({ state, draft, setDraft, t, run }: EditorProps) {
     }
     if (event.key !== 'Enter') return
     event.preventDefault()
-    if (busy || event.repeat || stale || !text.trim() || text.length > 200) return
+    if (!event.repeat) void save()
+  }
+
+  async function save() {
+    if (busy || stale || !text.trim() || text.length > 200) return
     const workUrl = url.trim()
     if (workUrl && !safeUrl(workUrl)) {
       setInvalid(true)
@@ -54,12 +62,13 @@ export function GoalEditor({ state, draft, setDraft, t, run }: EditorProps) {
     setBusy(false)
   }
 
+  const hint = draft && firstSession(state)
   const field = {
     id: 'ad-goal',
     autoFocus: !!draft,
     readOnly: busy,
     'aria-invalid': !!error,
-    'aria-describedby': error ? 'ad-goal-error' : undefined,
+    'aria-describedby': error ? 'ad-goal-error' : hint ? 'ad-save-hint' : undefined,
     onKeyDown,
   }
   return (
@@ -88,6 +97,18 @@ export function GoalEditor({ state, draft, setDraft, t, run }: EditorProps) {
           value={text}
           onChange={(e) => setDraft({ ...current, text: e.target.value.replace(/[\r\n]+/g, ' ') })}
         />
+      )}
+      {draft && (
+        <div className="ad-row ad-save-goal">
+          {hint && <span id="ad-save-hint">{t('enterSave')}</span>}
+          <button
+            className="ad-mini"
+            disabled={busy || stale || !text.trim() || text.length > 200}
+            onClick={save}
+          >
+            {t('saveGoal')}
+          </button>
+        </div>
       )}
       {error && (
         <small className="ad-warning" role="alert" id="ad-goal-error">

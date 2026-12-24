@@ -42,6 +42,7 @@ test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows 
   await protect(app)
   const popup = await open('popup.html')
   await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
   await page.bringToFront()
@@ -159,6 +160,7 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   await protect(app)
   const popup = await open('popup.html')
   await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
   const page = await open(facebook + '/reels/88')
@@ -203,6 +205,7 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   expect(JSON.stringify(access!.view)).not.toContain('work.example')
   await ui.click('Quay lại làm việc')
   await expect(page).toHaveURL('https://work.example/target')
+  await tab.bringToFront()
   await button(tab, 'Tạm dừng').click()
   const previous = (await state(tab)).timer!
   expect(previous.startedAt).toBeNull()

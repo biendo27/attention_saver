@@ -85,7 +85,7 @@ test('popup tracks independent site grants and opens both dashboard editors', as
   await popup.getByRole('button', { name: 'Filtering 1 site' }).click()
   await expect(popup.getByRole('switch')).toHaveCount(0)
   for (const [name, panel] of [
-    ['Feed filters', 'feeds'],
+    ['Customize feed sections', 'feeds'],
     ['Quotes', 'quotes'],
   ]) {
     await popup.bringToFront()

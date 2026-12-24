@@ -10,7 +10,8 @@ type Player = {
   video: HTMLVideoElement
   originalMute: boolean
   cover?: Cover
-  layout?: { score: number; size: number[] }
+  positioned?: number[]
+  layout?: { score: number; size?: number[] }
 }
 type Session = {
   player: Player
@@ -27,8 +28,7 @@ function lock(player: Player) {
   if (!video.paused) video.pause()
 }
 
-function sameItem(session: Session) {
-  const next = identity(session.player.video)
+function sameItem(session: Session, next = identity(session.player.video)) {
   const old = session.item
   if (next.key !== old.key || !next.eligible) return false
   if (old.provider !== next.provider || old.declared !== next.declared) return false
@@ -48,6 +48,7 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
   let suspended = false
   let focused = document.hasFocus()
   let disposed = false
+  let awaitingLayout = true
   const players = new Map<HTMLVideoElement, Player>()
   const exemptions = new Set<HTMLVideoElement>()
   const controller = new AbortController()
@@ -60,11 +61,13 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
   // background in one turn. Forcing layout then would consume the preload
   // from the extension's isolated world instead of the page.
   function measure() {
+    awaitingLayout = false
+    const full = dedicated()
     for (const player of players.values()) {
       const { video } = player
       player.layout = {
         score: area(video),
-        size: [video.offsetLeft, video.offsetTop, video.offsetWidth, video.offsetHeight],
+        size: full ? undefined : [video.offsetLeft, video.offsetTop, video.offsetWidth, video.offsetHeight],
       }
     }
   }
@@ -73,18 +76,33 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
       ? null
       : new IntersectionObserver(() => {
           layout?.disconnect()
-          if (disposed) return
+          if (disposed || !canMeasure()) return
+          const records = observer.takeRecords()
+          if (records.length) refresh(records)
           measure()
-          refresh(observer.takeRecords(), true)
+          updateSession()
         })
+
+  function canMeasure() {
+    return players.size > 0 && !suspended && document.visibilityState === 'visible'
+  }
+  function schedule() {
+    if (!canMeasure() || !document.documentElement) return
+    // Repeated observes of the same target coalesce until the next delivery.
+    if (layout) layout.observe(document.documentElement)
+    else {
+      measure()
+      updateSession()
+    }
+  }
 
   function choose(player?: Player) {
     const before = active
     refresh()
-    if (disposed || !eligible()) return
+    if (disposed || awaitingLayout || !eligible()) return
     if (player && player !== active?.player) {
       selected = player
-      refresh()
+      updateSession()
       return
     }
     if (!before || before !== active || before.remaining || before.unlocked) return
@@ -129,22 +147,38 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
       if (full || current?.unlocked || !video.parentElement) {
         player.cover?.host.remove()
         player.cover = undefined
+        player.positioned = undefined
         continue
       }
-      if (!player.layout) continue
+      if (!player.layout?.size) continue
       const cover = (player.cover ??= makeCover(player))
       const host = cover.host
       if (host.parentElement !== video.parentElement) video.after(host)
       const { size } = player.layout
-      for (const [i, key] of (['left', 'top', 'width', 'height'] as const).entries()) {
-        const value = size[i] + 'px'
-        if (host.style[key] !== value) host.style[key] = value
+      if (size.some((value, i) => value !== player.positioned?.[i])) {
+        player.positioned = size
+        for (const [i, key] of (['left', 'top', 'width', 'height'] as const).entries()) {
+          const value = size[i] + 'px'
+          if (host.style[key] !== value) host.style[key] = value
+        }
       }
       cover.timer(current?.remaining ?? duration, !!current, view.language === 'vi')
     }
   }
 
-  function refresh(records = observer.takeRecords(), measured = false) {
+  function register(video: HTMLVideoElement) {
+    if (!video.isConnected || players.has(video) || exemptions.has(video)) return
+    if (exempt(video)) {
+      exemptions.add(video)
+      if (!video.hasAttribute(visible)) video.setAttribute(visible, '')
+    } else {
+      const player = { video, originalMute: video.muted }
+      players.set(video, player)
+      lock(player)
+    }
+  }
+
+  function refresh(records = observer.takeRecords(), reconcile = false) {
     if (disposed) return
     const root = document.documentElement
     if (root) {
@@ -156,7 +190,8 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
       if (!video.isConnected || !exempt(video)) {
         video.removeAttribute(visible)
         exemptions.delete(video)
-      }
+        register(video)
+      } else if (!video.hasAttribute(visible)) video.setAttribute(visible, '')
     }
     for (const [video, player] of players) {
       if (video.isConnected && !exempt(video)) continue
@@ -164,21 +199,37 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
       video.muted = player.originalMute
       player.cover?.host.remove()
       players.delete(video)
+      register(video)
     }
-    for (const video of document.querySelectorAll('video')) {
-      if (exempt(video)) {
-        exemptions.add(video)
-        if (!video.hasAttribute(visible)) video.setAttribute(visible, '')
-      } else if (!players.has(video)) players.set(video, { video, originalMute: video.muted })
+    if (reconcile) {
+      for (const video of document.querySelectorAll('video')) register(video)
+    } else {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element) || !node.isConnected) continue
+          if (node instanceof HTMLVideoElement) register(node)
+          else if (node.childElementCount) for (const video of node.querySelectorAll('video')) register(video)
+        }
+      }
     }
-    if (!layout) measure()
-    else if (!measured && players.size && root) layout.observe(root)
+    if (active && (!players.has(active.player.video) || !sameItem(active))) active = undefined
+    if (!eligible() && active) active.last = undefined
+    if (!canMeasure()) layout?.disconnect()
+    if (layout || !canMeasure()) render(!excludedRoute() && dedicated())
+    schedule()
+  }
+
+  function updateSession() {
     const full = !excludedRoute() && dedicated()
     let best: Player | undefined
+    let item: Session['item'] | undefined
     let largest = 0
     for (const player of players.values()) {
       const score = player.layout?.score
-      if (!score || !identity(player.video).eligible) continue
+      if (!score || (score <= largest && (full || selected !== player))) continue
+      const candidate = identity(player.video)
+      if (!candidate.eligible) continue
+      item = candidate
       if (!full && selected === player) {
         best = player
         break
@@ -189,9 +240,9 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
       }
     }
     if (best !== selected) selected = undefined
-    if (active && (active.player !== best || !sameItem(active))) active = undefined
-    if (!active && best) {
-      active = { player: best, item: identity(best.video), remaining: duration, unlocked: false }
+    if (active && (active.player !== best || !sameItem(active, item))) active = undefined
+    if (!active && best && item) {
+      active = { player: best, item, remaining: duration, unlocked: false }
     }
     if (active && !active.unlocked) {
       const now = performance.now()
@@ -203,27 +254,36 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
     render(full)
   }
 
+  function containsPlayer(node: Node) {
+    for (const video of players.keys()) if (node.contains(video)) return true
+    for (const video of exemptions) if (node.contains(video)) return true
+    return false
+  }
+  function affectsPlayer(record: MutationRecord) {
+    const target = record.target
+    if (target instanceof HTMLVideoElement || target instanceof HTMLSourceElement) return true
+    if (target instanceof Element && (players.size || exemptions.size)) {
+      // A sibling link can identify an article. File inputs and editable
+      // textboxes can turn the enclosing dialog into a composer.
+      const context = target.closest('[role=dialog],article,[role=article]')
+      if (context && containsPlayer(context)) return true
+      if (record.type === 'attributes') return containsPlayer(target)
+    }
+    for (const node of record.removedNodes) {
+      if (node instanceof Element && (node.matches('attention-video-gate') || containsPlayer(node)))
+        return true
+    }
+    for (const node of record.addedNodes) {
+      if (
+        node instanceof HTMLVideoElement ||
+        (node instanceof Element && node.childElementCount && node.querySelector('video'))
+      )
+        return true
+    }
+    return false
+  }
   const observer = new MutationObserver((records) => {
-    // Many unrelated feed updates occur between samples. React immediately to
-    // players, their context and navigation, not every counter or chat update.
-    if (
-      !sheet.isConnected ||
-      records.some((record) => {
-        if (record.target instanceof HTMLVideoElement || record.target instanceof HTMLSourceElement)
-          return true
-        if (record.type === 'attributes')
-          return (
-            record.target instanceof Element &&
-            (record.target.matches('a') || !!record.target.querySelector('video'))
-          )
-        return [...record.addedNodes, ...record.removedNodes].some(
-          (node) =>
-            node instanceof Element &&
-            (node.matches('video,attention-video-gate') || node.querySelector('video')),
-        )
-      })
-    )
-      refresh(records)
+    if (!sheet.isConnected || records.some(affectsPlayer)) refresh(records)
   })
   observer.observe(document, {
     childList: true,
@@ -237,6 +297,9 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
       'hidden',
       'aria-hidden',
       'data-pagelet',
+      'contenteditable',
+      'role',
+      'type',
       visible,
       ...itemAttributes,
     ],
@@ -244,6 +307,7 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
   const sync = () => refresh()
   function media(event: Event) {
     if (!(event.target instanceof HTMLVideoElement)) return
+    register(event.target)
     if (event.type === 'emptied' && active?.player.video === event.target) active = undefined
     refresh()
   }
@@ -253,6 +317,7 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
   window.addEventListener(
     'blur',
     () => {
+      awaitingLayout = true
       focused = false
       refresh()
     },
@@ -269,6 +334,7 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
   window.addEventListener(
     'pagehide',
     () => {
+      awaitingLayout = true
       suspended = true
       refresh()
     },
@@ -276,19 +342,31 @@ export function mountVideoGuard(initial: VideoView): Attachment<VideoView> {
   )
   window.addEventListener(
     'pageshow',
-    () => {
+    (event) => {
       suspended = false
       focused = document.hasFocus()
+      refresh(observer.takeRecords(), event.persisted)
+    },
+    { signal },
+  )
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      awaitingLayout = true
       refresh()
     },
     { signal },
   )
-  document.addEventListener('visibilitychange', sync, { signal })
-  document.addEventListener('scroll', sync, { capture: true, passive: true, signal })
-  for (const type of ['popstate', 'hashchange', 'resize']) window.addEventListener(type, sync, { signal })
+  document.addEventListener('scroll', schedule, { capture: true, passive: true, signal })
+  window.addEventListener('resize', schedule, { signal })
+  for (const type of ['popstate', 'hashchange']) window.addEventListener(type, sync, { signal })
   window.navigation?.addEventListener('currententrychange', sync, { signal })
-  const interval = window.setInterval(sync, 250)
-  refresh()
+  // Keep polling source handles (which do not mutate attributes) and
+  // navigation on older browsers. Idle pages need no geometry or rendering.
+  const interval = window.setInterval(() => {
+    if (players.size || exemptions.size || !window.navigation || fullCover) sync()
+  }, 250)
+  refresh([], true)
   return {
     update(next) {
       view = next

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { useState, useRef, useLayoutEffect } from 'react'
 import { Settings as Gear, ChevronRight, PanelsTopLeft, Scan, ArrowUpRight } from 'lucide-react'
 import { focusTotals } from '../core/state-clock'
 import { QuoteLine } from './quote-line'
@@ -11,7 +11,8 @@ import { Priority, useSession } from './priority'
 import { goalDraft } from './goal-editor'
 import { Weather } from './weather'
 import { Stats, SearchForm } from './tools'
-import { Collection } from './collection'
+import { useDashboardTime } from './session-clock'
+import { Collection, useCollectionDrafts } from './collection'
 import { Settings, WeatherOptions } from './settings'
 import { ToolList, toolItems, Shortcuts, useShortcuts, type Panel } from './shortcuts'
 import { useNotes } from './notes'
@@ -26,6 +27,7 @@ import './panels.css'
 export function Dashboard({
   state,
   dispatch,
+  refresh,
   photo,
   quote,
   hiddenQuotes,
@@ -41,14 +43,16 @@ export function Dashboard({
   const [draft, setDraft] = useState(() =>
     location.hash === '#goal' && (!state.goal || state.goal.done) ? goalDraft(state, 'new') : null,
   )
-  const [now, setNow] = useState(Date.now)
+  const now = useDashboardTime(state, refresh)
+  const tasks = useCollectionDrafts()
+  const links = useCollectionDrafts()
   const [panel, setPanel] = useState<Panel | null>(initialPanel ?? null)
   const quoteEditor = useQuoteEditor()
   const viaTools = useRef(false)
   const opener = useRef<HTMLElement | null>(null)
   const returnToGoal = useRef(false)
   const [error, setError] = useState(false)
-  const notes = useNotes(state.notes, dispatch, t)
+  const notes = useNotes(state.notes, dispatch, t, refresh)
   async function run(action: Action) {
     setError(false)
     try {
@@ -108,26 +112,6 @@ export function Dashboard({
     returnToGoal.current = true
     show(null)
   }
-  const timer = state.timer
-  useEffect(() => {
-    let tick = 0
-    function update() {
-      window.clearTimeout(tick)
-      if (document.hidden) return
-      const time = Date.now()
-      setNow(time)
-      // Align numerals to the saved deadline, even after resuming midway
-      // through a second. The progress arc runs independently between ticks.
-      const left = timer && timer.startedAt !== null ? timer.startedAt + timer.remainingMs - time : 0
-      tick = window.setTimeout(update, left > 0 ? left % 1000 || 1000 : 5000)
-    }
-    update()
-    document.addEventListener('visibilitychange', update)
-    return () => {
-      window.clearTimeout(tick)
-      document.removeEventListener('visibilitychange', update)
-    }
-  }, [timer?.id, timer?.startedAt, timer?.remainingMs])
   useLayoutEffect(() => {
     if (panel) return
     if (returnToGoal.current) focusGoal()
@@ -180,6 +164,7 @@ export function Dashboard({
           </button>
           {prefs.showWeather && (
             <Weather
+              key={JSON.stringify(prefs.city)}
               {...{ t, getWeather, city: prefs.city, celsius: prefs.celsius, open: () => show('weather') }}
             />
           )}
@@ -189,7 +174,7 @@ export function Dashboard({
         {!session.expanded && (prefs.showClock || prefs.showGreeting) && (
           <Welcome {...{ date, prefs, language, t, run }} editingGoal={!!draft} />
         )}
-        <Priority {...commands} state={state} now={now} draft={draft} setDraft={setDraft} session={session} />
+        <Priority {...commands} state={state} draft={draft} setDraft={setDraft} session={session} />
         {!hasPanel && failure}
       </FocusStage>
       <footer className="ad-footer" inert={hasPanel}>
@@ -288,10 +273,11 @@ export function Dashboard({
                 <Collection
                   {...commands}
                   items={state.tasks}
+                  drafts={tasks}
                   promotion={{ replace: !!state.goal || !!draft?.text.trim(), useTask: promoteTask }}
                 />
               )}
-              {panel === 'links' && <Collection {...commands} items={state.links} />}
+              {panel === 'links' && <Collection {...commands} items={state.links} drafts={links} />}
               {panel === 'shortcuts' && <Shortcuts t={t} />}
               {panel === 'notes' && notes.content}
               {panel === 'stats' && <Stats t={t} state={state} now={now} />}

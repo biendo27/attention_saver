@@ -103,12 +103,14 @@ test('a saved city survives forecast refusal and independent permission changes'
   app: { tab, context },
 }) => {
   const requests: string[] = []
+  let offline = false
   await context.route('https://geocoding-api.open-meteo.com/**', (route) => {
     requests.push('lookup')
     return route.fulfill({ json: { results: [{ name: 'Hanoi', latitude: 21, longitude: 105 }] } })
   })
   await context.route('https://api.open-meteo.com/**', (route) => {
     requests.push('forecast')
+    if (offline) return route.abort('internetdisconnected')
     return route.fulfill({ json: { current: { temperature_2m: 20, weather_code: 2, is_day: 1 } } })
   })
   await openSettings(tab)
@@ -142,6 +144,22 @@ test('a saved city survives forecast refusal and independent permission changes'
   await permission(weather)
   await expect(temperature).toHaveText('20°')
   expect(requests).toEqual(['lookup', 'forecast'])
+
+  offline = true
+  await tab.evaluate(async () => {
+    const key = 'weather:21,105'
+    const cached = await chrome.storage.session.get(key)
+    await chrome.storage.session.set({ [key]: { ...(cached[key] as object), time: Date.now() - 3600000 } })
+    window.dispatchEvent(new Event('online'))
+  })
+  const attribution = tab.locator('.ad-weather small')
+  await expect(attribution).toContainText('Last updated')
+  await expect(temperature).toHaveText('20°')
+  offline = false
+  await tab.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(attribution).not.toContainText('Last updated')
+  await expect(temperature).toHaveText('20°')
+  expect(requests).toEqual(['lookup', 'forecast', 'forecast', 'forecast'])
 })
 
 test('the video cover follows Attention, live OS changes and a site override', async ({ app }) => {

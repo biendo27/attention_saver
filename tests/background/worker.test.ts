@@ -367,9 +367,10 @@ it('keeps one choice through worker restarts, honors per-line visibility across 
     enabled: true,
     quotes: [{ text: 'A private reminder', author: 'Test' }],
   }
+  await send({ kind: 'change', action: { type: 'quote-built-in', enabled: false } }, popup)
   const update = (lists: (typeof list)[]) => ({
     kind: 'change',
-    action: { type: 'quotes', value: { builtIn: false, lists } },
+    action: { type: 'quote-list', previous: lists.length ? null : list, list: lists[0] ?? null },
   })
   expect(await send(update([list]), doc)).toMatchObject({
     ok: true,
@@ -425,31 +426,36 @@ it('prunes closed tabs while retaining the quote of an older open tab', async ()
 })
 
 const popup = { ...ui, url: getURL('popup.html') }
-function customQuotes(texts: string[]) {
-  return {
-    kind: 'change',
-    action: {
-      type: 'quotes',
-      value: {
-        builtIn: false,
-        lists: [
-          {
-            id: 'cycle',
-            name: 'Draw cycle',
-            enabled: true,
-            quotes: texts.map((text) => ({ text, author: '' })),
-          },
-        ],
-      },
-    },
-  }
+async function customQuotes(
+  send: ReturnType<typeof startBrowser>['send'],
+  texts: string[],
+  previous?: string[],
+) {
+  const make = (values: string[]) => ({
+    id: 'cycle',
+    name: 'Draw cycle',
+    enabled: true,
+    quotes: values.map((text) => ({ text, author: '' })),
+  })
+  await send({ kind: 'change', action: { type: 'quote-built-in', enabled: false } }, popup)
+  expect(
+    (
+      await send(
+        {
+          kind: 'change',
+          action: { type: 'quote-list', previous: previous ? make(previous) : null, list: make(texts) },
+        },
+        popup,
+      )
+    ).ok,
+  ).toBe(true)
 }
 
 it('draws a full cycle across reloads and Next, preserving existing documents and worker restarts', async () => {
   vi.spyOn(Math, 'random').mockReturnValue(0)
   const { send, session } = startBrowser()
   const texts = Array.from({ length: 205 }, (_, index) => `Prompt number ${index + 1}`)
-  await send(customQuotes(texts), popup)
+  await customQuotes(send, texts)
   const doc = { ...ui, tab: { id: 7, active: true }, documentId: 'first' }
   const reload = { ...doc, documentId: 'second' }
   const other = { ...doc, tab: { id: 8, active: true }, documentId: 'other' }
@@ -475,7 +481,7 @@ it('draws a full cycle across reloads and Next, preserving existing documents an
 it('Next changes an older tab even when its visible line is the last one left in a later cycle', async () => {
   vi.spyOn(Math, 'random').mockReturnValue(0)
   const { send } = startBrowser()
-  await send(customQuotes(['A', 'B']), popup)
+  await customQuotes(send, ['A', 'B'])
   const first = { ...ui, tab: { id: 7 }, documentId: 'first' }
   const second = { ...ui, tab: { id: 8 }, documentId: 'second' }
   const third = { ...ui, tab: { id: 9 }, documentId: 'third' }
@@ -490,7 +496,7 @@ it('Next changes an older tab even when its visible line is the last one left in
 it('upgrades the previous session slot format and keeps its visible choice', async () => {
   vi.spyOn(Math, 'random').mockReturnValue(0)
   const { send, session } = startBrowser()
-  await send(customQuotes(['A', 'B', 'C']), popup)
+  await customQuotes(send, ['A', 'B', 'C'])
   const doc = { ...ui, tab: { id: 7 }, documentId: 'old' }
   await session.set({ 'quoteSlots:newtab': [{ tab: 7, document: 'old', key: 'custom:A' }] })
   await expect(send(read, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'A' } } })
@@ -503,7 +509,7 @@ it('keeps independent draw cycles for the dashboard and different sites', async 
   vi.spyOn(Math, 'random').mockReturnValue(0)
   const { send, permissions } = startBrowser()
   const texts = ['First', 'Second', 'Third']
-  await send(customQuotes(texts), popup)
+  await customQuotes(send, texts)
   permissions.contains.mockResolvedValue(true)
   await send(enable, popup)
   await send({ ...enable, action: { ...enable.action, siteId: 'youtube' } }, popup)
@@ -525,13 +531,13 @@ it('draws newly enabled lines before repeating and keeps hidden lines readable u
   const { send } = startBrowser()
   const doc = { ...ui, tab: { id: 7 }, documentId: 'first' }
   const next = { kind: 'tab-quote', command: 'next' }
-  await send(customQuotes(['A', 'B', 'C']), popup)
+  await customQuotes(send, ['A', 'B', 'C'])
   await expect(send(read, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'A' } } })
   await expect(send(next, doc)).resolves.toMatchObject({ data: { displayedQuote: { text: 'B' } } })
   await expect(send({ kind: 'tab-quote', command: 'hide', expected: 'B' }, doc)).resolves.toMatchObject({
     data: { displayedQuote: { text: 'B', enabled: false } },
   })
-  await send(customQuotes(['A', 'B', 'C', 'D']), popup)
+  await customQuotes(send, ['A', 'B', 'C', 'D'], ['A', 'B', 'C'])
   await expect(send(read, doc)).resolves.toMatchObject({
     data: { displayedQuote: { text: 'B', enabled: false } },
   })
@@ -678,4 +684,87 @@ it('draws all 200 goal lines with 50 different openings per batch and keeps that
     seen.add(line)
   }
   expect(seen.size).toBe(200)
+})
+
+it('keeps popup replies independent of personal content and skips unchanged registrations', async () => {
+  const { send, scripting } = startBrowser()
+  const spy = vi.spyOn(scripting, 'getRegisteredContentScripts')
+  const first = await send(read, popup)
+  expect(first).toMatchObject({
+    ok: true,
+    data: {
+      schemaVersion: 2,
+      theme: 'system',
+      language: 'en',
+      sites: { facebook: { enabled: false, snoozedUntil: 0 } },
+    },
+  })
+  const calls = spy.mock.calls.length
+  await send({ kind: 'change', action: { type: 'notes', text: 'a'.repeat(40000), previous: '' } })
+  const saved = await send({ kind: 'change', action: { type: 'language', value: 'vi' } }, popup)
+  expect(JSON.stringify(saved)).not.toMatch(
+    /notes|goal|history|prefs|tasks|links|quotes|regions|city|focusMs/,
+  )
+  expect(JSON.stringify(saved).length).toBe(JSON.stringify(first).length)
+  expect(spy).toHaveBeenCalledTimes(calls)
+})
+it('rejects an obsolete writer and keeps the eleventh line on conflicting edits', async () => {
+  const { send, state } = startBrowser()
+  const change = (action: unknown) => send({ kind: 'change', action })
+  const original = {
+    id: 'list',
+    name: 'Own',
+    enabled: true,
+    quotes: Array.from({ length: 10 }, (_, i) => ({ text: String(i), author: '' })),
+  }
+  const extended = { ...original, quotes: [...original.quotes, { text: '11', author: '' }] }
+  expect((await change({ type: 'quote-list', previous: null, list: original })).ok).toBe(true)
+  expect((await change({ type: 'quote-list', previous: original, list: extended })).ok).toBe(true)
+  expect(
+    await change({ type: 'quote-list', previous: original, list: { ...original, name: 'Late' } }),
+  ).toMatchObject({ ok: false, error: 'Conflict' })
+  expect(await change({ type: 'quotes', value: { builtIn: false, lists: [original] } })).toMatchObject({
+    ok: false,
+    error: 'Reload Attention to finish updating',
+  })
+  expect(state().quotes.lists).toEqual([extended])
+  expect(await change({ type: 'notes', text: 1, previous: '' })).toEqual({
+    ok: false,
+    error: 'Invalid input',
+  })
+  expect(await send({ kind: 'change', action: { type: 'notes', text: '', previous: 'x' } }, host)).toEqual({
+    ok: false,
+    error: 'Unavailable',
+  })
+})
+
+it('retries a failed registration check once and reconciles permission events', async () => {
+  const { send, scripting, permissions } = startBrowser()
+  await send(read)
+  const check = vi
+    .spyOn(scripting, 'getRegisteredContentScripts')
+    .mockRejectedValueOnce(Error('Temporary failure'))
+  permissions.contains.mockResolvedValue(true)
+  expect((await send(enable)).ok).toBe(false)
+  await send(read)
+  await send(read)
+  expect(check).toHaveBeenCalledTimes(2)
+  permissions.onRemoved.addListener.mock.calls[0][0]()
+  await send(read)
+  expect(check).toHaveBeenCalledTimes(3)
+})
+
+it('repairs registrations after a site disable commits but alarm scheduling fails', async () => {
+  const { send, permissions, alarms, state, scripts, tabs } = startBrowser()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable)
+  expect(scripts()).toMatchObject([{ id: 'attention-facebook' }])
+  tabs.sendMessage.mockClear()
+  vi.spyOn(alarms, 'get').mockRejectedValueOnce(Error('Alarm unavailable'))
+  const disable = { kind: 'change', action: { ...enable.action, patch: { enabled: false } } }
+  expect((await send(disable)).ok).toBe(false)
+  expect(state().sites.facebook.enabled).toBe(false)
+  await send(read)
+  expect(scripts()).toEqual([])
+  expect(tabs.sendMessage).toHaveBeenCalledWith(7, { kind: 'attention-refresh' }, { frameId: 0 })
 })

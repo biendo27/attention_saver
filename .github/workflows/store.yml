@@ -1,5 +1,13 @@
 name: Chrome Web Store
 on:
+  workflow_call:
+    inputs:
+      operation:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       operation:
@@ -20,6 +28,9 @@ jobs:
   store:
     if: github.ref == 'refs/heads/main'
     environment: chrome-web-store
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -45,10 +56,22 @@ jobs:
           gzip -dc attention-source.tar.gz > source.tar
           test "$(git get-tar-commit-id < source.tar)" = "$(git rev-parse "$TAG^{commit}")"
           unzip -p "attention-${TAG#v}.zip" manifest.json | jq -e --arg v "${TAG#v}" '.version == $v and .name == "Attention"'
+      - name: Get a short-lived Store token
+        id: auth
+        if: vars.CWS_PROVIDER != ''
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.CWS_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+          export_environment_variables: false
       - name: Run Store operation
         env:
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
           CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}

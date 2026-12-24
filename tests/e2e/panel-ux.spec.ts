@@ -29,9 +29,9 @@ test('corner panels keep the dashboard still and controls within reach', async (
     if (lang === 'vi') {
       const popup = await open('popup.html')
       await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
-      await expect(button(tab, 'Cài đặt')).toBeVisible()
       await popup.close()
       await tab.bringToFront()
+      await expect(button(tab, 'Cài đặt')).toBeVisible()
     }
     for (const [width, height] of [
       [1440, 900],

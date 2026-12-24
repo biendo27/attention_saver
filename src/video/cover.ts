@@ -112,8 +112,10 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
       watch.textContent = text
       watch.classList.toggle('ready', seconds === 0)
     }
-    watch.disabled = !!seconds && selected
-    watch.ariaLabel = !selected ? (vi ? 'Chọn video này' : 'Select this video') : text
+    const disabled = !!seconds && selected
+    if (watch.disabled !== disabled) watch.disabled = disabled
+    const label = !selected ? (vi ? 'Chọn video này' : 'Select this video') : text
+    if (watch.ariaLabel !== label) watch.ariaLabel = label
   }
   return { host, update, timer, showFull, remove }
 }

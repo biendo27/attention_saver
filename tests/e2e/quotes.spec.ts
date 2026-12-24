@@ -125,17 +125,17 @@ const pair = [
 ]
 
 async function useCollection(tab: Page) {
-  const reply = await tab.evaluate(
-    async (quotes) =>
-      chrome.runtime.sendMessage({
-        kind: 'change',
-        action: {
-          type: 'quotes',
-          value: { builtIn: false, lists: [{ id: 'personal', name: 'My list', enabled: true, quotes }] },
-        },
-      }),
-    pair,
-  )
+  const reply = await tab.evaluate(async (quotes) => {
+    await chrome.runtime.sendMessage({ kind: 'change', action: { type: 'quote-built-in', enabled: false } })
+    return chrome.runtime.sendMessage({
+      kind: 'change',
+      action: {
+        type: 'quote-list',
+        previous: null,
+        list: { id: 'personal', name: 'My list', enabled: true, quotes },
+      },
+    })
+  }, pair)
   expect(reply.ok).toBe(true)
   await expect(tab.locator('footer blockquote cite')).toHaveText(/^(An|Minh)$/)
 }
@@ -322,14 +322,17 @@ test('long personal lines stay compact until opened, and the whole quote can be 
   const text = 'Viết tới cuối đoạn rồi mới mở trang khác. '.repeat(12).slice(0, 500).trim()
   const author = 'Đ'.repeat(120)
   const result = await tab.evaluate(
-    async (q) =>
-      chrome.runtime.sendMessage({
+    async (q) => {
+      await chrome.runtime.sendMessage({ kind: 'change', action: { type: 'quote-built-in', enabled: false } })
+      return chrome.runtime.sendMessage({
         kind: 'change',
         action: {
-          type: 'quotes',
-          value: { builtIn: false, lists: [{ id: 'long', name: 'Mine', enabled: true, quotes: [q] }] },
+          type: 'quote-list',
+          previous: null,
+          list: { id: 'long', name: 'Mine', enabled: true, quotes: [q] },
         },
-      }),
+      })
+    },
     { text, author },
   )
   expect(result.ok).toBe(true)
@@ -400,4 +403,32 @@ test('a background feed waits for visibility and a Facebook DOM replacement does
   expect(await feedQuote(page)).toEqual(original)
   expect(await count()).toBe(1)
   await session.detach()
+})
+
+test('a stale quote editor keeps multiline text and cannot replace another tab’s list', async ({
+  app: { tab, open },
+}) => {
+  await useCollection(tab)
+  await openSettings(tab)
+  await button(tab, 'Feed filters & quotes').click()
+  await button(tab, 'Quotes').click()
+  await button(tab, 'List options').click()
+  await tab.getByRole('menuitem', { name: 'Edit' }).click()
+  const text = tab.getByLabel('Quote 1', { exact: true })
+  await text.fill('Một việc\nmỗi lần')
+  const other = await open('newtab.html#quotes')
+  await button(other, 'List options').click()
+  await other.getByRole('menuitem', { name: 'Edit' }).click()
+  await button(other, 'Add quote').click()
+  await other.getByLabel('Quote 3', { exact: true }).fill('New in another tab')
+  await button(other, 'Save list').click()
+  await expect(button(other, 'New list')).toBeVisible()
+  await tab.bringToFront()
+  await button(tab, 'Save list').click()
+  await expect(tab.getByRole('alert')).toContainText('another tab')
+  await expect(text).toHaveValue('Một việc\nmỗi lần')
+  expect((await state(tab)).quotes.lists[0].quotes).toEqual([
+    ...pair,
+    { text: 'New in another tab', author: '' },
+  ])
 })

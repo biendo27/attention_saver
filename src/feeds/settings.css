@@ -297,6 +297,7 @@
     width: 100%;
     font-size: 15px;
   }
+  .af-detail > .af-note,
   .af-regions {
     clear: both;
   }

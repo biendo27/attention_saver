@@ -1,6 +1,8 @@
 import type { AppState } from '../core/contracts'
 import {
   forecastOrigin,
+  uiVersion,
+  reloadMessage,
   originsFor,
   type SiteMessage,
   type SiteSignal,
@@ -10,8 +12,8 @@ import { advance, applyAction, nextWake, restoreState } from '../core/state'
 import { themeAt } from '../core/theme'
 import { url as validateUrl } from '../core/state-validation'
 import { sites } from '../feeds/catalog'
-import { authorize, snapshot, type Request } from './messages'
-import { granted, syncScripts } from './scripts'
+import { authorize, popupView, snapshot, type Request } from './messages'
+import { granted, scriptSync } from './scripts'
 import { pageQuote, pruneVisibility, type QuoteHistory } from './page-quotes'
 
 const alarmName = 'attention'
@@ -31,7 +33,21 @@ type Event =
   | { message: UiMessage | SiteMessage; sender: chrome.runtime.MessageSender }
   | { wake: 'boot' | 'alarm' | 'permissions' | 'install' }
 
-async function transaction(event: Event, history: QuoteHistory) {
+class CommandError extends Error {}
+
+function failure(action: NonNullable<Request['action']>, error: unknown) {
+  if (error instanceof Error && ['Stale action', 'Notes changed elsewhere'].includes(error.message))
+    return 'Conflict'
+  if (
+    String(action.type) === 'quotes' ||
+    (['task-save', 'link-save', 'task-remove', 'link-remove'].includes(action.type) &&
+      !('previous' in action))
+  )
+    return reloadMessage
+  return 'Invalid input'
+}
+
+async function transaction(event: Event, history: QuoteHistory, syncScripts: ReturnType<typeof scriptSync>) {
   const local = chrome.storage.local
   await local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
   const { attention, quoteVisibility } = await local.get(['attention', 'quoteVisibility'])
@@ -43,10 +59,10 @@ async function transaction(event: Event, history: QuoteHistory) {
   const requested = action?.type === 'site' && action.patch.enabled ? action.siteId : undefined
   const checks = sites.filter((site) => state.sites[site.id].enabled || site.id === requested)
   const grants = await Promise.all(checks.map(granted))
-  let denied = false
+  let denied = ''
   for (const [i, site] of checks.entries()) {
     if (grants[i]) continue
-    if (site.id === requested) denied = true
+    if (site.id === requested) denied = 'Permission denied'
     if (state.sites[site.id].enabled) {
       state = applyAction(state, { type: 'site', siteId: site.id, patch: { enabled: false } }, now)
     }
@@ -57,9 +73,9 @@ async function transaction(event: Event, history: QuoteHistory) {
   if (action && !inactive && !denied) {
     try {
       state = applyAction(state, action, now)
-    } catch {
+    } catch (error) {
       // A stale edit must not roll back a day transition or revoked access.
-      denied = true
+      denied = failure(action, error)
     }
   }
 
@@ -79,12 +95,15 @@ async function transaction(event: Event, history: QuoteHistory) {
   const pruned = before.quotes !== state.quotes ? pruneVisibility(state, quoteVisibility) : undefined
   if (stored?.schemaVersion !== state.schemaVersion || stored.revision !== state.revision) {
     await local.set({ attention: state, ...(pruned && { quoteVisibility: pruned }) })
+    // An alarm or quote lookup can fail after the site change has committed.
+    if (before.sites !== state.sites) syncScripts.invalidate()
   }
   const when = Math.min(nextWake(state, now), themeAt(state.prefs, now).next ?? Infinity)
   const scheduled = (await chrome.alarms.get(alarmName))?.scheduledTime
   if (scheduled !== when) {
     await chrome.alarms.create(alarmName, { when })
   }
+  const wake = 'wake' in event ? event.wake : null
   const selection =
     !inactive && !denied && 'message' in event && (request.dashboard || request.card)
       ? await pageQuote(state, pruned ?? quoteVisibility, event.sender, request, history, now)
@@ -98,12 +117,11 @@ async function transaction(event: Event, history: QuoteHistory) {
     before.prefs.theme !== state.prefs.theme ||
     before.prefs.city !== state.prefs.city ||
     (state.prefs.theme === 'sun' &&
-      (('wake' in event && (event.wake === 'alarm' || event.wake === 'boot')) ||
-        (scheduled !== undefined && scheduled <= now))) ||
+      (wake === 'alarm' || wake === 'boot' || (scheduled !== undefined && scheduled <= now))) ||
     before.quotes !== state.quotes ||
     before.sites !== state.sites
-  await syncScripts(state, refresh, 'wake' in event && event.wake === 'install')
-  if (denied) throw Error()
+  await syncScripts(state, refresh, wake !== null && wake !== 'alarm', wake === 'install')
+  if (denied) throw new CommandError(denied)
   if (inactive) return null
   if (action?.type === 'site' && action.patch.enabled === false) {
     const site = sites.find((entry) => entry.id === action.siteId)!
@@ -112,15 +130,18 @@ async function transaction(event: Event, history: QuoteHistory) {
   if (start) await navigate(state, tabId)
   if (request.openQuotes) await chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#quotes') })
   if (siteId) return snapshot(state, siteId, selection?.quote ?? null, now)
-  if (selection) return { ...state, displayedQuote: selection.quote, hiddenQuotes: selection.hiddenQuotes }
+  if (request.popup) return popupView(state, now)
+  if (selection)
+    return { ...state, uiVersion, displayedQuote: selection.quote, hiddenQuotes: selection.hiddenQuotes }
   return state
 }
 
 export function installWorker() {
+  const syncScripts = scriptSync()
   const history: QuoteHistory = new Map()
   let queue = Promise.resolve()
   function enqueue(event: Event) {
-    const result = queue.then(() => transaction(event, history))
+    const result = queue.then(() => transaction(event, history, syncScripts))
     queue = result.then(
       () => {},
       () => {},
@@ -158,7 +179,20 @@ export function installWorker() {
   }
 
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
-    void receive(message, sender).then(reply, () => reply({ ok: false, error: 'Unavailable' }))
+    void receive(message, sender).then(reply, (error) => {
+      // Only authorized extension pages may distinguish a stale write from invalid input.
+      let reason = 'Unavailable'
+      if (error instanceof CommandError || (error instanceof Error && error.message === 'Quote changed')) {
+        try {
+          const request = authorize(message, sender)
+          if (request.dashboard || request.popup)
+            reason = error instanceof CommandError ? error.message : 'Conflict'
+        } catch {
+          /* Untrusted callers receive no details. */
+        }
+      }
+      reply({ ok: false, error: reason })
+    })
     return true
   })
   chrome.runtime.onInstalled.addListener(() => wake('install'))

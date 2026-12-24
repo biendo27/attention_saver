@@ -29,6 +29,14 @@ export default defineUnlistedScript(() => {
   let visit = 0
   let feedPath: string | undefined
   const abort = new AbortController()
+  function visitPath() {
+    const path = location.pathname.replace(/\/+$/, '') || '/'
+    if (feedPath !== path) feedPath = undefined
+    return path
+  }
+  // A temporarily missing feed can leave no card to report a route change.
+  window.navigation?.addEventListener('currententrychange', visitPath, { signal: abort.signal })
+  window.addEventListener('popstate', visitPath, { signal: abort.signal })
   const returnToWork = async () => {
     if (disposed || starting) return
     starting = true
@@ -93,8 +101,7 @@ export default defineUnlistedScript(() => {
         needsQuote = visible
         // A framework can tear down and reinstate the feed on the same route.
         // Only entering the feed from a different route starts another visit.
-        const path = location.pathname.replace(/\/+$/, '') || '/'
-        if (feedPath !== path) feedPath = undefined
+        const path = visitPath()
         if (visible) {
           if (!feedPath) visit++
           feedPath = path

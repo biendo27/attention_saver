@@ -1,4 +1,4 @@
-import { button, expect, state, test } from './browser'
+import { button, expect, setGoal, state, test } from './browser'
 
 test('the daily question stays put while typing, and Enter saves then starts', async ({ app: { tab } }) => {
   const prompt = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
@@ -7,14 +7,17 @@ test('the daily question stays put while typing, and Enter saves then starts', a
   await prompt.click()
   await prompt.pressSequentially('Plan the launch')
   expect(await prompt.boundingBox()).toEqual(before)
-  await expect(tab.locator('main input, main button')).toHaveCount(0)
+  await expect(prompt).toHaveAccessibleDescription('Press Enter to save')
+  await expect(button(tab, 'Save')).toBeVisible()
   await expect(tab.locator('main')).not.toContainText(/4 am|4:00|optional/)
   await prompt.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
   await expect(prompt).toBeFocused()
   await prompt.press('Enter')
   await expect(button(tab, 'Start now')).toBeFocused()
   await tab.keyboard.press('Enter')
-  await expect(tab.getByRole('timer')).toBeVisible()
+  await expect(tab.getByRole('timer')).toBeFocused()
+  await tab.getByRole('timer').dispatchEvent('keydown', { key: 'Enter', repeat: true })
+  await expect(button(tab, 'Pause')).toBeVisible()
   await expect(tab.getByRole('heading', { name: 'Plan the launch' })).toBeVisible()
 })
 
@@ -80,11 +83,14 @@ test('the cursor and draft survive a toolbar language change', async ({ app: { t
   const popup = await open('popup.html')
   await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
   const goal = tab.getByRole('textbox', { name: 'Hôm nay, điều gì quan trọng nhất?' })
-  await expect(goal).toHaveValue('Viết nốt phần kết')
-  await popup.close()
   await tab.bringToFront()
+  await expect(goal).toHaveValue('Viết nốt phần kết')
+  await expect(goal).toHaveAccessibleDescription('Nhấn Enter để lưu')
+  await expect(button(tab, 'Lưu')).toBeVisible()
+  await popup.close()
   await expect(goal).toBeFocused()
   await goal.press('Enter')
+  await expect(button(tab, 'Bắt đầu 25 phút')).toBeVisible()
   await expect(button(tab, 'Làm ngay')).toBeFocused()
   await button(tab, 'Tuỳ chọn mục tiêu').click()
   await tab.getByRole('menuitem', { name: 'Thêm link công việc' }).click()
@@ -142,4 +148,48 @@ test('saving a one-line goal keeps the clock and greeting centered, with the quo
     expect(toolbar!.x + toolbar!.width).toBeLessThanOrEqual(width)
     await tab.keyboard.press('Escape')
   }
+})
+
+test('the first session can be saved and started by mouse with the configured length', async ({
+  app: { tab },
+}) => {
+  await tab.setViewportSize({ width: 320, height: 700 })
+  await tab.evaluate(() =>
+    chrome.runtime.sendMessage({
+      kind: 'change',
+      action: { type: 'preferences', patch: { focusMinutes: 12 } },
+    }),
+  )
+  const prompt = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
+  await prompt.fill('Read a chapter')
+  await button(tab, 'Save').click()
+  await button(tab, 'Start 12 min').click()
+  await expect(tab.getByRole('timer')).toBeVisible()
+  expect((await state(tab)).timer?.durationMs).toBe(720000)
+  await button(tab, 'Stop').click()
+  await expect(button(tab, 'Start now')).toBeVisible()
+  await expect(button(tab, 'Start 12 min')).toHaveCount(0)
+})
+
+test('a discarded link warning does not follow a goal cleared in another tab', async ({
+  app: { tab, open },
+}) => {
+  await setGoal(tab, 'First')
+  await button(tab, 'Goal options').click()
+  await tab.getByRole('menuitem', { name: 'Add work link' }).click()
+  const link = tab.getByRole('textbox', { name: 'Work link' })
+  await link.fill('bad link')
+  await link.press('Enter')
+  await expect(tab.getByRole('alert')).toBeVisible()
+  const other = await open('newtab.html')
+  await other.evaluate(
+    (id) => chrome.runtime.sendMessage({ kind: 'change', action: { type: 'goal-clear', id } }),
+    (await state(other)).goal!.id,
+  )
+  await tab.bringToFront()
+  await expect(tab.getByRole('alert')).toContainText('Goal changed')
+  await link.press('Escape')
+  await tab.locator('#ad-goal').fill('Next goal')
+  await expect(tab.locator('#ad-goal')).toHaveAttribute('aria-invalid', 'false')
+  await expect(tab.getByRole('alert')).toHaveCount(0)
 })

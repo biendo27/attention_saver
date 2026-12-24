@@ -1,52 +1,106 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link2, Pencil, Plus, Target, Trash2 } from 'lucide-react'
-import type { Task, QuickLink } from '../core/contracts'
+import type { Action, Task, QuickLink } from '../core/contracts'
 import { useRowOrder } from './row-order'
 import { ActionMenu, type MenuHandle, type MenuAction } from '../ui/action-menu'
 import { safeUrl, type Commands } from './helpers'
 
 type Item = Task | QuickLink
 type Promotion = { replace: boolean; useTask: (text: string) => void }
-type Props = Commands & { items: Item[]; promotion?: Promotion }
+type Draft = { id: string; item?: Item; url: string; name: string; busy: boolean }
+function begin(item?: Item): Draft {
+  return {
+    id: item?.id ?? crypto.randomUUID(),
+    item,
+    url: item && 'url' in item ? item.url : '',
+    name: item ? ('title' in item ? item.title : item.text) : '',
+    busy: false,
+  }
+}
+
+export function useCollectionDrafts() {
+  const [adding, setAdding] = useState(() => begin())
+  const [editing, setEditing] = useState<Draft[]>([])
+  function update(draft: Draft) {
+    if (!draft.item) setAdding(draft)
+    else setEditing((rows) => rows.map((row) => (row.id === draft.id ? draft : row)))
+  }
+  function finish(draft: Draft) {
+    if (!draft.item) setAdding(begin())
+    else setEditing((rows) => rows.filter((row) => row.id !== draft.id))
+  }
+  return {
+    adding,
+    editing,
+    update,
+    finish,
+    edit: (item: Item) => setEditing((rows) => [...rows, begin(item)]),
+  }
+}
+type Props = Commands & {
+  items: Item[]
+  promotion?: Promotion
+  drafts: ReturnType<typeof useCollectionDrafts>
+}
+
+function command({ item, id }: Draft, link: boolean, title: string, url: string): Action | null {
+  if (!link) {
+    if (!item) return { type: 'task-save', id, patch: { text: title, done: false }, previous: null }
+    if (!('text' in item) || item.text === title) return null
+    return { type: 'task-save', id, patch: { text: title }, previous: { text: item.text } }
+  }
+  title ||= new URL(url).hostname.slice(0, 80)
+  if (!item) return { type: 'link-save', id, patch: { url, title }, previous: null }
+  if (!('url' in item)) return null
+  const patch: Partial<Pick<QuickLink, 'url' | 'title'>> = {}
+  const previous: typeof patch = {}
+  if (url !== item.url) {
+    patch.url = url
+    previous.url = item.url
+  }
+  if (title !== item.title) {
+    patch.title = title
+    previous.title = item.title
+  }
+  return Object.keys(patch).length ? { type: 'link-save', id, patch, previous } : null
+}
 
 function EntryField({
-  item,
+  draft,
+  current,
   link,
-  finish,
+  drafts: { update, finish },
   t,
   run,
-}: Commands & { item?: Item; link: boolean; finish?: () => void }) {
-  const [url, setUrl] = useState(item && 'url' in item ? item.url : '')
-  const [name, setName] = useState(item ? ('title' in item ? item.title : item.text) : '')
-  const [busy, setBusy] = useState(false)
+}: Commands & { draft: Draft; current?: Item; link: boolean; drafts: Props['drafts'] }) {
+  const { url, name, item, busy } = draft
   const [invalid, setInvalid] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const changed =
+    item &&
+    (!current ||
+      ('text' in item && 'text' in current
+        ? item.text !== current.text
+        : 'url' in item &&
+          'url' in current &&
+          ((url !== item.url && current.url !== item.url) ||
+            (name !== item.title && current.title !== item.title))))
   async function submit() {
-    if (busy) return
+    if (busy || changed) return
     const address = url.trim()
     const title = name.trim()
     if (link && !safeUrl(address)) return setInvalid(true)
     if (!link && !title) return
-    const id = item?.id ?? crypto.randomUUID()
-    setBusy(true)
-    const ok = await run(
-      link
-        ? {
-            type: 'link-save',
-            link: { id, url: address, title: title || new URL(address).hostname.slice(0, 80) },
-          }
-        : { type: 'task-save', task: { id, text: title, done: item && 'done' in item ? item.done : false } },
-    )
-    if (ok) {
-      setName('')
-      setUrl('')
-      if (finish) finish()
-      else {
-        input.current?.focus()
-        input.current?.scrollIntoView({ block: 'nearest' })
-      }
+    const action = command(draft, link, title, address)
+    if (action) {
+      update({ ...draft, busy: true })
+      if (!(await run(action))) return update({ ...draft, busy: false })
     }
-    setBusy(false)
+    finish(draft)
+    if (!item) {
+      input.current?.focus()
+      input.current?.scrollIntoView({ block: 'nearest' })
+    }
   }
   const title = t(link ? 'address' : item ? 'editTask' : 'task')
   return (
@@ -59,11 +113,11 @@ function EntryField({
       }}
       onKeyDown={(e) => {
         if (e.nativeEvent.isComposing || e.keyCode === 229) return
-        if (e.key === 'Escape' && finish) {
+        if (e.key === 'Escape' && item) {
           e.preventDefault()
-          if (!busy) finish()
+          if (!busy) finish(draft)
         }
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
           e.preventDefault()
           if (!e.repeat) void submit()
         }
@@ -73,7 +127,7 @@ function EntryField({
         {link ? <Link2 /> : item ? <Pencil /> : <Plus />}
         <input
           ref={input}
-          data-initial={!item || undefined}
+          data-initial
           autoFocus={!!item}
           type={link ? 'url' : 'text'}
           maxLength={link ? 2048 : 300}
@@ -83,8 +137,7 @@ function EntryField({
           value={link ? url : name}
           aria-invalid={invalid}
           onChange={(e) => {
-            if (link) setUrl(e.target.value)
-            else setName(e.target.value)
+            update({ ...draft, [link ? 'url' : 'name']: e.target.value })
             setInvalid(false)
           }}
         />
@@ -96,15 +149,28 @@ function EntryField({
           maxLength={80}
           readOnly={busy}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => update({ ...draft, name: e.target.value })}
         />
       )}
+      {(item || url || name) && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setInvalid(false)
+            finish(draft)
+          }}
+        >
+          {t('discardDraft')}
+        </button>
+      )}
+      {changed && <span role="alert">{t('changedItem')}</span>}
       {invalid && <span role="alert">{t('invalid')}</span>}
     </form>
   )
 }
 
-type EntryProps = Omit<Props, 'items'> & {
+type EntryProps = Omit<Props, 'items' | 'drafts'> & {
   item: Item
   edit: () => void
   order: ReturnType<typeof useRowOrder>[number]
@@ -149,7 +215,14 @@ function Entry({ item, promotion, edit, t, run, order }: EntryProps) {
             checked={item.done}
             aria-keyshortcuts="Alt+Enter Alt+ArrowUp Alt+ArrowDown"
             onKeyDown={order.onKeyDown}
-            onChange={() => run({ type: 'task-save', task: { ...item, done: !item.done } })}
+            onChange={() =>
+              run({
+                type: 'task-save',
+                id: item.id,
+                patch: { done: !item.done },
+                previous: { done: item.done },
+              })
+            }
           />
           <span
             className={item.done ? 'ad-done' : ''}
@@ -187,7 +260,8 @@ function Entry({ item, promotion, edit, t, run, order }: EntryProps) {
             icon: Trash2,
             danger: true,
             confirm: t(task ? 'confirmTask' : 'confirmLink'),
-            invoke: () => run({ type: task ? 'task-remove' : 'link-remove', id: item.id }),
+            invoke: () =>
+              run(task ? { type: 'task-remove', previous: item } : { type: 'link-remove', previous: item }),
           },
         ]}
       />
@@ -195,9 +269,13 @@ function Entry({ item, promotion, edit, t, run, order }: EntryProps) {
   )
 }
 
-export function Collection({ items, promotion, ...commands }: Props) {
-  const [editing, setEditing] = useState<string | null>(null)
-  const active = items.some((item) => item.id === editing)
+export function Collection({ items, promotion, drafts, ...commands }: Props) {
+  const { editing, adding } = drafts
+  const active = editing.length > 0
+  const rows = [
+    ...items,
+    ...editing.filter((draft) => !items.some((item) => item.id === draft.id)).map((draft) => draft.item!),
+  ]
   const order = useRowOrder(promotion ? 'tasks' : 'links', items, active, commands.run)
   const list = useRef<HTMLDivElement>(null)
   const lastEdit = useRef<number | null>(null)
@@ -228,13 +306,15 @@ export function Collection({ items, promotion, ...commands }: Props) {
   }
   return (
     <div className="ad-collection" ref={list} onKeyDown={move}>
-      {items.map((item, index) =>
-        item.id === editing ? (
+      {rows.map((item, index) => {
+        const draft = editing.find((row) => row.id === item.id)
+        return draft ? (
           <EntryField
             key={item.id}
-            item={item}
+            draft={draft}
+            current={items[index]}
             link={!promotion}
-            finish={() => setEditing(null)}
+            drafts={drafts}
             {...commands}
           />
         ) : (
@@ -245,15 +325,17 @@ export function Collection({ items, promotion, ...commands }: Props) {
             order={order[index]}
             edit={() => {
               lastEdit.current = index
-              setEditing(item.id)
+              drafts.edit(item)
             }}
             {...commands}
           />
-        ),
+        )
+      })}
+      {!active && (
+        <div>
+          <EntryField draft={adding} link={!promotion} drafts={drafts} {...commands} />
+        </div>
       )}
-      <div hidden={active}>
-        <EntryField link={!promotion} {...commands} />
-      </div>
     </div>
   )
 }

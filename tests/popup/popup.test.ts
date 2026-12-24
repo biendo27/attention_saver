@@ -7,7 +7,13 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('changes language, retries a denied grant and opens feed settings', async () => {
   document.body.innerHTML = '<div id="root"></div>'
-  const data = { revision: 1, language: 'en', sites: { facebook: { enabled: false, snoozedUntil: 0 } } }
+  const data = {
+    schemaVersion: 2,
+    theme: 'system',
+    revision: 1,
+    language: 'en',
+    sites: { facebook: { enabled: false, snoozedUntil: 0 } },
+  }
   const sendMessage = vi.fn(async (message: UiMessage) => {
     if (message.kind === 'change') {
       data.revision++
