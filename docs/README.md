@@ -10,7 +10,11 @@
 
 Use one copy at a time in desktop Chrome 120 or newer. If you already use a local build, read [how to switch installations](#switch-to-a-different-extension-id) before installing another copy.
 
-We’re still verifying Chrome Web Store installation outside the publisher team. To try Attention now, use the local build below. The Store’s **Mature** rating reflects strong language in feed reminders and Facebook video warnings.
+### From the Chrome Web Store
+
+[View in Chrome Web Store](https://chromewebstore.google.com/detail/attention/daoccffdkcpoiofdcknpkjcefjgofgpn) and select **Add to Chrome**. Review the permissions and confirm. Open a new tab to get started.
+
+The Store’s **Mature** rating reflects strong language in feed reminders and Facebook video warnings. If the listing is unavailable, try signing in with an adult Google account.
 
 ### With a local build
 
