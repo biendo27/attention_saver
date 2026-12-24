@@ -118,9 +118,21 @@ The [browser harness](../tests/e2e/browser.ts) uses temporary profiles, real per
 
 Set `CHROMIUM_PATH` for a compatible Chrome for Testing executable or `ATTENTION_SCREENSHOTS` for a private output directory. Review screenshots for sensitive data before sharing.
 
+### Compare production builds
+
+Run the [performance suite](../playwright.performance.config.ts) separately from CI on an idle machine. Keep a copy of the previous unpacked build outside the checkout. Use the same Chromium, viewport and hardware for both runs.
+
+```sh
+ak host gate -- pnpm build
+ak host gate -- env ATTENTION_BUNDLE="$previous" pnpm e2e --config playwright.performance.config.ts
+ak host gate -- env ATTENTION_BUNDLE="$candidate" ATTENTION_PREVIOUS="$previous" pnpm e2e --config playwright.performance.config.ts
+```
+
+Set `previous` and `candidate` to absolute unpacked directories. The optional upgrade test reopens a disposable profile after clearing its service worker cache to avoid the command-line loader reusing an obsolete worker. It keeps extension storage and grants. The other checks print JSON samples for startup, editing, saves and scrolling. The three idle and scroll measurements are document query count, script milliseconds and layout milliseconds. Compare medians and p95, keeping warm and cold starts separate.
+
 ## State, privacy and time
 
-**Concurrent edits.** The [worker](../src/background/worker.ts) serializes application changes. Preserve edits from other tabs by sending the changed field, the expected goal or the original notes. Reordering needs only item and anchor IDs, which also keeps task text and URLs out of a drag payload. Exercise [state conflicts](../tests/core/state.test.ts), [notes](../tests/dashboard/notes.test.tsx) and [cross-tab edits](../tests/e2e/tools.spec.ts).
+**Concurrent edits.** The [worker](../src/background/worker.ts) serializes application changes. Task and link patches include previous values for edited fields. Quote writes compare one original list by ID. Goal and notes writes compare the expected goal or original notes. A hidden dashboard catches up on activation. The popup receives only version, language, resolved theme and site toggle and pause information. Reordering needs only item and anchor IDs, which also keeps task text and URLs out of a drag payload. Exercise [state conflicts](../tests/core/state.test.ts), [notes](../tests/dashboard/notes.test.tsx) and [cross-tab edits](../tests/e2e/tools.spec.ts).
 
 **Upgrades.** Preserve unknown newer data. Add migration fixtures for older state when changing the [storage contract](../src/core/contracts.ts). Check [validation](../src/core/state-validation.ts) and [restoration](../src/core/state-restore.ts) before bumping the schema. Version 1.7 moves schema 1 to schema 2 and requires fresh opt-in for filters and forecasts. The worker unregisters inactive scripts. A legacy registration containing only `attention.js` exits before inspecting the page. Current registrations first run [the marker](../public/site-opt-in.js) in the isolated world. The [client protocol](../src/core/protocol.ts) rejects old worker snapshots so an unpacked update cannot start weather before a reload. Verify updates in a disposable profile with existing goals, permissions and settings.
 

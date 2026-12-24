@@ -36,7 +36,7 @@ Attention downloads up to seven days of photos from GitHub Pages in the backgrou
 
 ## Start a focus session
 
-1. On a new tab, type your goal and press **Enter** to save. Press **Enter** again or select **Start now** at the top left.
+1. On a new tab, type your goal and press **Enter** or click **Save**. Press **Enter** again or select **Start now** at the top left. Before your first session, a second start button below the goal shows the configured duration.
 2. To open a document when you start, hover over the goal or use **Tab** to reach [Goal options](./images/1.6.0/goal-menu.jpg). Choose **Add work link**, enter the full address and press **Enter**. Prefer an HTTPS address without login details.
 3. The [focus timer](./images/1.6.0/focus.jpg) shows time left. The arc shows time elapsed. Use **Pause** and **Resume** as needed. Choose **Back to new tab** to minimize the timer. Select the small timer to expand it again without changing its paused state.
 4. Use **Return to work** to resume the same session and reopen the work link. The square button at the top stops the session. A completed focus interval starts a break automatically. Start the next interval when you are ready.
@@ -51,7 +51,8 @@ Open the gear at the bottom left for **Tools** and **Settings**.
 
 - In **Tasks**, press **Enter** to add a task. Double-click a row to edit it. Use **Set as daily goal** from its menu to copy the text into a goal. The task keeps its own checkbox. The new goal starts without a work link. Shorten a long task to fit the goal field when prompted.
 - Drag a task or quick link to reorder it. Press **Esc** during a drag to cancel. To add a quick link, enter the full address and optionally give it a name.
-- **Notes** saves as you type. If another tab saved changes first, choose **Save my draft** to keep your version or **Load saved notes** to use the other version.
+- Task and link drafts stay in this tab when you switch panels. Save or discard them before reloading or closing the tab.
+- **Notes** saves as you type. Use **Check saved notes** after a connection error or **Copy draft** to keep a separate copy. If another tab saved changes first, choose **Save my draft** to keep your version or **Load saved notes** to use the other version.
 
 ## Keyboard shortcuts
 
@@ -72,13 +73,15 @@ Click the tab background first if Chrome’s address bar has focus. Most shortcu
 
 ## Appearance and weather
 
-Double-click the greeting to change your name. Use the clock menu to switch to 24-hour time. Under **Settings**, choose **System**, **Light**, **Dark** or **Sunrise & sunset**. To override the appearance on one site, open **Feed filters**, select the site and change **Card theme**. Choose **Follow Attention** to return to the shared theme.
+Double-click the greeting to change your name. Use the clock menu to switch to 24-hour time. Under **Settings**, choose **System**, **Light**, **Dark** or **Sunrise & sunset**. To override the appearance on one site, open **Customize feed sections**, select the site and change **Card theme**. Choose **Follow Attention** to return to the shared theme.
 
 **Sunrise & sunset** and **Weather** share a city. Both city pickers send the search text to Open-Meteo when you submit it and grant access. Once you select a city, sunrise and sunset are calculated locally, even offline. The next change is shown in device time. You can leave forecasts off. When you turn on Weather with a saved city, or choose a city with Weather on, Attention asks for separate forecast access. Declining that request keeps your city and turns Weather off. You can enable it later in Settings. [Weather privacy and controls](./privacy.md#when-information-leaves-your-device)
 
+When a forecast fails, Attention can show the last reading for that city and its update time while you still have forecast access. A visible tab checks again when you reconnect.
+
 ## Filter feeds
 
-In the toolbar popup, select **Choose sites to filter** or the current filtering status. Turn on a site and grant access when Chrome asks. If the popup closes during the prompt, reopen it to check the status. Open [Feed filters](./images/1.6.0/filters.png) to select the parts of each site to hide. You can also use **Settings** and then **Feed filters & quotes** on a new tab.
+In the toolbar popup, select **Choose sites to filter** or the current filtering status. Turn on a site and grant access when Chrome asks. If the popup closes during the prompt, reopen it to check the status. Open [Customize feed sections](./images/1.6.0/filters.png) to select the parts of each site to hide. You can also use **Settings** and then **Feed filters & quotes** on a new tab.
 
 - The mountain background on feed reminders changes at 5 a.m., 11 a.m., 5 p.m. and 8 p.m. local time. The scenery is drawn on your device. Turn on reduced motion in your operating system to stop the animation.
 - **Back to work** on a reminder takes you to the work link or your goal. If you have no active goal, it opens the goal editor.
@@ -91,7 +94,7 @@ In the toolbar popup, select **Choose sites to filter** or the current filtering
 
 Each video requires a three-minute wait. The timer only advances for the selected player while it is visible and the page has focus. Switching tabs or focusing the address bar pauses it. If several videos are present, select the countdown on the one you want. A poster without a playable source may stay at 03:00.
 
-When the wait ends, choose **Watch this video**. Reloading the page or switching the source starts a new wait. You can choose **Get back to work** at any time.
+When the wait ends, choose **Watch this video**. Opening the comments panel on the same identified Reel keeps your progress. Reloading the page or switching the source starts a new wait. You can choose **Get back to work** at any time.
 
 ## Change the reminders
 
@@ -99,7 +102,7 @@ Select the quote on a new tab, or press **Alt + Q** on a filtered feed. You can 
 
 Built-in feed prompts can reflect an active session, an unfinished goal or repeat visits. On the fifth visit to the same feed site within ten minutes, the visit count takes priority. Returning from another page on the site can count as a new visit. Switching tabs or asking for another quote does not. The examples of activities in the prompts are prewritten.
 
-To import a list, choose **New list**, name it, select **Import CSV** and use a UTF-8 file with `text,author` columns. Review the rows and choose **Save list**. Use **List options** to export a list. Your own quotes keep their original language. [Sources and translations](./credits.md#quotations)
+To import a list, choose **New list**, name it, select **Import CSV** and use a UTF-8 file with `text,author` columns. Review the rows and choose **Save list**. Use **List options** to export a list. Your own quotes keep their original language. If another tab changes the same list, export your draft as CSV before reopening the saved list. [Sources and translations](./credits.md#quotations)
 
 ## Update an unpacked installation
 
