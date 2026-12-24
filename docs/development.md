@@ -125,7 +125,7 @@ To restore a previous policy, revert the incorrect Pages commit in that checkout
 
 ### Publish the extension homepage
 
-The [product page](https://biendo27.github.io/attention_saver/focus/) lives under `focus/`. Use it for the repository homepage and the Store's Homepage URL. Keep the separate privacy URL at the site root. The [page source](./focus/index.html) uses static HTML, the extension icon and three English screenshots with sample data. The [sitemap](./sitemap.xml) lists both canonical pages.
+The [product page](https://biendo27.github.io/attention_saver/focus/) lives under `focus/`. Use it for the repository homepage and the Store's Homepage URL. Keep the separate privacy URL at the site root. The [page source](./focus/index.html) uses static HTML, the extension icon and English screenshots with sample data. The [sitemap](./sitemap.xml) lists both canonical pages.
 
 After the homepage PR merges, fetch origin. Use a clean checkout of the reviewed `origin/develop` commit and a separate worktree based on the latest `origin/gh-pages`. From the source checkout, set `pages` to the absolute path of the Pages worktree and run
 
