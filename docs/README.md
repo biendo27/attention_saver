@@ -2,23 +2,19 @@
 
 [Attention for Chrome](https://biendo27.github.io/attention_saver/focus/) puts a daily goal and a focus timer on your new tab. Start a Pomodoro session, then choose which feeds to hide. On YouTube, you can replace the home feed with your goal and keep the Subscriptions menu.
 
-[Install](#install-attention) · [Start a session](#start-a-focus-session) · [Filter feeds](#filter-feeds) · [Keyboard shortcuts](#keyboard-shortcuts) · [Privacy](./privacy.md) · [Development](./development.md) · [Credits](./credits.md)
+[Install](#install-attention) · [Support](https://github.com/biendo27/attention_saver/issues) · [Start a session](#start-a-focus-session) · [Filter feeds](#filter-feeds) · [Keyboard shortcuts](#keyboard-shortcuts) · [Privacy](https://biendo27.github.io/attention_saver/) · [Development](./development.md) · [Credits](./credits.md)
 
 ![A daily goal on the new tab, with the focus control at the top left and time spent focusing at the top right](./images/1.3.2/ready.jpg)
 
 ## Install Attention
 
-Use one copy at a time in desktop Chrome. If you already use a local build, read [how to switch installations](#switch-to-a-different-extension-id) before installing another copy.
+Use one copy at a time in desktop Chrome 120 or newer. If you already use a local build, read [how to switch installations](#switch-to-a-different-extension-id) before installing another copy.
 
-### From the Chrome Web Store
-
-After Google approves and publishes the extension, search the Chrome Web Store for **Attention**. Check that the publisher is **Attention** and that the listing links to [this privacy policy](https://biendo27.github.io/attention_saver/).
-
-Sign in with an [adult Google account](https://developer.chrome.com/docs/webstore/program-policies/explicit-material). The **Mature** rating reflects strong language in the feed reminders and Facebook video warnings. Select **Add to Chrome**, review the permissions and confirm. Chrome handles updates automatically. You can leave Developer mode off.
+We’re still verifying Chrome Web Store installation outside the publisher team. To try Attention now, use the local build below. The Store’s **Mature** rating reflects strong language in feed reminders and Facebook video warnings.
 
 ### With a local build
 
-1. [Build the extension](./development.md) or extract a ZIP from a trusted source into a folder you will keep. A fresh checkout contains the source. Running `pnpm release` produces the local installation folder `release/attention`.
+1. [Build from source](../README.md#try-it-locally) to create `release/attention` or extract a ZIP from a trusted source into a folder you will keep.
 2. Open `chrome://extensions/`, turn on **Developer mode** and choose **Load unpacked**. Select the folder that directly contains `manifest.json`. [Chrome’s illustrated instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
 3. Keep the folder in place. Moving it or changing profiles can give you a separate installation.
 
