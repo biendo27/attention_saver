@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/biendo27/attention_saver/security/advisories/new
+    about: Send suspected security problems directly to maintainers.
+  - name: Read the user guide
+    url: https://github.com/biendo27/attention_saver/blob/develop/docs/README.md
+    about: Check setup, permissions and common workflows.

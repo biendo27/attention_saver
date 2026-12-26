@@ -19,3 +19,6 @@ playwright-report/
 
 # Verified local installation and ZIP
 /release/
+
+# Private planning notes and reports
+/plans/

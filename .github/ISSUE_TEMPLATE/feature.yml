@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a change to Attention.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Search existing requests first. Use fictional examples and leave out personal information.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe where the current experience gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: For a site filter, explain what should disappear and what should remain usable.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried?
+      description: Include any workarounds or concerns about permissions or data sharing.
