@@ -588,6 +588,13 @@
     gap: 3px 1px;
   }
 }
+@media (max-width: 400px) {
+  /* Use part of the panel gutter so six hours still fit beside a classic scrollbar. */
+  .ai .ai-heat {
+    max-width: none;
+    margin-inline: -10px;
+  }
+}
 @media (forced-colors: active) {
   .ai .ai-heat button:enabled,
   .ai button[aria-current],

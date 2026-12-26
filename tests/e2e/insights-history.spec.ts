@@ -271,16 +271,23 @@ test('measured week can be traced from overview, heatmap, patterns and review at
       await button(page, 'Last 7 full days').click()
       await expect(page.getByText(/repeated 52 times/)).toContainText('48h 32m')
     }
-    for (const width of [375, 768, 1440]) {
+    for (const width of [360, 375, 768, 1440]) {
       await page.setViewportSize({ width, height: 890 })
       const overflow = await page.locator('dialog').evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(overflow, section + ' ' + width).toBeLessThanOrEqual(1)
       await capture(page, 'insights-' + section + '-' + width)
+      if (section === 'Patterns' && width <= 375) {
+        const cells = await page.locator('.ai-heat button').evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { width, height } = button.getBoundingClientRect()
+            return Math.min(width, height)
+          }),
+        )
+        expect(cells).toHaveLength(42)
+        expect(Math.min(...cells)).toBeGreaterThanOrEqual(44)
+      }
       if (section === 'Patterns' && width === 375) {
         const cell = page.locator('.ai-heat button:enabled').first()
-        const size = await cell.boundingBox()
-        expect(size?.width).toBeGreaterThanOrEqual(44)
-        expect(size?.height).toBeGreaterThanOrEqual(44)
         await cell.hover()
         await capture(page, 'insights-heat-hover')
         await page.locator('dialog').evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }))
