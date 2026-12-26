@@ -1,0 +1,105 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import { dayKey, previous, shift } from '../dates'
+import { comparable, filterHistory, metrics } from '../metrics'
+import { insights, type Change, type InsightStatus } from '../protocol'
+import type { Labels } from '../labels'
+import type { History, PageContext, Range, Rule, Segment, Settings } from '../types'
+
+export const pages = ['overview', 'activity', 'patterns', 'review', 'budgets', 'settings'] as const
+export type View = (typeof pages)[number]
+export type Selection = { title: string; rows: Pick<Segment, 'id' | 'start' | 'end'>[] }
+export type RuleEdit = { rule?: Rule; page?: PageContext }
+export type Report = Labels & {
+  status: InsightStatus
+  generation: number
+  settings: Settings
+  data: History
+  stats: ReturnType<typeof metrics>
+  prior: History
+  comparison?: number
+  today: string
+  range: Range
+  busy: boolean
+  target?: { type: 'alert' | 'visit'; id: string }
+  go: (view: View) => void
+  inspect: (title: string, rows: Segment[], combined?: Range) => void
+  edit: (options: RuleEdit) => void
+  save: (settings: Settings, options?: Omit<Change, 'settings'>) => Promise<void>
+  run: (fn: () => Promise<void>) => Promise<void>
+  changed: () => void
+  reload: () => void
+}
+export const ReportContext = createContext<Report | null>(null)
+export const useReport = () => useContext(ReportContext)!
+
+// Keep each message small. Old ranges have only day/site summaries. Read the
+// detailed portion in weekly batches and stop as soon as a different view wins.
+export async function readRange(range: Range, cancelled = () => false) {
+  const all: History = { segments: [], totals: [], deliveries: [] }
+  let generation: number | undefined
+  const cutoff = shift(dayKey(Date.now()), -90)
+  let from = range.from
+  while (from <= range.to && !cancelled()) {
+    const last = from <= cutoff ? cutoff : shift(from, 6)
+    const to = last < range.to ? last : range.to
+    const part = await insights({ op: 'query', range: { from, to } })
+    if (generation !== undefined && generation !== part.generation) throw Error('Conflict')
+    generation = part.generation
+    for (const item of part.segments) all.segments.push(item)
+    for (const item of part.totals) all.totals.push(item)
+    for (const item of part.deliveries) all.deliveries.push(item)
+    if (to === range.to) break
+    from = shift(to, 1)
+  }
+  if (generation === undefined) throw Error('No range')
+  return { ...all, generation }
+}
+// Only tracking and deletion controls are offered if history is unreadable.
+export function unavailableHistory(generation: number) {
+  const data: History = { segments: [], totals: [], deliveries: [] }
+  return { data, prior: data, comparison: undefined, stats: metrics(data), generation }
+}
+export function incompleteDays(status: InsightStatus | undefined) {
+  return status ? [...status.gaps, ...status.partial] : []
+}
+async function details(range: Range, incomplete: string[], cancelled: () => boolean) {
+  const before = previous(range)
+  const now = Date.now()
+  const from = range.to < dayKey(now) && range.from >= shift(dayKey(now), -89) ? before.from : range.from
+  const full = await readRange({ from, to: range.to }, cancelled)
+  const data = filterHistory(full, range)
+  const prior = filterHistory(full, before)
+  const stats = metrics(data)
+  const comparison = comparable(data, prior, range, before, now, incomplete)
+    ? stats.byGroup.wasted - metrics(prior).byGroup.wasted
+    : undefined
+  return { data, prior, comparison, stats, generation: full.generation }
+}
+export function useHistory(
+  range: Range,
+  version: number,
+  today: string,
+  status: InsightStatus | undefined,
+  refresh: number,
+  enabled: boolean,
+) {
+  const [last, set] = useState<{ key: string; value?: Awaited<ReturnType<typeof details>> }>()
+  const incomplete = incompleteDays(status)
+  const key = [range.from, range.to, version, today, status?.generation, incomplete.join(',')].join('/')
+  useEffect(() => {
+    if (!enabled) return
+    let cancelled = false
+    void details(range, incomplete, () => cancelled).then(
+      (value) => {
+        if (!cancelled) set({ key, value })
+      },
+      () => {
+        if (!cancelled) set({ key })
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [range.from, range.to, key, refresh, enabled])
+  return enabled && last?.key === key ? last : undefined
+}

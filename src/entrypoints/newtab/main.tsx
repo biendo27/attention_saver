@@ -7,8 +7,9 @@ import { useBackgroundPhoto } from '../../browser/use-background-photo'
 import { useAttention } from '../../browser/client'
 import { findCities, getWeather } from '../../browser/weather'
 
-const initialPanel =
-  location.hash === '#quotes'
+const initialPanel = /^#insights(?:\/|$)/.test(location.hash)
+  ? 'insights'
+  : location.hash === '#quotes'
     ? 'quotes'
     : location.hash === '#feeds'
       ? 'feeds'

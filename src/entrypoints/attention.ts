@@ -1,3 +1,5 @@
+import { identify } from '../insights/context'
+import { pageProof, proofAttributes, proofChanged } from '../insights/proof'
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 import { mountFeed } from '../feeds'
 import { mountVideoGuard } from '../video'
@@ -29,6 +31,27 @@ export default defineUnlistedScript(() => {
   let visit = 0
   let feedPath: string | undefined
   const abort = new AbortController()
+  const facebook = /(^|\.)facebook\.com$/.test(location.hostname)
+  let routeKey = ''
+  function context() {
+    const url = new URL(location.href)
+    return identify(url, pageProof(url, document))
+  }
+  function checkContext() {
+    if (!current?.contextRules || disposed) return
+    const key = JSON.stringify(context())
+    if (key === routeKey) return
+    routeKey = key
+    // Discard a scoped relaxation synchronously. The next worker reply must
+    // independently match the new location and visible source.
+    if (current.protection) render({ ...current, protection: undefined })
+    void refresh()
+  }
+  const observer = new MutationObserver((records) => {
+    if (proofChanged(records)) checkContext()
+  })
+  window.navigation?.addEventListener('currententrychange', checkContext, { signal: abort.signal })
+  window.addEventListener('popstate', checkContext, { signal: abort.signal })
   function visitPath() {
     const path = location.pathname.replace(/\/+$/, '') || '/'
     if (feedPath !== path) feedPath = undefined
@@ -54,13 +77,14 @@ export default defineUnlistedScript(() => {
   }
 
   // Hide and silence Facebook media before the service worker has even woken.
-  if (/(^|\.)facebook\.com$/.test(location.hostname)) {
+  if (facebook) {
     video = mountVideoGuard({ language: 'en', goal: null, returnToWork })
   }
 
   function stop() {
     if (disposed) return
     disposed = true
+    observer.disconnect()
     abort.abort()
     clearInterval(health)
     unwatch()
@@ -75,15 +99,42 @@ export default defineUnlistedScript(() => {
     if (disposed) return
     if (!snapshot) return stop()
     if (current && snapshot.revision < current.revision) return
+    const initialRules = !current?.contextRules && snapshot.contextRules
     current = snapshot
-    const { language, goal, preferences, quote, siteId } = snapshot
+    if (initialRules) {
+      observer.observe(document, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: proofAttributes,
+      })
+      queueMicrotask(checkContext)
+    } else if (!snapshot.contextRules) {
+      observer.disconnect()
+      routeKey = ''
+    }
+    const { language, goal, quote, siteId } = snapshot
+    const protection =
+      snapshot.protection && JSON.stringify(snapshot.protection.page) === JSON.stringify(context())
+        ? snapshot.protection
+        : undefined
+    const preferences =
+      protection?.feed === 'off'
+        ? { ...snapshot.preferences, enabled: false }
+        : protection?.feed === 'on'
+          ? { ...snapshot.preferences, snoozedUntil: 0 }
+          : snapshot.preferences
     const retryLabel = failed
       ? language === 'vi'
         ? 'Không mở được · Thử lại'
         : 'Couldn’t open · Retry'
       : undefined
     const videoView = { language, goal, returnToWork, retryLabel, theme: preferences.theme }
-    video?.update(videoView)
+    if (facebook && protection?.guard === 'off') {
+      video?.dispose()
+      video = undefined
+    } else if (facebook && !video) video = mountVideoGuard(videoView)
+    else video?.update(videoView)
     const view: FeedView = {
       ...videoView,
       preferences,
@@ -91,7 +142,12 @@ export default defineUnlistedScript(() => {
       siteId,
       async changeQuote(command) {
         const ticket = ++request
-        const result = await send({ kind: 'site-quote', command, expected: quote?.text })
+        const result = await send({
+          kind: 'site-quote',
+          command,
+          expected: quote?.text,
+          page: current?.contextRules ? context() : undefined,
+        })
         if (ticket === request) render(result)
       },
     }
@@ -117,6 +173,7 @@ export default defineUnlistedScript(() => {
       const snapshot = await send({
         kind: 'site-view',
         card,
+        page: current?.contextRules ? context() : undefined,
         visit: card ? visit : undefined,
       })
       // A newer request might itself lose the worker. Leave the day check pending
@@ -133,7 +190,19 @@ export default defineUnlistedScript(() => {
     }
   }
 
-  function notice(signal: SiteSignal) {
+  function notice(
+    signal: SiteSignal | { kind: 'attention-probe' },
+    sender: chrome.runtime.MessageSender,
+    reply: (data: unknown) => void,
+  ) {
+    if (signal.kind === 'attention-probe' && sender.id === chrome.runtime.id)
+      reply({
+        visible: !document.hidden,
+        document: 'filter',
+        navigation: 'filter',
+        page: context(),
+        media: 'none',
+      })
     if (signal.kind === 'attention-detach') stop()
     if (signal.kind === 'attention-refresh') void refresh()
     if (signal.kind === 'attention-activated' && needsQuote && !current?.quote) void refresh()

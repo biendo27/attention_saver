@@ -1,6 +1,4 @@
 import { defineConfig } from 'wxt'
-import { sites } from './src/feeds/catalog'
-import { originsFor, weatherOrigins } from './src/core/protocol'
 
 export default defineConfig({
   srcDir: 'src',
@@ -10,7 +8,8 @@ export default defineConfig({
     name: 'Attention',
     minimum_chrome_version: '120',
     permissions: ['storage', 'alarms', 'scripting', 'search'],
-    optional_host_permissions: [...sites.flatMap(originsFor), ...weatherOrigins],
+    optional_permissions: ['idle', 'notifications'],
+    optional_host_permissions: ['https://*/*', 'http://*/*'],
     action: { default_title: 'Attention' },
     content_security_policy: {
       extension_pages:

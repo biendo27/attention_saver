@@ -128,6 +128,7 @@ const labels = {
   tasks: ['Tasks', 'Công việc'],
   links: ['Quick links', 'Liên kết nhanh'],
   notes: ['Notes', 'Ghi chú'],
+  insights: ['Insights', 'Thống kê'],
   stats: ['Focus time', 'Thời gian tập trung'],
   task: ['New task', 'Việc mới'],
   editTask: ['Edit task', 'Sửa việc'],

@@ -1,0 +1,158 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { InsightsWorker } from '../../src/background/insights'
+import { restoreState } from '../../src/core/state'
+import { trackingOrigins } from '../../src/insights/access'
+import { identify } from '../../src/insights/context'
+import { dayKey, midnight, hour } from '../../src/insights/dates'
+import { initialSettings, policy } from '../../src/insights/rules'
+import { tick, type Cursor } from '../../src/insights/tracker'
+import type { Segment } from '../../src/insights/types'
+
+const now = midnight('2026-01-10') + hour
+const url = 'https://www.facebook.com/'
+const page = identify(new URL(url))
+const settings = { ...initialSettings, enabled: true, notifications: false }
+const sample = {
+  document: 'page',
+  navigation: '1',
+  tab: 2,
+  media: 'none' as const,
+  scopeVersion: 0,
+  page,
+  decision: policy(settings)(page).decision,
+}
+
+// Replay Chrome events inside an in-flight worker operation. The ledger
+// boundaries are observed here. The browser suite exercises actual IndexedDB.
+function browser(cursor?: Cursor) {
+  vi.useFakeTimers()
+  vi.setSystemTime(now)
+  const event = () => ({ addListener: vi.fn(), hasListener: () => false })
+  const focus = event(),
+    remove = event(),
+    idle = event()
+  const probe = vi.fn(async () => ({ ...sample, visible: true }))
+  const queryState = vi.fn(async () => 'active')
+  vi.stubGlobal('chrome', {
+    tabs: {
+      query: async () => [{ id: 2, url }],
+      get: async () => ({ active: true, url, windowId: 1 }),
+      sendMessage: probe,
+      onRemoved: remove,
+      onActivated: event(),
+      onUpdated: event(),
+    },
+    windows: {
+      getLastFocused: async () => ({ focused: true, id: 1 }),
+      WINDOW_ID_NONE: -1,
+      onFocusChanged: focus,
+    },
+    idle: { queryState, setDetectionInterval: vi.fn(), onStateChanged: idle },
+    storage: { session: { get: async () => ({ insightsSession: 'browser' }) } },
+    scripting: {
+      getRegisteredContentScripts: async () => [{ matches: trackingOrigins(settings), js: ['insights.js'] }],
+    },
+    permissions: { contains: async () => true },
+    alarms: { get: async () => undefined, create: vi.fn(), onAlarm: event() },
+  })
+  const worker = new InsightsWorker()
+  const writes: Segment[] = []
+  vi.spyOn(worker.ledger, 'load').mockResolvedValue({
+    settings,
+    checkpoint: { generation: 1, pruned: dayKey(now), cursor },
+  })
+  vi.spyOn(worker.ledger, 'read').mockResolvedValue({ deliveries: [], segments: [], totals: [] })
+  vi.spyOn(worker.ledger, 'record').mockImplementation(async (generation, step) => {
+    writes.push(...step.writes)
+    return { generation, pruned: dayKey(now), cursor: step.cursor, gaps: step.gap ? [dayKey(now)] : [] }
+  })
+  let queue = Promise.resolve()
+  function serial<T>(work: () => Promise<T>) {
+    const result = queue.then(work)
+    queue = result.then(
+      () => {},
+      () => {},
+    )
+    return result
+  }
+  worker.listen(serial)
+  const state = restoreState(undefined, now)
+  const boot = serial(() => worker.changed(state, 'boot', now))
+  const flush = async () => {
+    await boot
+    await queue
+    expect(worker.storageError).toBe(false)
+  }
+  return {
+    worker,
+    writes,
+    queryState,
+    probe,
+    flush,
+    focus: focus.addListener.mock.calls[0][0],
+    remove: remove.addListener.mock.calls[0][0],
+    idle: idle.addListener.mock.calls[0][0],
+  }
+}
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+it('a transient blur before foreground verification cannot create a phantom visit', async () => {
+  const app = browser()
+  app.probe.mockImplementationOnce(async () => {
+    vi.setSystemTime(now + 2)
+    app.focus(-1)
+    vi.setSystemTime(now + 7)
+    return { ...sample, visible: true }
+  })
+  await app.flush()
+  expect(app.writes).toEqual([])
+  expect(app.worker.checkpoint.cursor?.at).toBe(now + 7)
+  vi.setSystemTime(now + 1300)
+  app.focus(-1)
+  await app.flush()
+  expect(app.writes).toMatchObject([{ start: now + 7, end: now + 1300 }])
+})
+
+it('a delayed foreground check cannot swallow a queued loss of focus', async () => {
+  const app = browser()
+  app.probe.mockImplementationOnce(async () => {
+    vi.setSystemTime(now + 300)
+    return { ...sample, visible: true }
+  })
+  app.queryState.mockImplementationOnce(async () => {
+    vi.setSystemTime(now + 302)
+    app.focus(-1)
+    vi.setSystemTime(now + 305)
+    return 'active'
+  })
+  await app.flush()
+  expect(app.worker.checkpoint.cursor).toBeUndefined()
+  expect(app.writes).toMatchObject([{ start: now + 300, end: now + 302 }])
+  vi.setSystemTime(now + 9000)
+  app.focus(1)
+  await app.flush()
+  expect(app.worker.checkpoint.cursor?.tail.start).toBe(now + 9000)
+  expect(app.writes).toHaveLength(1)
+})
+
+for (const event of ['lock', 'close'] as const) {
+  it('closes the matching visit on ' + event + ' during worker startup', async () => {
+    const cursor = tick(undefined, sample, now - 2000).cursor!
+    cursor.session = 'browser'
+    const app = browser(cursor)
+    app.remove(1)
+    vi.setSystemTime(now + 100)
+    if (event === 'lock') app.idle('locked')
+    else app.remove(2)
+    vi.setSystemTime(now + 200)
+    app.focus(-1)
+    await app.flush()
+    expect(app.worker.checkpoint.cursor).toBeUndefined()
+    expect(app.worker.checkpoint.gaps).toEqual([])
+    expect(app.writes).toMatchObject([{ visit: cursor.tail.visit, start: now - 2000, end: now + 100 }])
+  })
+}

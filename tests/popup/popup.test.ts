@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { act } from 'react'
-import type { UiMessage } from '../../src/core/protocol'
+import type { InsightMessage } from '../../src/insights/protocol'
+import { uiVersion, type UiMessage } from '../../src/core/protocol'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -9,12 +10,14 @@ it('changes language, retries a denied grant and opens feed settings', async () 
   document.body.innerHTML = '<div id="root"></div>'
   const data = {
     schemaVersion: 2,
+    uiVersion,
     theme: 'system',
     revision: 1,
     language: 'en',
     sites: { facebook: { enabled: false, snoozedUntil: 0 } },
   }
-  const sendMessage = vi.fn(async (message: UiMessage) => {
+  const sendMessage = vi.fn(async (message: UiMessage | InsightMessage) => {
+    if (message.kind === 'insights' && message.body.op === 'popup') return { ok: true, data: null }
     if (message.kind === 'change') {
       data.revision++
       const action = message.action
@@ -31,7 +34,7 @@ it('changes language, retries a denied grant and opens feed settings', async () 
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('chrome', {
     tabs: { create },
-    storage: { onChanged: { addListener: vi.fn() } },
+    storage: { onChanged: { addListener: vi.fn(), removeListener: vi.fn() } },
     runtime: { sendMessage, getURL: (path: string) => 'chrome-extension://test/' + path },
   })
   await act(async () => {

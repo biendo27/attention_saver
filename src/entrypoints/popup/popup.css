@@ -255,3 +255,36 @@ p {
   text-wrap: balance;
   line-height: 1.3;
 }
+.quick-rule {
+  padding: var(--ui-space) 12px 0;
+  overflow-wrap: anywhere;
+}
+.quick-rule div {
+  display: flex;
+  align-items: center;
+}
+.quick-rule button {
+  padding: var(--ui-space);
+  width: auto;
+}
+.quick-rule button:first-child {
+  flex: 1;
+  color: var(--ui-accent);
+}
+.quick-rule button svg:last-child {
+  margin: auto;
+}
+.quick-rule label {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1.25fr);
+  align-items: center;
+  margin-top: 4px;
+  font-size: var(--ui-small);
+}
+.quick-rule select {
+  min-height: var(--ui-touch);
+  background: var(--ui-subtle);
+  border: 0;
+  border-radius: var(--ui-radius);
+  padding-inline: 8px;
+}

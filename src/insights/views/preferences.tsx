@@ -1,0 +1,337 @@
+import { useState } from 'react'
+import { ShieldCheck, Clock3, Globe2, ChevronRight, LockKeyhole } from 'lucide-react'
+import { insights } from '../protocol'
+import { grants } from '../access'
+import { normalizedSites } from '../rules'
+import { useReport } from './report'
+import { Rules, Categories } from './rules'
+import { Privacy } from './privacy'
+
+const split = (text: string) => {
+  try {
+    return normalizedSites(text.split(/[\s,;]+/).filter(Boolean))
+  } catch {
+    throw Error('Domain')
+  }
+}
+export function Tracking({ close }: { close?: () => void }) {
+  const { settings, t, status, run, busy, save, group, reload } = useReport()
+  const [mode, setMode] = useState(settings.mode)
+  const [include, setInclude] = useState(settings.include.join(', '))
+  const [exclude, setExclude] = useState(settings.exclude.join(', '))
+  const [idle, setIdle] = useState(settings.idleSeconds)
+  const daily = settings.budgets.find((b) => b.kind === 'all')!
+  const [minutes, setMinutes] = useState(daily.minutes)
+  const active = settings.enabled
+  const onboarding = !!close
+  async function enable() {
+    const next = {
+      ...settings,
+      mode,
+      enabled: true,
+      include: mode === 'selected' ? split(include) : [],
+      exclude: split(exclude),
+      idleSeconds: idle,
+      budgets: settings.budgets.map((b) => (b === daily ? { ...b, minutes } : b)),
+    }
+    if (mode === 'selected' && !next.include.length) throw Error('Domain')
+    if (!(await chrome.permissions.request(grants(next)))) throw Error('Permission denied')
+    try {
+      await save(next)
+    } catch (error) {
+      await insights({ op: 'cleanup' }).catch(() => {})
+      throw error
+    }
+  }
+  return (
+    <div className={onboarding ? 'ai-welcome' : 'ai-section'}>
+      <div className="ai-scope">
+        {onboarding ? (
+          <>
+            <span className="ai-kicker">
+              <ShieldCheck aria-hidden />
+              {t('Off by default · On this device', 'Mặc định tắt · Chỉ trên máy này')}
+            </span>
+            <h3>{t('Where did your time go?', 'Thời gian của bạn đi đâu?')}</h3>
+          </>
+        ) : (
+          <h3>{t('Tracking & access', 'Đo thời gian và quyền')}</h3>
+        )}
+        <p>
+          {t(
+            'See your active time in Chrome and trace it back to each visit. Only the focused window and visible tab count.',
+            'Xem thời gian dùng Chrome và truy lại từng lượt. Chỉ tính tab hiển thị trong cửa sổ đang dùng.',
+          )}
+        </p>
+        <ul>
+          <li>
+            <Globe2 aria-hidden />
+            {t(
+              'Site access identifies pages. Insights saves domains, sections and selected safe paths or IDs. It never imports Chrome history.',
+              'Quyền trang web giúp nhận diện trang. Thống kê lưu tên miền, khu vực và một số đường dẫn hoặc mã an toàn. Không nhập lịch sử Chrome.',
+            )}
+          </li>
+          <li>
+            <Clock3 aria-hidden />
+            {t(
+              'Idle detection pauses the clock when you step away. Visible video playback can still count. Private windows are excluded.',
+              'Quyền phát hiện không hoạt động giúp dừng đo khi bạn rời máy. Video đang phát và hiển thị vẫn có thể được tính. Bỏ qua cửa sổ ẩn danh.',
+            )}
+          </li>
+          <li>
+            <LockKeyhole aria-hidden />
+            {t(
+              'Details stay for 90 days. Daily totals by site and group remain until deleted. Site names still reveal browsing activity.',
+              'Giữ chi tiết 90 ngày. Tổng ngày theo tên miền và nhóm được giữ đến khi xóa. Tên miền vẫn tiết lộ hoạt động duyệt web.',
+            )}
+          </li>
+        </ul>
+        <p>
+          {t(
+            'Feed filters and Video Guard stay independent.',
+            'Lọc bảng tin và Khóa video hoạt động độc lập.',
+          )}
+        </p>
+        {status.remaining && (
+          <div className="ai-stack">
+            <p>
+              {t(
+                'Chrome still has unused access. Release it here to keep only the permissions your active features need.',
+                'Chrome còn giữ quyền chưa dùng. Thu hồi ở đây để chỉ giữ các quyền cần cho tính năng đang bật.',
+              )}
+            </p>
+            <button
+              className="ai-soft"
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await insights({ op: 'cleanup' })
+                  reload()
+                })
+              }
+            >
+              {t('Release unused access', 'Thu hồi quyền đo còn lại')}
+            </button>
+          </div>
+        )}
+        {!onboarding && (
+          <div className="ai-row">
+            <strong>{active ? t('Tracking on', 'Đang đo') : t('Tracking off', 'Đã tắt đo')}</strong>
+            <span>
+              {status.access
+                ? t('Site and idle access granted', 'Đã có quyền trang và phát hiện không hoạt động')
+                : t('Required access missing', 'Thiếu quyền đo')}
+            </span>
+            {active && (
+              <button
+                className="ai-danger"
+                disabled={busy}
+                onClick={() => run(() => save({ ...settings, enabled: false }))}
+              >
+                {t('Turn off tracking', 'Tắt đo')}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <form
+        className="ai-stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void run(enable)
+        }}
+      >
+        <label>
+          {t('Sites to measure', 'Trang cần đo')}
+          <select value={mode} onChange={(e) => setMode(e.target.value === 'all' ? 'all' : 'selected')}>
+            <option value="all">{t('All supported websites', 'Tất cả trang được hỗ trợ')}</option>
+            <option value="selected">{t('Only sites I choose', 'Chỉ các trang tôi chọn')}</option>
+          </select>
+        </label>
+        {mode === 'selected' && (
+          <label>
+            {t('Included domains', 'Tên miền cần đo')}
+            <textarea
+              required
+              value={include}
+              onChange={(e) => setInclude(e.target.value)}
+              placeholder="facebook.com, youtube.com"
+            />
+          </label>
+        )}
+        <label>
+          {t('Excluded domains (optional)', 'Tên miền loại trừ (tùy chọn)')}
+          <textarea
+            rows={2}
+            value={exclude}
+            onChange={(e) => setExclude(e.target.value)}
+            placeholder="example.org, mail.example.com"
+          />
+          <small>
+            {t(
+              'Separate domains with commas. Includes subdomains. Exclusions always win.',
+              'Phân cách bằng dấu phẩy. Gồm cả tên miền con. Luôn ưu tiên loại trừ.',
+            )}
+          </small>
+        </label>
+        <div className="ai-cols">
+          <label>
+            {group('wasted')} · {t('minutes per day', 'phút mỗi ngày')}
+            <input
+              type="number"
+              required
+              min={1}
+              max={1440}
+              value={minutes || ''}
+              onChange={(e) => setMinutes(+e.target.value)}
+            />
+          </label>
+          <label>
+            {t('Idle after (seconds)', 'Dừng sau (giây)')}
+            <input
+              type="number"
+              required
+              min={15}
+              max={3600}
+              value={idle || ''}
+              onChange={(e) => setIdle(+e.target.value)}
+            />
+          </label>
+        </div>
+        {onboarding && (
+          <small>
+            {t(
+              'Facebook and YouTube default to Wasted. Alerts start at 80% and 100%. Reminders use strong profanity by default. Adjust the language in Reminders. System alerts need separate permission.',
+              'Facebook và YouTube mặc định là Lãng phí. Cảnh báo ban đầu ở 80% và 100%. Mặc định có lời chửi tục ở mức gắt nhất. Bạn có thể chỉnh trong Lời nhắc. Thông báo hệ thống cần quyền riêng.',
+            )}
+          </small>
+        )}
+        <div className="ai-row">
+          <button className="ai-primary" disabled={busy}>
+            {active ? t('Save access settings', 'Lưu quyền đo') : t('Enable tracking', 'Bật đo thời gian')}
+            <ChevronRight aria-hidden />
+          </button>
+          {close && (
+            <button type="button" onClick={close} disabled={busy}>
+              {t('Not now', 'Để sau')}
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  )
+}
+function Reminders() {
+  const { settings, t, language, busy, run, save } = useReport()
+  const [values, set] = useState(settings)
+  const weekdays = Array.from({ length: 7 }, (_, i) =>
+    new Date(2023, 0, i + 1).toLocaleDateString(language, { weekday: 'long' }),
+  )
+  return (
+    <form
+      className="ai-stack ai-section"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void run(() => save(values))
+      }}
+    >
+      <h3>{t('Reviews & reminders', 'Lịch nhìn lại và lời nhắc')}</h3>
+      <p>
+        {t(
+          'A dot on the extension icon marks a review. Open Review to clear it. A weekly review replaces the daily one when both are due.',
+          'Dấu chấm trên biểu tượng báo đến giờ. Mở Nhìn lại để xóa dấu. Nếu trùng lịch, bản tuần thay cho bản ngày.',
+        )}
+      </p>
+      <div className="ai-cols">
+        <label className="ai-check">
+          <input
+            type="checkbox"
+            checked={values.dailyReview}
+            onChange={(e) => set({ ...values, dailyReview: e.target.checked })}
+          />
+          {t('Daily review', 'Nhìn lại mỗi ngày')}
+        </label>
+        <label>
+          {t('Weekly review', 'Nhìn lại mỗi tuần')}
+          <select value={values.weeklyDay} onChange={(e) => set({ ...values, weeklyDay: +e.target.value })}>
+            <option value={-1}>{t('Off', 'Tắt')}</option>
+            {weekdays.map((name, i) => (
+              <option key={name} value={i}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('Review time (local)', 'Giờ nhìn lại (giờ máy)')}
+          <select value={values.reviewHour} onChange={(e) => set({ ...values, reviewHour: +e.target.value })}>
+            {Array.from({ length: 24 }, (_, i) => (
+              <option key={i} value={i}>
+                {String(i).padStart(2, '0') + ':00'}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('Ask why after wasted minutes (0 turns off)', 'Hỏi lý do sau số phút lãng phí (0 để tắt)')}
+          <input
+            type="number"
+            required
+            value={values.askAfter}
+            min={0}
+            max={240}
+            onChange={(e) => set({ ...values, askAfter: +e.target.value })}
+          />
+        </label>
+        <label>
+          {t('Alert and review intensity', 'Độ gắt khi nhắc và nhìn lại')}
+          <select value={values.intensity} onChange={(e) => set({ ...values, intensity: +e.target.value })}>
+            {[0, 1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n}
+                {n === 0 ? t(' · Facts only', ' · Chỉ số liệu') : n === 5 ? t(' · Maximum', ' · Tối đa') : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="ai-check">
+          <input
+            type="checkbox"
+            checked={values.profanity}
+            onChange={(e) => set({ ...values, profanity: e.target.checked })}
+          />
+          {t('Allow profanity at maximum intensity', 'Cho phép chửi tục ở mức cao nhất')}
+        </label>
+      </div>
+      <div>
+        <button className="ai-primary" disabled={busy}>
+          {t('Save reminders', 'Lưu lời nhắc')}
+        </button>
+      </div>
+    </form>
+  )
+}
+export function Preferences({ tab, set }: { tab: number; set: (i: number) => void }) {
+  const { t, settings } = useReport()
+  const items = [
+    t('Access', 'Quyền đo'),
+    t('Rules', 'Quy tắc'),
+    t('Categories', 'Danh mục'),
+    t('Reminders', 'Lời nhắc'),
+    t('Export & delete', 'Xuất và xóa'),
+  ]
+  return (
+    <>
+      <div className="ai-row ai-subnav">
+        {items.map((name, i) => (
+          <button key={i} aria-pressed={tab === i} onClick={() => set(i)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div key={settings.revision}>
+        {[<Tracking />, <Rules />, <Categories />, <Reminders />, <Privacy />][tab]}
+      </div>
+    </>
+  )
+}

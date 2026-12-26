@@ -22,6 +22,9 @@ const warning = {
 export function createCover(full: boolean, leave: () => void, choose: () => void) {
   const host = document.createElement('attention-video-gate')
   host.style.cssText = full ? 'position:fixed;inset:0;z-index:2147483647' : 'position:absolute;z-index:10'
+  // The isolated tracking script can mount an alert inside this modal.
+  // The closed shadow tree and its contents stay inaccessible to the site.
+  const isolated = globalThis as typeof globalThis & { __attentionVideoDialog?: HTMLDialogElement }
   const root = host.attachShadow({ mode: 'closed' })
   const sheet = document.createElement('style')
   sheet.textContent = style
@@ -65,9 +68,11 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     if (modal && !modal.matches(':modal')) {
       if (modal.open) modal.close()
       modal.showModal()
+      isolated.__attentionVideoDialog = modal
     }
   }
   function remove() {
+    if (isolated.__attentionVideoDialog === modal) delete isolated.__attentionVideoDialog
     if (modal?.open) modal.close()
     host.remove()
   }

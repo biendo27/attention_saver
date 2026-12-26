@@ -1,6 +1,14 @@
 import '@fontsource-variable/inter/index.css'
 import './popup.css'
-import { ArrowUpRight, ChevronDown, ListFilter, Quote, SlidersHorizontal } from 'lucide-react'
+import { QuickRule } from './quick-rule'
+import {
+  ChartNoAxesCombined,
+  ArrowUpRight,
+  ChevronDown,
+  ListFilter,
+  Quote,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { usePopup } from '../../browser/client'
@@ -74,7 +82,7 @@ function Popup() {
     if (value !== language) void run(() => dispatch({ type: 'language', value }))
   }
 
-  function openPanel(panel: 'feeds' | 'quotes') {
+  function openPanel(panel: 'feeds' | 'quotes' | 'insights') {
     void run(() => chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#' + panel) }), 'tabFailed')
   }
 
@@ -176,7 +184,13 @@ function Popup() {
               )
             })}
           </div>
+          <QuickRule language={language} revision={state.revision} />
           <div className="destinations">
+            <button disabled={busy} onClick={() => openPanel('insights')}>
+              <ChartNoAxesCombined aria-hidden />
+              {language === 'vi' ? 'Thống kê' : 'Insights'}
+              <ArrowUpRight aria-hidden />
+            </button>
             <button className="settings" disabled={busy} onClick={() => openPanel('feeds')}>
               <SlidersHorizontal aria-hidden />
               {t.feeds}
