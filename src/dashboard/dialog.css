@@ -132,7 +132,7 @@ body:has(.ad-dialog[open]) {
   border-top: 1px solid var(--ui-line);
   padding-top: var(--ui-space);
 }
-.ad-dialog :is(input:not([type='checkbox'], [type='file']), select, textarea) {
+.ad-dialog :is(input:not([type='checkbox'], [type='file'], [type='radio']), textarea) {
   width: 100%;
   min-height: var(--ui-touch);
   min-width: 0;
@@ -144,7 +144,7 @@ body:has(.ad-dialog[open]) {
 .ad-dialog ::placeholder {
   color: var(--ui-muted);
 }
-.ad-dialog label > input:not([type='checkbox'], [type='file']) {
+.ad-dialog label > input:not([type='checkbox'], [type='file'], [type='radio']) {
   margin-top: 6px;
 }
 .ad-dialog textarea {
@@ -241,7 +241,7 @@ body:has(.ad-dialog[open]) {
   padding-top: 12px;
 }
 .ad-dialog .ad-units select {
-  width: 76px;
+  width: 84px;
 }
 .ad-option {
   width: 100%;

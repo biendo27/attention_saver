@@ -1,4 +1,4 @@
-import { button, expect, setGoal, state, test } from './browser'
+import { chooseVietnamese, button, expect, setGoal, state, test } from './browser'
 
 test('the daily question stays put while typing, and Enter saves then starts', async ({ app: { tab } }) => {
   const prompt = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
@@ -84,7 +84,7 @@ test('the cursor and draft survive a toolbar language change', async ({ app: { t
   const text = tab.getByRole('textbox', { name: 'What is your main goal for today?' })
   await text.fill('Viết nốt phần kết')
   const popup = await open('popup.html')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   const goal = tab.getByRole('textbox', { name: 'Hôm nay, điều gì quan trọng nhất?' })
   await tab.bringToFront()
   await expect(goal).toHaveValue('Viết nốt phần kết')

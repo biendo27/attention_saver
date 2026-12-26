@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { act } from 'react'
-import type { UiMessage } from '../../src/core/protocol'
+import type { InsightMessage } from '../../src/insights/protocol'
+import { uiVersion, type UiMessage } from '../../src/core/protocol'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -9,12 +10,14 @@ it('changes language, retries a denied grant and opens feed settings', async () 
   document.body.innerHTML = '<div id="root"></div>'
   const data = {
     schemaVersion: 2,
+    uiVersion,
     theme: 'system',
     revision: 1,
     language: 'en',
     sites: { facebook: { enabled: false, snoozedUntil: 0 } },
   }
-  const sendMessage = vi.fn(async (message: UiMessage) => {
+  const sendMessage = vi.fn(async (message: UiMessage | InsightMessage) => {
+    if (message.kind === 'insights' && message.body.op === 'popup') return { ok: true, data: null }
     if (message.kind === 'change') {
       data.revision++
       const action = message.action
@@ -26,29 +29,29 @@ it('changes language, retries a denied grant and opens feed settings', async () 
     }
     return { ok: true, data: structuredClone(data) }
   })
+  const disconnect = vi.fn()
+  const connect = vi.fn(() => ({ disconnect, onDisconnect: { addListener: vi.fn() } }))
   const create = vi.fn()
   const request = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('chrome', {
     tabs: { create },
-    storage: { onChanged: { addListener: vi.fn() } },
-    runtime: { sendMessage, getURL: (path: string) => 'chrome-extension://test/' + path },
+    storage: { onChanged: { addListener: vi.fn(), removeListener: vi.fn() } },
+    runtime: { connect, sendMessage, getURL: (path: string) => 'chrome-extension://test/' + path },
   })
   await act(async () => {
     await import('../../src/entrypoints/popup/main')
   })
-  const language = document.querySelector('select')!
+  const language = document.querySelector('[role=radiogroup]')!
+  const selected = () => language.querySelector<HTMLInputElement>('input:checked')?.value
   const click = async (selector: string) =>
     act(async () => {
       document.querySelector<HTMLElement>(selector)!.click()
     })
-  expect(language.value).toBe('en')
+  expect(selected()).toBe('en')
   expect(request).not.toHaveBeenCalled()
-  await act(async () => {
-    language.value = 'vi'
-    language.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-  expect(language.value).toBe('vi')
+  await click('input[value="vi"]')
+  expect(selected()).toBe('vi')
   expect(document.documentElement.lang).toBe('vi')
   expect(language.getAttribute('aria-label')).toBe('Ngôn ngữ')
   await click('button.summary')
@@ -61,4 +64,7 @@ it('changes language, retries a denied grant and opens feed settings', async () 
   expect(document.querySelector('[role=alert]')).toBeNull()
   await click('button.settings')
   expect(create).toHaveBeenCalledWith({ url: 'chrome-extension://test/newtab.html#feeds' })
+  expect(connect).toHaveBeenCalledWith({ name: 'attention-toolbar' })
+  window.dispatchEvent(new Event('pagehide'))
+  expect(disconnect).toHaveBeenCalledOnce()
 })

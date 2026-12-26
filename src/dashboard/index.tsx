@@ -1,5 +1,12 @@
-import { useState, useRef, useLayoutEffect } from 'react'
-import { Settings as Gear, ChevronRight, PanelsTopLeft, Scan, ArrowUpRight } from 'lucide-react'
+import { lazy, Suspense, useState, useRef, useLayoutEffect } from 'react'
+import {
+  Settings as Gear,
+  ChartNoAxesCombined,
+  ChevronRight,
+  PanelsTopLeft,
+  Scan,
+  ArrowUpRight,
+} from 'lucide-react'
 import { focusTotals } from '../core/state-clock'
 import { QuoteLine } from './quote-line'
 import { Collections, useQuoteEditor } from '../feeds/collections'
@@ -23,6 +30,8 @@ import './focus-clock.css'
 import './welcome.css'
 import './dialog.css'
 import './panels.css'
+
+const Insights = lazy(() => import('../insights/views'))
 
 export function Dashboard({
   state,
@@ -48,6 +57,7 @@ export function Dashboard({
   const links = useCollectionDrafts()
   const [panel, setPanel] = useState<Panel | null>(initialPanel ?? null)
   const quoteEditor = useQuoteEditor()
+  const viaSettings = useRef(false)
   const viaTools = useRef(false)
   const opener = useRef<HTMLElement | null>(null)
   const returnToGoal = useRef(false)
@@ -77,6 +87,7 @@ export function Dashboard({
     if (panel === 'notes') notes.flush()
     if (panel === 'quotes') quoteEditor.keep()
     setError(false)
+    viaSettings.current = panel === 'settings'
     viaTools.current = panel === 'tools'
     setPanel(next)
   }
@@ -121,7 +132,12 @@ export function Dashboard({
   }, [panel])
   const date = new Date(now)
   const wide = panel === 'feeds' || panel === 'quotes'
-  const parent = wide ? 'settings' : viaTools.current && panel && panel in toolItems ? 'tools' : null
+  const parent =
+    wide || (panel === 'insights' && viaSettings.current)
+      ? 'settings'
+      : viaTools.current && panel && panel in toolItems
+        ? 'tools'
+        : null
   const hasPanel = !!panel
   const commands = { t, run }
   const failure = error && (
@@ -210,7 +226,17 @@ export function Dashboard({
           onBack={panel === 'quotes' && quoteEditor.draft ? quoteEditor.back : undefined}
         >
           {failure}
-          {panel === 'feeds' ? (
+          {panel === 'insights' ? (
+            <Suspense
+              fallback={
+                <div className="ad-body" role="status">
+                  {language === 'vi' ? 'Đang tải…' : 'Loading…'}
+                </div>
+              }
+            >
+              <Insights language={language} close={() => show(null)} />
+            </Suspense>
+          ) : panel === 'feeds' ? (
             feedSettings
           ) : panel === 'quotes' ? (
             <Collections
@@ -242,6 +268,11 @@ export function Dashboard({
                   <button className="ad-option" onClick={() => show('feeds')}>
                     <PanelsTopLeft />
                     {t('feeds')}
+                    <ChevronRight />
+                  </button>
+                  <button className="ad-option" onClick={() => show('insights')}>
+                    <ChartNoAxesCombined />
+                    {t('insights')}
                     <ChevronRight />
                   </button>
                   <Settings

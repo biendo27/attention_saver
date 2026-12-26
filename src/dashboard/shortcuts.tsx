@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { Link2, ListChecks, NotebookPen, ChartColumn, Keyboard } from 'lucide-react'
+import { Link2, ListChecks, NotebookPen, ChartColumn, ChartNoAxesCombined, Keyboard } from 'lucide-react'
 import type { Translate } from './labels'
 
 export const toolItems = {
@@ -7,6 +7,7 @@ export const toolItems = {
   notes: { icon: NotebookPen, key: 'N' },
   links: { icon: Link2, key: 'L' },
   stats: { icon: ChartColumn, key: 'F' },
+  insights: { icon: ChartNoAxesCombined, key: 'I' },
   shortcuts: { icon: Keyboard, key: '?' },
 }
 export type Tool = keyof typeof toolItems
@@ -17,6 +18,7 @@ const keys = {
   tasks: toolItems.tasks.key,
   notes: toolItems.notes.key,
   links: toolItems.links.key,
+  insights: toolItems.insights.key,
   stats: toolItems.stats.key,
   weather: 'W',
   search: '/',

@@ -66,10 +66,12 @@ try {
   assert.equal(manifest.chrome_url_overrides.newtab, 'newtab.html')
   assert.deepEqual(manifest.permissions.sort(), ['alarms', 'scripting', 'search', 'storage'])
   assert(!manifest.host_permissions && !manifest.content_scripts && !manifest.externally_connectable)
-  assert(manifest.optional_host_permissions.every((origin) => /^https:\/\/[a-z0-9.-]+\/\*$/.test(origin)))
+  assert.deepEqual(manifest.optional_permissions.sort(), ['idle', 'notifications'])
+  assert.deepEqual(manifest.optional_host_permissions.sort(), ['http://*/*', 'https://*/*'])
   for (const file of [
     'site-opt-in.js',
     'attention.js',
+    'insights.js',
     'background.js',
     'newtab.html',
     'popup.html',

@@ -5,13 +5,23 @@ export const excludedRoute = () =>
   /^\/(?:messages|messenger|calls?|videochat|videocall|rooms|search)(?:\/|$)/i.test(location.pathname)
 
 export function exempt(video: HTMLVideoElement) {
-  return (
-    excludedRoute() ||
-    (typeof MediaStream !== 'undefined' && video.srcObject instanceof MediaStream) ||
-    !!video.closest(
-      '[contenteditable="true"],form,[role="dialog"]:has([contenteditable="true"][role="textbox"]):has(input[type=file]),[data-pagelet*="Chat"],[data-pagelet*="Messenger"],[data-pagelet*="Composer"],[data-pagelet*="Call"]',
+  if (excludedRoute() || (typeof MediaStream !== 'undefined' && video.srcObject instanceof MediaStream))
+    return true
+  if (
+    video.closest(
+      '[contenteditable="true"],form,[data-pagelet*="Chat"],[data-pagelet*="Messenger"],[data-pagelet*="Composer"],[data-pagelet*="Call"]',
     )
   )
+    return true
+  // Facebook post dialogs include one or more reply forms. File pickers in
+  // those forms belong to comments and cannot exempt the post's player.
+  const dialog = video.closest('[role="dialog"]')
+  if (!dialog) return false
+  const composerContains = (selector: string) =>
+    Array.from(dialog.querySelectorAll(selector)).some(
+      (field) => field.closest('form,[role="form"],[role="dialog"]') === dialog,
+    )
+  return composerContains('[contenteditable="true"][role="textbox"]') && composerContains('input[type=file]')
 }
 
 export const itemAttributes = [

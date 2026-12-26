@@ -1,14 +1,16 @@
 import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter/index.css'
+import { Recovery } from './recovery'
 import { Dashboard } from '../../dashboard'
 import { FeedSettings } from '../../feeds/settings'
 import { useBackgroundPhoto } from '../../browser/use-background-photo'
 import { useAttention } from '../../browser/client'
 import { findCities, getWeather } from '../../browser/weather'
 
-const initialPanel =
-  location.hash === '#quotes'
+const initialPanel = /^#insights(?:\/|$)/.test(location.hash)
+  ? 'insights'
+  : location.hash === '#quotes'
     ? 'quotes'
     : location.hash === '#feeds'
       ? 'feeds'
@@ -55,18 +57,7 @@ function NewTab() {
       chrome.tabs.onAttached.removeListener(onAttached)
     }
   }, [activate])
-  if (unavailable && !state) {
-    return (
-      <main style={{ textAlign: 'center', padding: '15vh 2rem', font: '1.1rem system-ui' }}>
-        <p>Couldn’t load your local data. / Không thể tải dữ liệu trên máy.</p>
-        <p>After an unpacked update, reload Attention at chrome://extensions/.</p>
-        <p lang="vi">Sau khi cập nhật bản cài thủ công, hãy tải lại Attention tại chrome://extensions/.</p>
-        <button style={{ padding: '1rem' }} onClick={read}>
-          Retry / Thử lại
-        </button>
-      </main>
-    )
-  }
+  if (unavailable && !state) return <Recovery read={read} reload={reload} />
   if (!state) return null
   document.documentElement.lang = state.language
   return (

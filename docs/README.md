@@ -24,7 +24,7 @@ The Store’s **Mature** rating reflects strong language in feed reminders and F
 
 ### First launch
 
-Pin Attention from Chrome’s Extensions menu. Open the [toolbar popup](./images/1.4.0/popup.png) to choose English or Vietnamese. Switching languages preserves the text you entered. Open a new tab and keep Attention’s page if Chrome asks. If another extension controls new tabs, disable that extension first.
+Pin Attention from Chrome’s Extensions menu. Open the toolbar popup and select **English** or **Tiếng Việt** next to the Attention logo. Switching languages preserves the text you entered. Open a new tab and keep Attention’s page if Chrome asks. If another extension controls new tabs, disable that extension first. [Insights](#review-time-in-chrome) stays off until you enable tracking.
 
 Feed filters and weather start off. You can use goals and the timer without granting access to any website. **Built-in feed reminders and Facebook video warnings contain profanity.** Your goal can appear on sites you choose to filter, so pick wording you are comfortable showing on screen. Read the [privacy policy](https://biendo27.github.io/attention_saver/) or its [offline copy](./privacy.md).
 
@@ -66,10 +66,46 @@ Click the tab background first if Chrome’s address bar has focus. Most shortcu
 | **Alt + Enter** | Set the selected task as today’s goal |
 | **Alt + ↑** / **Alt + ↓** | Move the focused task or link |
 | **F** · **W** | Open Focus time or Weather |
+| **I** | Open Insights |
 | **/** | Search the web with Chrome’s default provider. Press **Enter** to open results in another tab. |
 | **,** · **?** | Open Settings or Keyboard shortcuts |
 | **Esc** | Dismiss a menu or panel, or cancel a goal edit |
 | **Alt + Q** | Open quote options on a filtered feed |
+
+## Review time in Chrome
+
+**Insights is off by default on new and upgraded installations.** On a build that includes Insights, click the new tab background and press **I**, or open **Insights** in the toolbar popup. You can use it with every feed filter off.
+
+1. Choose **All supported sites** or **Only sites I choose**. Enter domains without paths. Each domain includes its subdomains. An exclusion always wins. Chrome can still grant access to an excluded site as part of a broader permission.
+2. Enter a daily **Wasted** budget. The initial value is 30 minutes. Select **Enable tracking** to request site access and idle detection. Choose **Not now** to leave tracking off.
+3. Choose whether to allow system notifications separately. At the default settings you get a warning at 24 minutes and another at 30 minutes, on a matching page and through Chrome if allowed. **Strong language can appear on a lock screen.** Choose **On page only** to decline. Change channels and limits under **Budgets**. A limit never blocks a site. If a native player is fullscreen, exit fullscreen to use the alert buttons.
+4. Under **Settings → Reminders**, adjust intensity, profanity, optional questions after long visits and the review schedule. Preview both thresholds for on-page and system alerts before saving. Click the alert text or use **Back to work** to return to your goal. The examples use the configured daily budget and send no notifications. Level 0 shows facts only. Level 5 can include explicit personal insults when profanity is enabled. These choices apply to Insights. Built-in feed quotes and Facebook video warnings have their own behavior.
+
+Only the visible tab in the focused Chrome window counts. Time pauses outside Chrome, while locked and by default after two minutes idle. Visible video playback can still count during idle time. A locked video is recorded separately from playback. Incognito windows, internal pages, unsupported pages and unverified intervals are skipped. A sleeping computer or a missing page response can leave gaps. Insights days start at local midnight. The goal and Focus day still start at 4 a.m.
+
+### Find and correct a visit
+
+**Overview** splits measured time into Valuable, Wasted, Neutral and Unclassified. The percentage uses all four groups. Select a total, a day or a source to open **Activity**.
+
+Search by site or section, filter by group or select **During Focus**. Vietnamese searches work with or without accents. Expand a row to see the original and current label, the matching rule and the preceding visit when observed. You can correct the whole visit, add a private note, mark it unplanned, record a reason or skip the question. Activity can split a single visit into several rows, for example when Focus ends.
+
+Facebook and YouTube start as Wasted. Other sites start as Unclassified. To make an exception for a particular group, profile or channel, open that source and check the scope shown in the popup before choosing **Mark valuable**. If Attention cannot verify the source, a broader section or site may be offered instead. Embedded links do not identify the page you are on. A group exception covers the same video when you click its player and Facebook opens it as a Reel in the same tab. The next Reel and direct links follow their own rules.
+
+Use **Settings → Rules** for finer control. A manual label wins, followed by a specific page, verified source, section and site, in that order. New rules apply going forward. Preview the number of affected segments before updating retained history. Manual labels are preserved. Change a supported feed or video control independently using **Edit rule**. Marking a verified Facebook group, page or profile Valuable allows its videos by default and leaves feed filtering unchanged. Use the popup switches to override either choice for that source. A manual label on a past visit does not change protection. If the source cannot be verified, the exception pauses. A filter must be enabled for that site before these controls apply.
+
+### Understand alerts and reviews
+
+**Patterns** shows when time was lost, site transitions, repeat visits and reasons you supplied. Missing answers stay unknown. In **Review**, the period picker offers **Last 7 full days** (ending yesterday) and **Previous week** (Monday through Sunday), as well as individual dates and custom ranges. When a comparison offers **View evidence**, the timeline shows each period’s subtotal. Select **Back to Review** to return to the same dates and reading position. The default reminder is at 8 p.m. local time, with a weekly check on Sunday. A dot on the extension icon signals a review. Comparisons require matching measurement rules and data on each day. When a day is incomplete because tracking started, stopped, changed scope or lost data, Attention omits comparisons and weekly projections that need it. Deleting part of a day has the same effect. Eight-hour workdays and a repeated week are illustrations based on measured time.
+
+When a review is due, a dot appears on the toolbar icon and **Review** shows **Today** or **Past week**. Open it to see the scheduled period. The weekly review covers the seven full days ending yesterday and takes precedence if both are due. You can still choose **Today** in the period picker.
+
+Choose **View evidence** on an alert to inspect the supporting activity. Clicking the reminder text or **Back to work** opens your current work link, goal or goal editor in a new tab. A click and a measured return are separate. A return requires observing the matching work link within five minutes. Chrome can accept a system notification while Do Not Disturb delays its display. Attention cannot tell whether you read it.
+
+### Stop tracking or delete history
+
+Open **Insights → Settings → Access** and select **Turn off tracking**. This keeps saved history. Filters can retain site access. If Chrome could not narrow a shared grant, select **Release unused access** and review the remaining permissions at `chrome://extensions/`.
+
+**Settings → Export & delete** offers a CSV or JSON preview for selected dates and an optional site. Delete one day, a site across all days or all activity. Deletion includes affected alerts, notes and older totals. Rules and budgets stay until you change them. The latest 90 local dates include details. Older dates retain only time by day, site and group. A site name can reveal browsing activity. See [optional Insights data](./privacy.md#optional-insights). If storage fails, a **!** badge warns that recording stopped. Free space or delete activity and check the status before retrying.
 
 ## Appearance and weather
 
@@ -81,26 +117,28 @@ When a forecast fails, Attention can show the last reading for that city and its
 
 ## Filter feeds
 
-In the toolbar popup, select **Choose sites to filter** or the current filtering status. Turn on a site and grant access when Chrome asks. If the popup closes during the prompt, reopen it to check the status. Open [Customize feed sections](./images/1.6.0/filters.png) to select the parts of each site to hide. You can also use **Settings** and then **Feed filters & quotes** on a new tab.
+In the toolbar popup, select **Choose sites to filter** or the current filtering status. Turn on a site and grant access when Chrome asks. If the popup closes during the prompt, reopen it to check the status. Select the filtering status again to return to the popup shortcuts. Open [Customize feed sections](./images/1.6.0/filters.png) to select the parts of each site to hide. You can also use **Settings** and then **Feed filters & quotes** on a new tab.
 
 - The mountain background on feed reminders changes at 5 a.m., 11 a.m., 5 p.m. and 8 p.m. local time. The scenery is drawn on your device. Turn on reduced motion in your operating system to stop the animation.
 - **Back to work** on a reminder takes you to the work link or your goal. If you have no active goal, it opens the goal editor.
-- **Pause filters** temporarily restores a feed. Choose a duration in the site’s filter settings. **Resume now** ends the pause early. Turn off the site entirely to revoke access.
+- **Pause filters** temporarily restores a feed. Choose a duration in the site’s filter settings. **Resume now** ends the pause early. Turn off the site to remove filter access. Insights can still use a site you have opted to measure.
 - On YouTube, control Explore and Subscriptions independently. On Facebook, you can hide Stories, Reels and Watch shortcuts, Marketplace or Gaming while keeping access to other parts of the site.
 
 ### Facebook video guard
 
 **Pausing the feed leaves the video guard on.** A video page gets a full-page warning. An embedded video gets a cover over the player so you can still read the surrounding post. Calls, Messenger and search have separate exemptions.
 
-Each video requires a three-minute wait. The timer only advances for the selected player while it is visible and the page has focus. Switching tabs or focusing the address bar pauses it. If several videos are present, select the countdown on the one you want. A poster without a playable source may stay at 03:00.
+A blocked video requires a three-minute wait. The timer only advances for the selected player while it is visible and the page has focus. Switching tabs or focusing the address bar pauses it. If several videos are present, select the countdown on the one you want. A poster without a playable source may stay at 03:00.
 
-When the wait ends, choose **Watch this video**. Opening the comments panel on the same identified Reel keeps your progress. Reloading the page or switching the source starts a new wait. You can choose **Get back to work** at any time.
+When the wait ends, choose **Watch this video**. Click the center of that player to continue in Facebook’s larger viewer. Attention checks the clip and its source before carrying the unlock across. If it cannot confirm a match, the guard stays on. Opening the comments on the same identified Reel keeps your progress. Reloading the page or switching videos starts a new wait unless another rule applies. You can choose **Get back to work** at any time.
 
 ## Change the reminders
 
 Select the quote on a new tab, or press **Alt + Q** on a filtered feed. You can skip or hide a line. Open [Quotes](./images/1.6.1/quotes.png) from the toolbar popup to restore hidden lines, turn off the built-in collection or add your own list. The **Quotes** switch in new-tab settings only controls the line on the new tab. Changing quote lists leaves Facebook’s video warning in place.
 
 Built-in feed prompts can reflect an active session, an unfinished goal or repeat visits. On the fifth visit to the same feed site within ten minutes, the visit count takes priority. Returning from another page on the site can count as a new visit. Switching tabs or asking for another quote does not. The examples of activities in the prompts are prewritten.
+
+In lists of more than 20 quotes, search by quote or author across all pages. Vietnamese searches work with or without accents. Edits stay in the draft as you change pages. If a row no longer matches, it stays visible until you change or clear the search. Follow the empty quote link to find a missing line before saving.
 
 To import a list, choose **New list**, name it, select **Import CSV** and use a UTF-8 file with `text,author` columns. Review the rows and choose **Save list**. Use **List options** to export a list. Your own quotes keep their original language. If another tab changes the same list, export your draft as CSV before reopening the saved list. [Sources and translations](./credits.md#quotations)
 
@@ -114,9 +152,9 @@ When you update from a version before 1.7, filters and weather turn off once. Re
 
 Treat a move from an unpacked copy to a Store copy with a different ID as a fresh installation.
 
-1. Pause or stop Focus. Export each custom quote list as CSV. Copy your goal, work link, tasks, completion marks, notes, links and preferences somewhere private. CSV exports contain only quotes and authors.
+1. Pause or stop Focus. Export each custom quote list as CSV. Copy your goal, work link, tasks, completion marks, notes, links and preferences somewhere private. Quote CSV files contain only quotes and authors. Save any Insights export you want to keep separately. Activity exports are reports and cannot restore visits or rules.
 2. Disable the old copy and keep its folder and profile. Reload filtered pages. Install the new copy and open a fresh tab.
-3. Import each list and compare names, quote counts and enabled lists. Re-enter the rest and grant site access again. Hidden quotes and focus history do not transfer automatically.
+3. Import each list and compare names, quote counts and enabled lists. Re-enter the rest and grant site access again. Hidden quotes, focus history, Insights settings and activity do not transfer automatically.
 4. Keep the old copy disabled until you are satisfied. To go back, disable the new copy, enable the old one and reload affected pages. **Uninstalling a copy deletes its local data.**
 
 ## Check filtering on your own account

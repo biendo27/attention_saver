@@ -1,4 +1,5 @@
 import {
+  chooseVietnamese,
   openSettings,
   test,
   expect,
@@ -10,6 +11,7 @@ import {
   state,
   permission,
 } from './browser'
+import { seedProfile } from './profile-fixtures'
 import { facebook, facebookPages, expectLocked, player } from './facebook'
 import { originsFor } from '../../src/core/protocol'
 import { sites } from '../../src/feeds/catalog'
@@ -41,7 +43,7 @@ test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows 
   await expect(page.getByRole('link', { name: 'Reels' })).toHaveCount(2)
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
@@ -159,7 +161,7 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   await setGoal(tab, goal, 'https://work.example/target')
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
@@ -255,9 +257,15 @@ test('group, profile, direct links, history, reinsertion and chat isolation', as
   await expectLocked(page)
   await page.evaluate(() => document.querySelector('attention-video-gate')!.remove())
   await expectLocked(page)
+  // Some versions need a native dialog around the closed shadow host.
+  await gate.evaluate((host) => host.closest('dialog')?.remove())
+  await expectLocked(page)
+  await expect(gate).toHaveCount(1)
+  await expect.poll(ui.seconds).toBeGreaterThan(0)
   for (const path of ['/messages/t/12', '/calls/21', '/search/posts/?q=abc']) {
     await go(path)
     await expect(gate).toHaveCount(0)
+    await expect(page.locator('dialog:modal')).toHaveCount(0)
     await expect(page.locator('video')).toHaveCSS('opacity', '1')
     await expect(page.locator('video')).toHaveJSProperty('muted', false)
   }
@@ -325,7 +333,7 @@ test('a late media source starts at three minutes, and a stale goal offers a saf
   await expect.poll(ui.seconds).toBeLessThan(180)
   // Reproduce an open page missing a change signal while its service worker was asleep.
   const old = await state(app.tab)
-  await app.tab.evaluate((data) => chrome.storage.local.set({ attention: data }), {
+  await seedProfile(app.tab, {
     ...old,
     revision: old.revision + 1,
     goal: { ...old.goal!, id: 'updated-goal', text: 'Latest priority' },

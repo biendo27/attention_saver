@@ -385,3 +385,29 @@ it('ignores unrelated links but resets on a transient change of the identifying 
   await Promise.resolve()
   expect(timer().textContent).toBe('03:00')
 })
+
+it('restores a detached full-screen dialog without resetting the current video wait', async () => {
+  const el = video()
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(40000)
+  const original = gates()[0]
+  const remaining = timer().textContent
+  original.remove()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(gates()).toHaveLength(1)
+  expect(timer().textContent).toBe(remaining)
+  expect(el.muted).toBe(true)
+})
+
+it('keeps a standalone post locked when the dialog has comment forms with file uploads', async () => {
+  history.replaceState(null, '', '/groups/other/posts/23/')
+  const dialog = document.createElement('div')
+  dialog.setAttribute('role', 'dialog')
+  dialog.innerHTML =
+    '<h2><a href="/groups/other/">Another source</a></h2><video src="/media"></video><form><div role="textbox" contenteditable="true"></div><input type="file"><video src="/upload"></video></form>'
+  document.body.append(dialog)
+  guard = mountVideoGuard(view)
+  const [post, preview] = dialog.querySelectorAll('video')
+  expect(post.muted).toBe(true)
+  expect(preview.muted).toBe(false)
+})

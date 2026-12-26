@@ -1,3 +1,8 @@
+import { readProfile, writeProfile } from './app-storage'
+import { valuableSource } from '../insights/rules'
+import { InsightsWorker } from './insights'
+import { unusedFilterOrigins } from '../insights/access'
+import type { InsightMessage } from '../insights/protocol'
 import type { AppState } from '../core/contracts'
 import {
   forecastOrigin,
@@ -47,10 +52,13 @@ function failure(action: NonNullable<Request['action']>, error: unknown) {
   return 'Invalid input'
 }
 
-async function transaction(event: Event, history: QuoteHistory, syncScripts: ReturnType<typeof scriptSync>) {
-  const local = chrome.storage.local
-  await local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
-  const { attention, quoteVisibility } = await local.get(['attention', 'quoteVisibility'])
+async function transaction(
+  event: Event,
+  history: QuoteHistory,
+  syncScripts: ReturnType<typeof scriptSync>,
+  insights?: InsightsWorker,
+) {
+  const { attention, quoteVisibility } = await readProfile()
   const now = Date.now()
   const before = restoreState(attention, now)
   let state = advance(before, now)
@@ -94,7 +102,7 @@ async function transaction(event: Event, history: QuoteHistory, syncScripts: Ret
   const stored = attention as Partial<AppState> | undefined
   const pruned = before.quotes !== state.quotes ? pruneVisibility(state, quoteVisibility) : undefined
   if (stored?.schemaVersion !== state.schemaVersion || stored.revision !== state.revision) {
-    await local.set({ attention: state, ...(pruned && { quoteVisibility: pruned }) })
+    await writeProfile({ attention: state, ...(pruned && { quoteVisibility: pruned }) })
     // An alarm or quote lookup can fail after the site change has committed.
     if (before.sites !== state.sites) syncScripts.invalidate()
   }
@@ -120,16 +128,40 @@ async function transaction(event: Event, history: QuoteHistory, syncScripts: Ret
       (wake === 'alarm' || wake === 'boot' || (scheduled !== undefined && scheduled <= now))) ||
     before.quotes !== state.quotes ||
     before.sites !== state.sites
+  if (insights) await insights.changed(state, wake, now).catch(() => insights.fail())
   await syncScripts(state, refresh, wake !== null && wake !== 'alarm', wake === 'install')
   if (denied) throw new CommandError(denied)
   if (inactive) return null
   if (action?.type === 'site' && action.patch.enabled === false) {
     const site = sites.find((entry) => entry.id === action.siteId)!
-    await chrome.permissions.remove({ origins: originsFor(site) })
+    const origins = unusedFilterOrigins(originsFor(site), insights?.settings)
+    if (origins.length) await chrome.permissions.remove({ origins })
   }
   if (start) await navigate(state, tabId)
   if (request.openQuotes) await chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#quotes') })
-  if (siteId) return snapshot(state, siteId, selection?.quote ?? null, now)
+  if (siteId) {
+    const view = snapshot(state, siteId, selection?.quote ?? null, now)
+    if (
+      insights &&
+      'message' in event &&
+      event.sender.url &&
+      (siteId === 'facebook' || siteId === 'youtube')
+    ) {
+      const site = siteId + '.com'
+      if (
+        insights.settings.rules.some(
+          (r) => r.site === site && (r.feed !== 'inherit' || r.guard !== 'inherit' || valuableSource(r)),
+        )
+      ) {
+        view.contextRules = true
+        const page = 'page' in event.message ? event.message.page : undefined
+        const href = event.sender.tab?.url ?? event.sender.url
+        if (page && new URL(href).origin === new URL(event.sender.url).origin)
+          view.protection = insights.protection(new URL(href), page)
+      }
+    }
+    return view
+  }
   if (request.popup) return popupView(state, now)
   if (selection)
     return { ...state, uiVersion, displayedQuote: selection.quote, hiddenQuotes: selection.hiddenQuotes }
@@ -140,13 +172,17 @@ export function installWorker() {
   const syncScripts = scriptSync()
   const history: QuoteHistory = new Map()
   let queue = Promise.resolve()
-  function enqueue(event: Event) {
-    const result = queue.then(() => transaction(event, history, syncScripts))
+  const insights = typeof indexedDB !== 'undefined' ? new InsightsWorker() : undefined
+  function serial<T>(job: () => Promise<T>) {
+    const result = queue.then(job)
     queue = result.then(
       () => {},
       () => {},
     )
     return result
+  }
+  function enqueue(event: Event) {
+    return serial(() => transaction(event, history, syncScripts, insights))
   }
   function wake(reason: 'boot' | 'alarm' | 'permissions' | 'install') {
     void enqueue({ wake: reason }).catch(() =>
@@ -154,7 +190,31 @@ export function installWorker() {
     )
   }
 
-  async function receive(message: UiMessage | SiteMessage, sender: chrome.runtime.MessageSender) {
+  async function receive(
+    message: UiMessage | SiteMessage | InsightMessage,
+    sender: chrome.runtime.MessageSender,
+  ) {
+    if (
+      message.kind === 'insights' ||
+      message.kind === 'insights-pulse' ||
+      message.kind === 'insights-action'
+    ) {
+      if (!insights) throw Error()
+      const at = Date.now()
+      try {
+        return { ok: true, data: await serial(() => insights.handle(message, sender, at)) }
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : ''
+        return {
+          ok: false,
+          error:
+            message.kind === 'insights' &&
+            ['Conflict', 'Permission denied', 'Duplicate rule or budget'].includes(reason)
+              ? reason
+              : 'Unavailable',
+        }
+      }
+    }
     // The native popup closes when Chrome shows a permission prompt. Start the
     // prompt here while the click is active and keep its continuation in the worker.
     if (
@@ -171,7 +231,14 @@ export function installWorker() {
       try {
         return { ok: true, data: await enqueue({ message, sender }) }
       } catch (error) {
-        await chrome.permissions.remove({ origins })
+        // A concurrent request or an earlier part of the transaction may
+        // already have committed the filter before a later operation failed.
+        await serial(async () => {
+          const { attention } = await readProfile()
+          if (restoreState(attention, Date.now()).sites[siteId].enabled) return
+          const release = unusedFilterOrigins(origins, insights?.settings)
+          if (release.length) await chrome.permissions.remove({ origins: release })
+        })
         throw error
       }
     }
@@ -208,5 +275,6 @@ export function installWorker() {
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === alarmName) wake('alarm')
   })
+  insights?.listen(serial)
   wake('boot')
 }

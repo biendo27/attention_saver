@@ -67,6 +67,7 @@ const labels = {
   filters: ['Feed filters', 'Bộ lọc'],
   quotes: ['Quotes', 'Trích dẫn'],
   name: ['Your name', 'Tên của bạn'],
+  optional: ['Optional', 'Không bắt buộc'],
   theme: ['Theme', 'Giao diện'],
   system: ['System', 'Theo hệ thống'],
   sun: ['Sunrise & sunset', 'Theo mặt trời'],
@@ -99,8 +100,8 @@ const labels = {
     'Khi bạn nhấn Tìm, Open-Meteo nhận nội dung tìm kiếm để tra cứu thành phố và thấy địa chỉ IP của bạn.',
   ],
   forecastNotice: [
-    'Turn on Weather to send your selected city’s coordinates to Open-Meteo for forecasts. Visible tabs check on opening, when you return or reconnect, and every 30 minutes. Open-Meteo sees your IP address.',
-    'Bật Thời tiết để gửi tọa độ thành phố đã chọn đến Open-Meteo và nhận dự báo. Tab đang hiển thị kiểm tra khi mở, khi bạn quay lại hoặc có mạng trở lại và mỗi 30 phút. Open-Meteo thấy địa chỉ IP của bạn.',
+    'When enabled, your selected city’s coordinates and IP address go to Open-Meteo. Visible tabs refresh on open, return, reconnection and every 30 minutes.',
+    'Khi bật, Open-Meteo nhận địa chỉ IP và tọa độ thành phố bạn chọn. Tab đang hiển thị cập nhật dự báo mỗi 30 phút, khi mở, khi bạn quay lại hoặc khi có mạng trở lại.',
   ],
   cityForecastNotice: [
     'Weather is on. Choosing a city sends its coordinates to Open-Meteo for forecasts.',
@@ -128,6 +129,7 @@ const labels = {
   tasks: ['Tasks', 'Công việc'],
   links: ['Quick links', 'Liên kết nhanh'],
   notes: ['Notes', 'Ghi chú'],
+  insights: ['Insights', 'Thống kê'],
   stats: ['Focus time', 'Thời gian tập trung'],
   task: ['New task', 'Việc mới'],
   editTask: ['Edit task', 'Sửa việc'],

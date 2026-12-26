@@ -22,6 +22,9 @@ const warning = {
 export function createCover(full: boolean, leave: () => void, choose: () => void) {
   const host = document.createElement('attention-video-gate')
   host.style.cssText = full ? 'position:fixed;inset:0;z-index:2147483647' : 'position:absolute;z-index:10'
+  // The isolated tracking script can mount an alert inside this modal.
+  // The closed shadow tree and its contents stay inaccessible to the site.
+  const isolated = globalThis as typeof globalThis & { __attentionVideoDialog?: HTMLDialogElement }
   const root = host.attachShadow({ mode: 'closed' })
   const sheet = document.createElement('style')
   sheet.textContent = style
@@ -32,6 +35,10 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     full && typeof HTMLDialogElement.prototype.showModal === 'function'
       ? document.createElement('dialog')
       : null
+  // Older Chrome can close the tab if the site removes a shadow host
+  // containing a native modal. Keep the modal outside on those versions.
+  // The goal, prompt and controls still live in the closed shadow root.
+  const shell = modal && !('closedBy' in HTMLDialogElement.prototype) ? modal : null
   section.setAttribute('aria-labelledby', 'title')
   const article = document.createElement('article')
   const title = document.createElement('strong')
@@ -51,24 +58,37 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   article.append(title, prompt, goal, footer)
   section.append(landscape(), article)
   if (modal) {
-    modal.setAttribute('aria-labelledby', 'title')
+    if (shell) {
+      shell.setAttribute('aria-label', 'Attention')
+      shell.style.cssText =
+        'all:initial!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important'
+    } else modal.setAttribute('aria-labelledby', 'title')
     modal.setAttribute('closedby', 'none')
     modal.addEventListener('cancel', (event) => event.preventDefault())
+    // Keep the site's bubbling player shortcuts from acting on dialog keys.
+    // Native button activation, Tab and browser shortcuts still work.
+    for (const event of ['keydown', 'keypress', 'keyup']) {
+      root.addEventListener(event, (key) => key.stopPropagation())
+    }
     section.tabIndex = -1
     section.autofocus = true
-    modal.append(section)
+    modal.append(shell ? host : section)
   }
-  root.append(sheet, modal ?? section)
+  root.append(sheet, shell ? section : (modal ?? section))
 
   function showFull() {
-    if (!host.isConnected) document.documentElement.append(host)
+    if (shell && !shell.isConnected) document.documentElement.append(shell)
+    if (!host.isConnected) (shell ?? document.documentElement).append(host)
     if (modal && !modal.matches(':modal')) {
       if (modal.open) modal.close()
       modal.showModal()
+      isolated.__attentionVideoDialog = modal
     }
   }
   function remove() {
+    if (isolated.__attentionVideoDialog === modal) delete isolated.__attentionVideoDialog
     if (modal?.open) modal.close()
+    shell?.remove()
     host.remove()
   }
   root.addEventListener('click', (e) => {

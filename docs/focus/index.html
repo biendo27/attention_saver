@@ -75,7 +75,7 @@
     header { border-bottom:1px solid var(--line) }
     footer { border-top:1px solid var(--line) }
     nav { gap:4px clamp(18px,3vw,40px); flex-wrap:wrap; font-size:.9375rem; font-weight:550 }
-    nav a { padding-block:6px; text-decoration:none }
+    nav a { display:inline-flex; align-items:center; min-height:44px; padding-block:6px; text-decoration:none }
     nav a:hover { text-decoration:underline }
     .brand { gap:11px; font-size:1.4rem; font-weight:750; letter-spacing:-.04em; text-decoration:none }
 
@@ -197,7 +197,11 @@
       <div>
         <details open>
           <summary>Which sites can Attention access?</summary>
-          <p>Site filters start off, and the goal and timer work without them. Chrome asks for access when you turn on a site. Turn that site off in Attention to remove its access.</p>
+          <p>Filters and time tracking start off. Chrome asks for access when you enable a filter or choose sites for Insights. A site can have permission for both. The goal and timer work without either.</p>
+        </details>
+        <details>
+          <summary>What does Insights save?</summary>
+          <p>On builds with Insights, you can choose specific sites or all supported sites and exclude domains. Activity stays in your Chrome profile. Visit details last 90 days. Daily totals by site and group remain until you delete them. See the <a href="../">privacy policy</a> for details and deletion controls.</p>
         </details>
         <details>
           <summary>Where are my goals and notes stored?</summary>
@@ -213,7 +217,7 @@
         </details>
         <details>
           <summary>Does it contain strong language?</summary>
-          <p>Yes. The built-in feed reminders and Facebook video warnings contain profanity. You can turn off the built-in quotes or write your own. That does not change the Facebook warnings, which appear only if you turn on the Facebook filter.</p>
+          <p>Yes. The built-in feed reminders and Facebook video warnings contain profanity. You can turn off the built-in quotes or write your own. Facebook warnings appear only with the Facebook filter. Insights has its own intensity and profanity controls. If you allow system notifications, strong language can appear on a lock screen.</p>
         </details>
         <details>
           <summary>What happens on Facebook?</summary>

@@ -82,6 +82,12 @@ export function button(page: Page | Locator, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
+export async function chooseVietnamese(popup: Page) {
+  const vietnamese = popup.getByRole('radio', { name: 'Tiếng Việt' })
+  await vietnamese.click()
+  await expect(vietnamese).toBeChecked()
+}
+
 export async function openSettings(page: Page) {
   await button(page, 'Settings').click()
   await button(page.getByRole('dialog'), 'Settings').click()
@@ -110,6 +116,14 @@ export function nativeKeys(...keys: string[]) {
     throw Error('Permission prompts require the isolated test display')
   }
   execFileSync('xdotool', ['key', '--delay', '90', ...keys], { timeout: 2500 })
+}
+
+// A programmatically opened tab can leave the address bar selected.
+// Require real page focus before timing a foreground video.
+export async function focusPlayer(page: Page, session: CDPSession) {
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
+  if (!(await page.evaluate(() => document.hasFocus()))) nativeKeys('Escape')
+  await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true)
 }
 
 // Neither Chrome UI nor a closed shadow tree can be controlled with a page locator.

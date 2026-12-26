@@ -29,7 +29,25 @@ test('editor', async ({ app: { tab, open } }) => {
       await seed(tab, count, running)
       const page = await open('newtab.html#quotes')
       await page.locator('.af-row').filter({ hasText: 'Bench' }).getByRole('button').click()
-      await page.getByRole('menuitem', { name: /Edit/ }).click()
+      const edit = page.getByRole('menuitem', { name: /Edit/ })
+      await edit.evaluate((node) =>
+        node.addEventListener(
+          'click',
+          () => {
+            performance.mark('editor-open')
+            function measured() {
+              if (!document.querySelector('.af-quotes textarea')?.getClientRects().length) {
+                requestAnimationFrame(measured)
+                return
+              }
+              performance.measure('editor-ready', 'editor-open')
+            }
+            requestAnimationFrame(measured)
+          },
+          { once: true },
+        ),
+      )
+      await edit.click()
       const field = page.locator('.af-quotes textarea').first()
       await field.focus()
       const samples = await field.evaluate(async () => {
@@ -62,7 +80,10 @@ test('editor', async ({ app: { tab, open } }) => {
         }
       })
       expect(await field.inputValue()).toContain('ế')
-      console.log('EDITOR', JSON.stringify({ count, running, updated, samples }))
+      const ready = await page.evaluate(() => performance.getEntriesByName('editor-ready')[0].duration)
+      const mounted = await page.locator('.af-quotes textarea').count()
+      expect(updated).toEqual({ idle: 0, input: 1 })
+      console.log('EDITOR', JSON.stringify({ count, running, ready, mounted, updated, samples }))
       await page.close()
     }
 })

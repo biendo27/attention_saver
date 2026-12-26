@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import { send, type SiteSignal, type SiteSnapshot } from '../../src/core/protocol'
+import { send, sendPopup, uiVersion, type SiteSignal, type SiteSnapshot } from '../../src/core/protocol'
 
 vi.mock('wxt/utils/define-unlisted-script', () => ({
   defineUnlistedScript: (callback: () => void) => callback,
@@ -82,6 +82,13 @@ it('blocks stale worker settings before a new tab can resume forecasts', async (
   sendMessage.mockResolvedValueOnce({
     ok: true,
     data: { schemaVersion: 2, uiVersion: 1, prefs: { showWeather: false } },
+  })
+  await expect(send({ kind: 'read' })).rejects.toThrow('Reload Attention')
+  sendMessage.mockResolvedValueOnce({ ok: true, data: { schemaVersion: 2, sites: {}, theme: 'system' } })
+  await expect(sendPopup({ kind: 'read' })).rejects.toThrow('Reload Attention')
+  sendMessage.mockResolvedValueOnce({
+    ok: true,
+    data: { schemaVersion: 2, uiVersion, prefs: { showWeather: false } },
   })
   await expect(send({ kind: 'read' })).resolves.toMatchObject({ prefs: { showWeather: false } })
 })
