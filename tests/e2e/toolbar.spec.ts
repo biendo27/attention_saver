@@ -163,18 +163,27 @@ test('all site controls fit together in Vietnamese without nested scrolling', as
   const summary = button(page, 'Chọn trang cần lọc')
   await summary.focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link')).toBeFocused()
-  for (let i = 0; i < 12; i++) {
-    await page.keyboard.press('Tab')
-    const item = controls.nth(i)
+  const link = page.getByRole('link')
+  const verifyFocus = async (item: typeof link) => {
     await expect(item).toBeFocused()
     await expect(item).toBeInViewport({ ratio: 1 })
     const boundary = (await summary.boundingBox())!
     expect((await item.boundingBox())!.y).toBeGreaterThanOrEqual(boundary.y + boundary.height)
   }
+  await verifyFocus(link)
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    await verifyFocus(controls.nth(i))
+  }
   await expect(controls.last()).toBeInViewport({ ratio: 1 })
   await expect(button(page, 'Chọn trang cần lọc')).toBeInViewport({ ratio: 1 })
-  await controls.last().press('Escape')
+  for (let i = 10; i >= 0; i--) {
+    await page.keyboard.press('Shift+Tab')
+    await verifyFocus(controls.nth(i))
+  }
+  await page.keyboard.press('Shift+Tab')
+  await verifyFocus(link)
+  await link.press('Escape')
   await expect(button(page, 'Chọn trang cần lọc')).toBeFocused()
   await expect(button(page, 'Thống kê')).toBeVisible()
 })

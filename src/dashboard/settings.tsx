@@ -7,12 +7,15 @@ import { CityPicker, SavedCity } from './weather'
 
 type Props = Commands & Pick<DashboardProps, 'findCities'> & { prefs: Preferences }
 type Field = 'name' | 'focusMinutes' | 'breakMinutes'
+const fitsContent = globalThis.CSS?.supports?.('field-sizing: content')
 
 function PreferenceField({ field, prefs, t, run }: Omit<Props, 'findCities'> & { field: Field }) {
   const max = field === 'focusMinutes' ? 180 : 60
   const number = field !== 'name'
   const [draft, setDraft] = useState<string | null>(null)
   const value = draft ?? String(prefs[field])
+  // Chrome 120 uses a fixed intrinsic input width even for a two-letter name.
+  const width = number || fitsContent ? undefined : `calc(${(value || t('optional')).length * 1.25}ch + 2rem)`
   const [invalid, setInvalid] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
@@ -47,6 +50,7 @@ function PreferenceField({ field, prefs, t, run }: Omit<Props, 'findCities'> & {
         name={field}
         type={number ? 'number' : 'text'}
         placeholder={number ? undefined : t('optional')}
+        style={{ width }}
         maxLength={number ? undefined : 60}
         min={number ? 1 : undefined}
         max={number ? max : undefined}

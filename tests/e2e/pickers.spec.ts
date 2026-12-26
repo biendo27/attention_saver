@@ -76,3 +76,22 @@ test('a long group name fits a narrow filter and keyboard selection remains loca
   await checkPicker(group, 'group-open')
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
 })
+
+test('the final date option stays reachable on a short window at large zoom', async ({ app: { tab } }) => {
+  await enable(tab)
+  // A 728 by 836 content area at 200% browser zoom.
+  await tab.setViewportSize({ width: 364, height: 418 })
+  await tab.keyboard.press('i')
+  const period = tab.getByRole('combobox', { name: 'Period', exact: true })
+  await period.selectOption('custom')
+  if (await tab.evaluate(() => CSS.supports('appearance', 'base-select'))) {
+    await checkPicker(period, 'period-short')
+  } else {
+    await period.focus()
+    await period.press('Home')
+    await expect(period).toHaveValue('today')
+    await period.press('End')
+    await expect(period).toHaveValue('custom')
+  }
+  await expect(tab.getByLabel('From', { exact: true })).toBeVisible()
+})

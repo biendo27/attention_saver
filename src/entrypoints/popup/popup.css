@@ -117,8 +117,10 @@ small {
 #af-notice a {
   display: inline-block;
 }
-#site-list button {
-  scroll-margin-block-start: 72px;
+#site-list button,
+#af-notice a {
+  /* Keep keyboard focus clear of the sticky summary and the bottom edge. */
+  scroll-margin-block: 72px 8px;
 }
 #site-list button {
   gap: 5px;
