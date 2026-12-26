@@ -91,12 +91,17 @@ jobs:
         if: steps.scope.outputs.mode != 'docs'
       - name: Check rendered Pages
         if: steps.scope.outputs.mode == 'pages' || steps.scope.outputs.mode == 'full'
+        timeout-minutes: 3
+        shell: bash
         run: |
-          if ! command -v pandoc; then
-            sudo apt-get update
-            sudo apt-get install -y pandoc
-          fi
-          node scripts/check-pages.mjs
+          # Use the upstream release rather than refreshing the entire apt index for Pages.
+          tools=$(mktemp -d)
+          curl --fail --silent --show-error --location --max-time 45 --retry 1 \
+            https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-linux-amd64.tar.gz \
+            -o "$tools/pandoc.tar.gz"
+          echo "b1b952cf00581713d9141f571b1855bc40fc766061ea97e51bba6f48efa0ddac  $tools/pandoc.tar.gz" | sha256sum -c -
+          tar -xzf "$tools/pandoc.tar.gz" -C "$tools" --strip-components=2 pandoc-3.15/bin/pandoc
+          PATH="$tools:$PATH" node scripts/check-pages.mjs
       - name: Verify tooling and package the extension
         if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
         run: |
