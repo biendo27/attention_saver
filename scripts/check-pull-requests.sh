@@ -11,6 +11,7 @@ gh api --paginate "$repo/pulls?state=open&per_page=100" --jq '
 declare -A verdict=()
 while IFS=$'\t' read -r number target base source head owner; do
   [[ $number =~ ^[0-9]+$ && $head =~ ^[a-f0-9]{40}$ && $base =~ ^[a-f0-9]{40}$ ]]
+  if [[ -n ${POLICY_HEAD:-} && $POLICY_HEAD != "$head" ]]; then continue; fi
   if ! git cat-file -e "$head^{commit}" 2>/dev/null; then
     git fetch --no-tags origin "refs/pull/$number/head"
   fi

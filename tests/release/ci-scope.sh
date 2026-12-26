@@ -49,3 +49,12 @@ GITHUB_SHA=HEAD~3 check docs false
 GITHUB_REF=refs/heads/main check full true
 GITHUB_REF=refs/tags/v2.0.0 check full true
 GITHUB_EVENT_NAME=workflow_dispatch check full true
+export GITHUB_EVENT_NAME=pull_request
+BASE_SHA=$HEAD_SHA
+mkdir -p .github/workflows
+touch .github/workflows/pr-title.yml
+HEAD_SHA=$(commit)
+check automation false
+touch .github/workflows/ci.yml
+HEAD_SHA=$(commit)
+check full false

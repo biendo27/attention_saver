@@ -82,6 +82,10 @@ class Coverage(unittest.TestCase):
         for patch, ok in [({}, True), ({'RESULT': 'failure'}, False), ({'RESULT': 'cancelled'}, False),
                           ({'PREPARED': 'skipped'}, False), ({'LANES': '[]', 'RESULT': 'skipped'}, False),
                           ({'LANES': '["1/2"]'}, False), ({'LANES': ''}, False),
+                          (dict(LANES='[]', RESULT='skipped', CANDIDATE='false', SKIP=''), False),
+                          (dict(LANES='[]', RESULT='skipped', CANDIDATE='false', SKIP='tools'), True),
+                          (dict(LANES='[]', RESULT='skipped', CANDIDATE='false', SKIP='reuse-1',
+                                GITHUB_EVENT_NAME='pull_request'), False),
                           ({'MODE': 'quick', 'CANDIDATE': 'false', 'RESULT': 'skipped'}, False),
                           ({'MODE': 'docs', 'CANDIDATE': 'false', 'RESULT': 'skipped'}, True)]:
             proc = subprocess.run(['bash', '-eo', 'pipefail', '-c', command], capture_output=True,

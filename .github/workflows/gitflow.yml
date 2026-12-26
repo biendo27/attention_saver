@@ -5,7 +5,9 @@ on:
   # Refresh from the default branch without privileged PR event execution.
   workflow_run:
     workflows: [CI]
-    types: [requested, completed]
+    types: [requested]
+  schedule:
+    - cron: '43 3 * * *'
   workflow_dispatch:
 
 # Never run a PR checkout or install its dependencies with these permissions.
@@ -15,9 +17,10 @@ permissions:
   statuses: write
 concurrency:
   group: attention-branch-policy
-  cancel-in-progress: false
+  queue: max
 jobs:
   policy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
     name: Refresh branch protection
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -29,5 +32,6 @@ jobs:
           persist-credentials: false
       - name: Recheck open pull requests against production policy
         env:
+          POLICY_HEAD: ${{ github.event.workflow_run.head_sha }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/check-pull-requests.sh

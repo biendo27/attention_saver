@@ -3,13 +3,14 @@
 set -euo pipefail
 
 classify() {
-  local before=$1 after=$2 paths path mode=docs
+  local before=$1 after=$2 paths path mode=docs automation=false
   paths=$(mktemp)
   if ! git diff --no-renames --name-only -z "$before" "$after" -- > "$paths" || [[ ! -s $paths ]]; then
     mode=full
   else
     while IFS= read -r -d '' path; do
       case "$path" in
+        .github/workflows/pr-labels.yml|.github/workflows/pr-title.yml|.github/workflows/dependency-base.yml) automation=true ;;
         docs/focus/*|docs/images/*|docs/privacy-page.html|docs/privacy.md|docs/sitemap.xml) mode=pages ;;
         README.md|AGENTS.md|.gitignore|docs/*.md|.github/ISSUE_TEMPLATE/*.yml|.github/CODEOWNERS|.github/release.yml|.github/dependabot.yml) ;;
         *) mode=full; break ;;
@@ -17,6 +18,9 @@ classify() {
     done < "$paths"
   fi
   rm -f "$paths"
+  if [[ $automation == true ]]; then
+    if [[ $mode == docs ]]; then mode=automation; else mode=full; fi
+  fi
   echo "$mode"
 }
 
