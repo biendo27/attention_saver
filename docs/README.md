@@ -97,6 +97,8 @@ Use **Settings → Rules** for finer control. A manual label wins, followed by a
 
 **Patterns** shows when time was lost, site transitions, repeat visits and reasons you supplied. Missing answers stay unknown. In **Review**, the period picker offers **Last 7 full days** (ending yesterday) and **Previous week** (Monday through Sunday), as well as individual dates and custom ranges. When a comparison offers **View evidence**, the timeline shows each period’s subtotal. Select **Back to Review** to return to the same dates and reading position. The default reminder is at 8 p.m. local time, with a weekly check on Sunday. A dot on the extension icon signals a review. Comparisons require matching measurement rules and data on each day. When a day is incomplete because tracking started, stopped, changed scope or lost data, Attention omits comparisons and weekly projections that need it. Deleting part of a day has the same effect. Eight-hour workdays and a repeated week are illustrations based on measured time.
 
+When a review is due, a dot appears on the toolbar icon and **Review** shows **Today** or **Past week**. Open it to see the scheduled period. The weekly review covers the seven full days ending yesterday and takes precedence if both are due. You can still choose **Today** in the period picker.
+
 An on-page alert can open the supporting activity. **Back to work** opens your current work link, goal or goal editor in a new tab. A click and a measured return are separate. A return requires observing the matching work link within five minutes. Chrome can accept a system notification while Do Not Disturb delays its display. Attention cannot tell whether you read it.
 
 ### Stop tracking or delete history

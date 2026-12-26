@@ -108,7 +108,6 @@
 .ai button:disabled {
   cursor: default;
 }
-.ai .ai-dot,
 .ai :is(.ai-groups, .ai-item) i {
   display: inline-block;
   flex: none;
@@ -117,9 +116,14 @@
   border-radius: 50%;
   margin-right: var(--ui-space);
 }
-.ai .ai-dot {
-  background: var(--ai-waste);
-  margin: 0;
+.ai .ai-reminder {
+  border-radius: 6px;
+  padding: 2px 6px;
+  color: var(--ui-accent);
+  background: var(--ui-active);
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 640;
 }
 .ai .ai-row {
   gap: 12px;
@@ -587,6 +591,9 @@
   }
 }
 @media (max-width: 600px) {
+  .ai .ai-reminder {
+    order: -1;
+  }
   .ai nav button {
     gap: 4px;
     font-size: var(--ai-small);

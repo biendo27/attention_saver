@@ -334,6 +334,10 @@ export default function Insights({ language, close }: { language: Language; clos
         }
       : undefined
   const showRange = view !== 'budgets' && (view !== 'settings' || settingsTab === 4 || !valid)
+  const reminder =
+    due === 'weekly'
+      ? t('Weekly review due', 'Đến giờ nhìn lại tuần qua')
+      : t('Daily review due', 'Đến giờ nhìn lại hôm nay')
   const choose = (period: Period, selected: Range) => {
     reset()
     if (period === 'custom') setCustom(selected)
@@ -354,12 +358,20 @@ export default function Insights({ language, close }: { language: Language; clos
         <nav aria-label={t('Insights sections', 'Mục thống kê')}>
           {pages.map((key) => {
             const Icon = icons[key]
+            const pending = key === 'review' && due
             return (
-              <button key={key} aria-current={key === view ? 'page' : undefined} onClick={() => go(key)}>
-                <Icon aria-hidden />
+              <button
+                key={key}
+                aria-current={key === view ? 'page' : undefined}
+                title={pending ? reminder : undefined}
+                onClick={() => go(key)}
+              >
+                {!pending && <Icon aria-hidden />}
                 {t(...names[key])}
-                {key === 'review' && due && (
-                  <span className="ai-dot" title={t('Review due', 'Đến giờ nhìn lại')} />
+                {pending && (
+                  <span className="ai-reminder" aria-hidden>
+                    {pending === 'weekly' ? t('Past week', 'Tuần qua') : t('Today', 'Hôm nay')}
+                  </span>
                 )}
               </button>
             )

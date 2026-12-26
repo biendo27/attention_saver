@@ -200,7 +200,9 @@ test('measured week can be traced from overview, heatmap, patterns and review at
   app,
 }) => {
   const { tab, open } = app
-  await enable(tab)
+  const { settings } = await enable(tab)
+  // A scheduled review deliberately changes the range when opened.
+  await save(tab, { ...settings, dailyReview: false, weeklyDay: -1 })
   const rows: Segment[] = []
   for (let i = -7; i <= 0; i++) {
     const day = shift(today, i)
