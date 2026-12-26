@@ -136,7 +136,11 @@ it('keeps manual, exact page, scope, area and site precedence separate from two 
       for (const category of ['valuable', 'wasted', 'neutral', 'unclassified'] as const) {
         const rule = { ...exception, category, feed: feedSwitch, guard }
         const result = policy({ ...config, rules: [rule] })(group)
-        expect(result).toMatchObject({ decision: { group: category }, feed: feedSwitch, guard })
+        expect(result).toMatchObject({
+          decision: { group: category },
+          feed: feedSwitch,
+          guard: category === 'valuable' && guard === 'inherit' ? 'off' : guard,
+        })
       }
     }
 })
@@ -353,4 +357,30 @@ it('searches exactly the displayed activity labels in either language, including
     expect(copy.page(handle, 'search')).toContain('@duc.tran')
     expect(copy.page(mixed)).toContain(channel)
   }
+})
+
+it('defaults to opening videos only inside a verified valuable Facebook source and respects explicit controls', () => {
+  const inherited: Rule = { ...exception, feed: 'inherit' }
+  const decide = (rule: Rule) => policy({ ...config, rules: [...initialSettings.rules, rule] })
+  const match = decide(inherited)
+  for (const target of [
+    group,
+    identify(new URL('https://web.facebook.com/groups/team/posts/12'), 'group:team'),
+  ]) {
+    expect(match(target)).toMatchObject({ guard: 'off', feed: 'inherit' })
+    expect(decide({ ...inherited, guard: 'on' })(target)).toMatchObject({ guard: 'on', feed: 'inherit' })
+  }
+  for (const target of [
+    feed,
+    reel,
+    identify(new URL('https://web.facebook.com/groups/team')),
+    identify(new URL('https://web.facebook.com/groups/other'), 'group:other'),
+  ]) {
+    expect(match(target)).toMatchObject({ guard: 'inherit', feed: 'inherit' })
+  }
+  expect(match(feed, 'valuable').guard).toBe('inherit')
+  expect(decide({ ...inherited, kind: 'area', value: 'group' })(group).guard).toBe('inherit')
+  const person = identify(new URL('https://web.facebook.com/person'), 'profile:person')
+  expect(decide({ ...inherited, value: 'profile:person' })(person).guard).toBe('off')
+  expect(decide({ ...inherited, kind: 'page', value: '/person' })(person).guard).toBe('off')
 })

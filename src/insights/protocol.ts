@@ -12,6 +12,8 @@ export type InsightStatus = {
   due?: number
 }
 export type PopupContext = {
+  sourceName?: string
+  daily?: { used: number; limit: number; warning: number }
   page: PageContext
   category: string
   rule?: Rule
@@ -54,6 +56,7 @@ export type InsightMessage =
   | { kind: 'insights-pulse' }
   | { kind: 'insights-action'; id: string; action: 'dismiss' | 'work' | 'evidence' | 'review' }
 export type Observation = {
+  sourceName?: string
   visible: boolean
   document: string
   navigation: string
@@ -73,6 +76,7 @@ export type Notice = {
   review?: boolean
 }
 export type Probe = {
+  label?: boolean
   kind: 'insights-probe' | 'insights-detach' | 'insights-clear' | 'insights-seen'
   id?: string
 }

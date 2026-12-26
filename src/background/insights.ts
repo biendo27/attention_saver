@@ -14,9 +14,10 @@ import {
   schedule,
 } from '../insights/alerts'
 import { editVisit, settingsChange } from '../insights/commands'
-import { allowed, domain, eligible, identify } from '../insights/context'
-import { dayKey, shift, validDay } from '../insights/dates'
-import { foreground, samePage } from '../insights/observer'
+import { allowed, domain, eligible, identify, samePage } from '../insights/context'
+import { spent } from '../insights/budgets'
+import { dayKey, shift, validDay, minute } from '../insights/dates'
+import { foreground } from '../insights/observer'
 import { Recorder } from '../insights/recorder'
 import type { Change, Command, InsightMessage, PopupContext } from '../insights/protocol'
 import { policy, ruleKey, selectors } from '../insights/rules'
@@ -241,7 +242,7 @@ export class InsightsWorker extends Recorder {
           void chrome.tabs.sendMessage(tab.id, { kind: 'attention-refresh' }, { frameId: 0 }).catch(() => {})
       }
   }
-  private async popup(): Promise<PopupContext | null> {
+  private async popup(includeBudget: boolean): Promise<PopupContext | null> {
     const current = await foreground(this.settings, false)
     if (!current) return null
     const { page, url } = current
@@ -249,10 +250,33 @@ export class InsightsWorker extends Recorder {
     const filter = !!site && this.state.sites[site.id].enabled
     if (!filter && !allowed(url.hostname, this.settings)) return null
     const { decision, feed, guard } = policy(this.settings)(page)
-    const selector = selectors(page).find((s) => s.kind === 'scope') ?? selectors(page)[0]
-    const rule = this.settings.rules.find((r) => ruleKey(r) === ruleKey(selector))
+    const choices = selectors(page)
+    const selector = choices.find((s) => s.kind === 'scope') ?? choices[0]
+    // Show an existing exact-page override instead of editing a shadowed group rule.
+    const exact =
+      page.site === 'facebook.com' && page.verified && page.page
+        ? (this.settings.rules.find(
+            (r) => r.kind === 'page' && r.site === page.site && r.value === page.page,
+          ) ??
+          this.settings.rules.find((r) => r.kind === 'page' && r.site === page.site && r.value === page.via))
+        : undefined
+    const rule = exact ?? this.settings.rules.find((r) => ruleKey(r) === ruleKey(selector))
+    const budget =
+      includeBudget && this.settings.enabled && !this.storageError
+        ? this.settings.budgets.find((b) => b.kind === 'all')
+        : undefined
+    const day = budget ? await this.today(Date.now()).catch(() => undefined) : undefined
     return {
       page,
+      sourceName: current.sourceName,
+      daily:
+        budget && day
+          ? {
+              used: spent(budget, day.segments),
+              limit: budget.minutes * minute,
+              warning: this.settings.warning,
+            }
+          : undefined,
       category: decision.category,
       rule,
       feed,
@@ -275,7 +299,7 @@ export class InsightsWorker extends Recorder {
     await this.ready(now, recovery)
     if (body.op === 'popup' || body.op === 'quick') {
       check(popup)
-      const data = await this.popup()
+      const data = await this.popup(body.op === 'popup')
       if (body.op === 'popup') return data
       check(data && samePage(data.page, body.page) && body.revision === this.settings.revision, 'Conflict')
       check(selectors(data.page).some((selector) => ruleKey(selector) === ruleKey(body.rule)))
@@ -451,7 +475,7 @@ export class InsightsWorker extends Recorder {
     }
   }
   protection(url: URL, page: PageContext) {
-    if (!eligible(url) || !samePage(identify(url, page.scope), page)) return
+    if (!eligible(url) || !samePage(identify(url, page.scope, page.via), page)) return
     const { feed, guard } = policy(this.settings)(page)
     if (feed === 'inherit' && guard === 'inherit') return
     return { feed, guard, page }

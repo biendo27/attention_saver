@@ -1,6 +1,7 @@
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 import { identify, facebookHosts, youtubeHosts } from '../insights/context'
-import { pageProof, proofAttributes, proofChanged } from '../insights/proof'
+import { watchPlayer } from '../insights/facebook-player'
+import { pageProof, proofAttributes, proofChanged, sourceLabel } from '../insights/proof'
 import type { InsightMessage, Notice, Observation, Probe } from '../insights/protocol'
 import { showNotice, placeNotice, nativeVisibility } from '../insights/notice'
 import { heartbeatMs } from '../insights/tracker'
@@ -24,6 +25,7 @@ export default defineUnlistedScript(() => {
   let settle = 0
   let displayed = 0
   const playing = playbackProbe()
+  const player = watchPlayer(abort.signal, { change: changed })
   function inView(el: Element) {
     const box = el.getBoundingClientRect()
     return (
@@ -50,6 +52,8 @@ export default defineUnlistedScript(() => {
     return 'none'
   }
   function context() {
+    const selected = player?.()?.page
+    if (selected) return selected
     const url = new URL(location.href)
     return identify(url, special ? pageProof(url, document) : undefined)
   }
@@ -60,8 +64,11 @@ export default defineUnlistedScript(() => {
     displayed = 0
   }
   function sample(): Observation {
+    const transition = player?.()
     const visible =
-      document.visibilityState === 'visible' && !('prerendering' in document && document.prerendering)
+      (!transition || !!transition.page) &&
+      document.visibilityState === 'visible' &&
+      !('prerendering' in document && document.prerendering)
     return {
       document: doc,
       navigation: String(route),
@@ -104,7 +111,12 @@ export default defineUnlistedScript(() => {
     if (pending || document.hidden) return
     pending = window.setTimeout(() => {
       pending = 0
-      const key = JSON.stringify(context()) + '|' + !!document.querySelector('attention-video-gate')
+      const key =
+        JSON.stringify(context()) +
+        '|' +
+        !!player?.() +
+        '|' +
+        !!document.querySelector('attention-video-gate')
       if (key === lastKey) return
       lastKey = key
       pulse()
@@ -112,7 +124,11 @@ export default defineUnlistedScript(() => {
   }
   function message(m: Probe | Notice, sender: chrome.runtime.MessageSender, reply: (value: unknown) => void) {
     if (sender.id !== chrome.runtime.id) return
-    if (m.kind === 'insights-probe') reply(sample())
+    if (m.kind === 'insights-probe') {
+      const observation = sample()
+      if (m.label) observation.sourceName = sourceLabel(observation.page, document)
+      reply(observation)
+    }
     if (m.kind === 'insights-detach') stop()
     if (m.kind === 'insights-clear') clear()
     if (m.kind === 'insights-seen') reply(noticeId === m.id && banner?.host.isConnected ? displayed : 0)
@@ -164,6 +180,7 @@ export default defineUnlistedScript(() => {
       childList: true,
       subtree: true,
       attributes: true,
+      characterData: facebookHosts.includes(location.hostname),
       attributeFilter: proofAttributes,
     })
   chrome.runtime.onMessage.addListener(message)

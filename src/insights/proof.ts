@@ -1,3 +1,4 @@
+import type { PageContext } from './types'
 import { channelId, facebookHosts, identify, youtubeHosts } from './context'
 
 function href(link: Element, base: URL) {
@@ -28,21 +29,24 @@ export const proofAttributes = [
 ]
 export function proofChanged(records: MutationRecord[]) {
   return records.some((r) => {
-    // Counters in a feed can replace a text node every frame. Identity uses
-    // elements and attributes, never the contents of a nonempty text node.
-    // Preserve structural edits, :empty transitions and stylesheet changes.
+    // Only text that can establish a compact header matters. Counters and
+    // changing player timestamps must not rescan the whole document.
     if (
-      r.type === 'childList' &&
-      r.addedNodes.length === 1 &&
-      r.removedNodes.length === 1 &&
-      r.addedNodes[0] instanceof Text &&
-      r.addedNodes[0].length &&
-      r.removedNodes[0] instanceof Text &&
-      r.removedNodes[0].length &&
-      r.target instanceof Element &&
-      r.target.localName !== 'style'
-    )
-      return false
+      r.type === 'characterData' ||
+      (r.type === 'childList' &&
+        r.addedNodes.length === 1 &&
+        r.removedNodes.length === 1 &&
+        r.addedNodes[0] instanceof Text &&
+        r.addedNodes[0].length &&
+        r.removedNodes[0] instanceof Text &&
+        r.removedNodes[0].length &&
+        r.target instanceof Element &&
+        r.target.localName !== 'style')
+    ) {
+      const target = r.target instanceof Element ? r.target : r.target.parentElement
+      if (target?.localName === 'style') return true
+      return !!target?.closest('h1, a[href]') && !target.closest(embedded)
+    }
     if (r.attributeName !== 'style' && r.attributeName !== 'class') return true
     const el = r.target as Element
     const evidence = 'a[href],h1,[role="dialog"],[role="main"],ytd-watch-flexy,ytd-browse'
@@ -77,6 +81,33 @@ function visible(root: ParentNode, selector: string) {
   return Array.from(root.querySelectorAll(selector)).filter(isVisible)
 }
 
+const embedded = '[role="feed"],[role="article"],article,blockquote,[role="complementary"]'
+function headingText(el: Element) {
+  return el.textContent?.replace(/\s+/g, ' ').trim()
+}
+
+// Some Facebook layouts replace the active tab with a sticky title link on scroll.
+// Only a matching top-level heading and same-origin canonical link can substitute.
+function compactSource(main: Element, url: URL, area: 'group' | 'profile') {
+  const titles = visible(main, 'h1').filter((el) => !el.closest(embedded))
+  if (titles.length !== 1) return
+  const title = headingText(titles[0])
+  if (!title) return
+  const path = url.pathname.replace(/\/$/, '')
+  const firstPost = main.querySelector('[role="feed"],[role="article"],article')
+  for (const link of main.querySelectorAll('a[href]')) {
+    if (firstPost && firstPost.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING) break
+    if (link.closest(embedded) || headingText(link) !== title || !isVisible(link)) continue
+    const source = href(link, url)
+    if (!source || source.pathname.replace(/\/$/, '') !== path) continue
+    const id = path === '/profile.php' ? source.searchParams.get('id') : path.split('/').at(-1)
+    if (!id) continue
+    const key = area + ':' + id.toLowerCase()
+    const page = identify(url, key)
+    if (page.verified && identify(source, key).page === page.page) return key
+  }
+}
+
 function facebook(url: URL, doc: Document) {
   const area = identify(url).area
   if (!['group', 'profile', 'post'].includes(area)) return
@@ -89,6 +120,7 @@ function facebook(url: URL, doc: Document) {
     const tabs = visible(main, '[role="tablist"] [role="tab"][aria-selected="true"][href]').filter(
       (a) => !a.closest('[role="feed"],[role="article"]'),
     )
+    if (!tabs.length) return compactSource(main, url, area)
     if (tabs.length !== 1) return
     const selected = href(tabs[0], url)
     if (!selected || identify(selected).area !== area) return
@@ -130,7 +162,39 @@ function facebook(url: URL, doc: Document) {
     .filter(
       (u): u is URL => !!u && !u.searchParams.has('comment_id') && !u.searchParams.has('reply_comment_id'),
     )
-  if (posts.length && posts.every((u) => identify(u, scope).page === page.page)) return scope
+  const matchesPost = (u: URL) => identify(u, scope).page === page.page
+  if (posts.length) return posts.every(matchesPost) ? scope : undefined
+
+  // Some group dialogs link the time using only a query string. This is
+  // insufficient by itself. Check the explicit post path on the timestamps
+  // below it and reject ambiguous, nested, or unrelated discussions.
+  if (!dialogs.length || kind !== 'group') return
+  const times = outsideComments('a[href^="?"]').filter((a) => {
+    const u = href(a, url)
+    return (
+      u &&
+      u.search.length > 1 &&
+      !['id', 'v', 'fbid', 'story_fbid', 'comment_id', 'reply_comment_id'].some((k) => u.searchParams.has(k))
+    )
+  })
+  if (times.length !== 1) return
+  const comments = visible(main, '[role="article"] a[href*="comment_id="]').filter(
+    (a) => !a.closest('blockquote,article,[role="feed"],[role="article"] [role="article"]'),
+  )
+  if (
+    comments.length &&
+    comments.every((a) => {
+      const raw = a.getAttribute('href') ?? ''
+      const u = href(a, url)
+      return (
+        /\/(?:posts|permalink)\//.test(raw.split('?')[0]) &&
+        u &&
+        matchesPost(u) &&
+        /^\d+$/.test(u.searchParams.get('comment_id') ?? '')
+      )
+    })
+  )
+    return scope
 }
 
 // YouTube may update video-id and the owner link in different renders.
@@ -185,6 +249,27 @@ function youtube(url: URL, doc: Document) {
     for (const { link } of candidates) owners.set(link, { video, scope })
   }
   return identify(url, scope).scope
+}
+
+// Read a label only in response to the open toolbar. The history and
+// classification protocols use the verified ID, never this display text.
+export function sourceLabel(page: PageContext, doc: Document) {
+  if (page.site !== 'facebook.com' || !page.verified || !page.scope) return
+  const source = page.area === 'group' || page.area === 'profile'
+  const name = source
+    ? visible(doc, '[role="main"] h1').find((el) => !el.closest(embedded))
+    : visible(doc, 'h1 a[href],h2 a[href],h3 a[href],[role="heading"] a[href]').find((el) => {
+        if (el.closest(embedded)) return false
+        const link = href(el, new URL(doc.URL))
+        if (!link) return false
+        const ref = identify(link, page.scope)
+        return ref.verified && (ref.area === 'group' || ref.area === 'profile')
+      })
+  const title =
+    source && doc.title.endsWith(' | Facebook')
+      ? doc.title.replace(/^\(\d+\)\s*/, '').replace(/\s*\|\s*Facebook\s*$/i, '')
+      : undefined
+  return ((name && headingText(name)) || title)?.trim().slice(0, 100) || undefined
 }
 
 export function pageProof(url: URL, doc: Document) {

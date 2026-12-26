@@ -79,7 +79,7 @@ Click the tab background first if Chrome’s address bar has focus. Most shortcu
 1. Choose **All supported sites** or **Only sites I choose**. Enter domains without paths. Each domain includes its subdomains. An exclusion always wins. Chrome can still grant access to an excluded site as part of a broader permission.
 2. Enter a daily **Wasted** budget. The initial value is 30 minutes. Select **Enable tracking** to request site access and idle detection. Choose **Not now** to leave tracking off.
 3. Choose whether to allow system notifications separately. At the default settings you get a warning at 24 minutes and another at 30 minutes, on a matching page and through Chrome if allowed. **Strong language can appear on a lock screen.** Choose **On page only** to decline. Change channels and limits under **Budgets**. A limit never blocks a site. If a native player is fullscreen, exit fullscreen to use the alert buttons.
-4. Under **Settings → Reminders**, adjust intensity, profanity, optional questions after long visits and the review schedule. Preview the first warning, the full limit or a system message before saving. The examples use the configured daily budget and send no notifications. Level 0 shows facts only. Level 5 can include explicit personal insults when profanity is enabled. These choices apply to Insights. Built-in feed quotes and Facebook video warnings have their own behavior.
+4. Under **Settings → Reminders**, adjust intensity, profanity, optional questions after long visits and the review schedule. Preview both thresholds for on-page and system alerts before saving. Click the alert text or use **Back to work** to return to your goal. The examples use the configured daily budget and send no notifications. Level 0 shows facts only. Level 5 can include explicit personal insults when profanity is enabled. These choices apply to Insights. Built-in feed quotes and Facebook video warnings have their own behavior.
 
 Only the visible tab in the focused Chrome window counts. Time pauses outside Chrome, while locked and by default after two minutes idle. Visible video playback can still count during idle time. A locked video is recorded separately from playback. Incognito windows, internal pages, unsupported pages and unverified intervals are skipped. A sleeping computer or a missing page response can leave gaps. Insights days start at local midnight. The goal and Focus day still start at 4 a.m.
 
@@ -89,9 +89,9 @@ Only the visible tab in the focused Chrome window counts. Time pauses outside Ch
 
 Search by site or section, filter by group or select **During Focus**. Vietnamese searches work with or without accents. Expand a row to see the original and current label, the matching rule and the preceding visit when observed. You can correct the whole visit, add a private note, mark it unplanned, record a reason or skip the question. Activity can split a single visit into several rows, for example when Focus ends.
 
-Facebook and YouTube start as Wasted. Other sites start as Unclassified. To make an exception for a particular group, profile or channel, open that source and check the scope shown in the popup before choosing **Mark valuable**. If Attention cannot verify the source, a broader section or site may be offered instead. Embedded links do not identify the page you are on. A group exception does not follow you into Reels.
+Facebook and YouTube start as Wasted. Other sites start as Unclassified. To make an exception for a particular group, profile or channel, open that source and check the scope shown in the popup before choosing **Mark valuable**. If Attention cannot verify the source, a broader section or site may be offered instead. Embedded links do not identify the page you are on. A group exception covers the same video when you click its player and Facebook opens it as a Reel in the same tab. The next Reel and direct links follow their own rules.
 
-Use **Settings → Rules** for finer control. A manual label wins, followed by a specific page, verified source, section and site, in that order. New rules apply going forward. Preview the number of affected segments before updating retained history. Manual labels are preserved. Change a supported feed or video control independently using **Edit rule**. Labeling time Valuable alone leaves protection in place. A filter must be enabled for that site before these controls apply.
+Use **Settings → Rules** for finer control. A manual label wins, followed by a specific page, verified source, section and site, in that order. New rules apply going forward. Preview the number of affected segments before updating retained history. Manual labels are preserved. Change a supported feed or video control independently using **Edit rule**. Marking a verified Facebook group, page or profile Valuable allows its videos by default and leaves feed filtering unchanged. Use the popup switches to override either choice for that source. A manual label on a past visit does not change protection. If the source cannot be verified, the exception pauses. A filter must be enabled for that site before these controls apply.
 
 ### Understand alerts and reviews
 
@@ -99,7 +99,7 @@ Use **Settings → Rules** for finer control. A manual label wins, followed by a
 
 When a review is due, a dot appears on the toolbar icon and **Review** shows **Today** or **Past week**. Open it to see the scheduled period. The weekly review covers the seven full days ending yesterday and takes precedence if both are due. You can still choose **Today** in the period picker.
 
-An on-page alert can open the supporting activity. **Back to work** opens your current work link, goal or goal editor in a new tab. A click and a measured return are separate. A return requires observing the matching work link within five minutes. Chrome can accept a system notification while Do Not Disturb delays its display. Attention cannot tell whether you read it.
+Choose **View evidence** on an alert to inspect the supporting activity. Clicking the reminder text or **Back to work** opens your current work link, goal or goal editor in a new tab. A click and a measured return are separate. A return requires observing the matching work link within five minutes. Chrome can accept a system notification while Do Not Disturb delays its display. Attention cannot tell whether you read it.
 
 ### Stop tracking or delete history
 
@@ -128,9 +128,9 @@ In the toolbar popup, select **Choose sites to filter** or the current filtering
 
 **Pausing the feed leaves the video guard on.** A video page gets a full-page warning. An embedded video gets a cover over the player so you can still read the surrounding post. Calls, Messenger and search have separate exemptions.
 
-Each video requires a three-minute wait. The timer only advances for the selected player while it is visible and the page has focus. Switching tabs or focusing the address bar pauses it. If several videos are present, select the countdown on the one you want. A poster without a playable source may stay at 03:00.
+A blocked video requires a three-minute wait. The timer only advances for the selected player while it is visible and the page has focus. Switching tabs or focusing the address bar pauses it. If several videos are present, select the countdown on the one you want. A poster without a playable source may stay at 03:00.
 
-When the wait ends, choose **Watch this video**. Opening the comments panel on the same identified Reel keeps your progress. Reloading the page or switching the source starts a new wait. You can choose **Get back to work** at any time.
+When the wait ends, choose **Watch this video**. Click the center of that player to continue in Facebook’s larger viewer. Attention checks the clip and its source before carrying the unlock across. If it cannot confirm a match, the guard stays on. Opening the comments on the same identified Reel keeps your progress. Reloading the page or switching videos starts a new wait unless another rule applies. You can choose **Get back to work** at any time.
 
 ## Change the reminders
 

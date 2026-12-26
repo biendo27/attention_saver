@@ -36,3 +36,45 @@ export async function expectLocked(page: Page) {
     )
     .toEqual([true, true, '0'])
 }
+
+// A worker owns the MediaSource. As on desktop Reels, neither src nor currentSrc
+// identifies the video, even when it has decoded frames ready for playback.
+export async function attachVideo(page: Page, selector = 'video') {
+  await page.evaluate(async (selector) => {
+    const video = document.querySelector<HTMLVideoElement>(selector)!
+    const bytes = await (await fetch('/fixture-media')).arrayBuffer()
+    const script = `
+      self.onmessage = ({ data }) => {
+        const source = new MediaSource()
+        source.addEventListener('sourceopen', () => {
+          const buffer = source.addSourceBuffer('video/webm; codecs="vp8,opus"')
+          buffer.addEventListener('update', () => source.endOfStream(), { once: true })
+          buffer.appendBuffer(data)
+        }, { once: true })
+        self.postMessage(source.handle, [source.handle])
+      }
+    `
+    const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }))
+    const worker = new Worker(url)
+    URL.revokeObjectURL(url)
+    await new Promise<void>((resolve, reject) => {
+      worker.onerror = (event) => reject(Error(event.message))
+      video.onerror = () => reject(Error(video.error?.message))
+      worker.onmessage = ({ data }) => {
+        video.addEventListener('loadeddata', () => resolve(), { once: true })
+        video.srcObject = data
+      }
+      worker.postMessage(bytes, [bytes])
+    })
+  }, selector)
+  expect(
+    await page
+      .locator(selector)
+      .evaluate((v: HTMLVideoElement) => [
+        v.getAttribute('src'),
+        v.currentSrc,
+        v.srcObject?.constructor.name,
+        v.readyState >= v.HAVE_CURRENT_DATA,
+      ]),
+  ).toEqual([null, '', 'MediaSourceHandle', true])
+}

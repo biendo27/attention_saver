@@ -229,12 +229,14 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
               onChange={(r) => updateDraft({ ...r, site: draft.site })}
             />
           </div>
-          <p>
-            {t(
-              'Changing a label never turns off a filter. A filter needs site access and must be enabled. Unverified sources keep their protection.',
-              'Đổi nhãn không tắt bộ lọc. Cần bật bộ lọc và cấp quyền cho trang. Nguồn không xác minh được vẫn được bảo vệ.',
-            )}
-          </p>
+          {fb && (rule.kind === 'scope' || rule.kind === 'page') && (
+            <p>
+              {t(
+                'Auto allows videos on a verified Facebook source marked Valuable. Choose Block to keep the guard on. Feed settings stay unchanged.',
+                'Khi bạn đánh dấu một nguồn Facebook đã xác minh là Hữu ích, chế độ Tự động cho phép video ở đó. Chọn Chặn để giữ khóa video. Bảng tin vẫn được lọc như trước.',
+              )}
+            </p>
+          )}
         </>
       )}
       {existing && (

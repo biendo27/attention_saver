@@ -1,4 +1,5 @@
 import { readProfile, writeProfile } from './app-storage'
+import { valuableSource } from '../insights/rules'
 import { InsightsWorker } from './insights'
 import { unusedFilterOrigins } from '../insights/access'
 import type { InsightMessage } from '../insights/protocol'
@@ -149,7 +150,7 @@ async function transaction(
       const site = siteId + '.com'
       if (
         insights.settings.rules.some(
-          (r) => r.site === site && (r.feed !== 'inherit' || r.guard !== 'inherit'),
+          (r) => r.site === site && (r.feed !== 'inherit' || r.guard !== 'inherit' || valuableSource(r)),
         )
       ) {
         view.contextRules = true

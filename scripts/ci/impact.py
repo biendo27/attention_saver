@@ -9,10 +9,10 @@ UI = {'daily-goal', 'dashboard', 'welcome', 'toolbar', 'interface', 'panel-ux',
       'tools', 'theme', 'readability', 'focus-arc', 'focus-motion', 'period-photos', 'quotes',
       'navigation', 'protection', 'lifecycle', 'insights', 'insights-controls',
       'insights-history', 'insights-recovery', 'insights-reminders', 'pickers', 'quote-editor',
-      'private-profile'}
+      'private-profile', 'video-handoff'}
 FEEDS = {'site-cards', 'sites', 'feed-placement', 'quotes', 'toolbar', 'interface', 'navigation',
          'protection', 'dashboard', 'daily-goal', 'readability'}
-VIDEO = {'video-time', 'media-source', 'video-preload', 'protection', 'lifecycle', 'navigation',
+VIDEO = {'video-time', 'video-handoff', 'video-unlock', 'media-source', 'video-preload', 'protection', 'lifecycle', 'navigation',
          'insights-controls', 'insights-recovery'}
 DEPENDENCIES = {'package.json', 'pnpm-lock.yaml'}
 UI_OUTPUT = re.compile(r'(?:(?:newtab|popup)\.html|chunks/(?:newtab|popup|client)-[\w-]+\.js|'

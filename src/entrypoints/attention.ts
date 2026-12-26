@@ -1,10 +1,11 @@
-import { identify } from '../insights/context'
-import { pageProof, proofAttributes, proofChanged } from '../insights/proof'
+import { identify, samePage } from '../insights/context'
+import { watchPlayer } from '../insights/facebook-player'
+import { pageProof, proofAttributes, proofChanged, sourceLabel } from '../insights/proof'
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 import { mountFeed } from '../feeds'
 import { mountVideoGuard } from '../video'
 import { watchDay } from '../browser/day-boundary'
-import type { Attachment, FeedView, VideoView } from '../core/contracts'
+import type { Attachment, FeedView } from '../core/contracts'
 import { send, type SiteSignal, type SiteSnapshot } from '../core/protocol'
 
 // Chrome runs this bundle only on granted origins, in the isolated top frame.
@@ -22,7 +23,7 @@ export default defineUnlistedScript(() => {
 
   let current: SiteSnapshot | null = null
   let feed: Attachment<FeedView> | undefined
-  let video: Attachment<VideoView> | undefined
+  let video: ReturnType<typeof mountVideoGuard> | undefined
   let disposed = false
   let starting = false
   let failed = false
@@ -33,7 +34,36 @@ export default defineUnlistedScript(() => {
   const abort = new AbortController()
   const facebook = /(^|\.)facebook\.com$/.test(location.hostname)
   let routeKey = ''
+  let retryPolicy = 0
+  const player = watchPlayer(abort.signal, {
+    permission: (v) =>
+      video?.unlocked(v) ? 'timer' : current?.protection?.guard === 'off' ? 'rule' : undefined,
+    change() {
+      checkContext()
+      video?.sync()
+      clearTimeout(retryPolicy)
+      const opened = player?.()
+      if (opened?.pending && opened.page?.via) {
+        // A worker waking during pushState may still see the previous tab URL.
+        retryPolicy = window.setTimeout(() => {
+          if (player?.() === opened && !disposed && !current?.protection && current?.contextRules)
+            void refresh()
+        }, 450)
+      }
+    },
+  })
+  function opened() {
+    const state = player?.()
+    if (!state) return
+    const policy = current?.protection
+    const matched = state.page?.via && policy && samePage(policy.page, state.page)
+    if (state.video && (state.manual || (matched && policy.guard === 'off')))
+      return { video: state.video, muted: state.muted }
+    if (state.pending && !matched) return 'pending' as const
+  }
   function context() {
+    const playing = player?.()?.page
+    if (playing) return playing
     const url = new URL(location.href)
     return identify(url, pageProof(url, document))
   }
@@ -78,7 +108,7 @@ export default defineUnlistedScript(() => {
 
   // Hide and silence Facebook media before the service worker has even woken.
   if (facebook) {
-    video = mountVideoGuard({ language: 'en', goal: null, returnToWork })
+    video = mountVideoGuard({ language: 'en', goal: null, returnToWork }, opened)
   }
 
   function stop() {
@@ -87,6 +117,7 @@ export default defineUnlistedScript(() => {
     observer.disconnect()
     abort.abort()
     clearInterval(health)
+    clearTimeout(retryPolicy)
     unwatch()
     if (chrome.runtime?.id) chrome.runtime.onMessage.removeListener(notice)
     delete local.__attentionRefresh
@@ -106,6 +137,7 @@ export default defineUnlistedScript(() => {
         childList: true,
         subtree: true,
         attributes: true,
+        characterData: facebook,
         attributeFilter: proofAttributes,
       })
       queueMicrotask(checkContext)
@@ -130,10 +162,10 @@ export default defineUnlistedScript(() => {
         : 'Couldn’t open · Retry'
       : undefined
     const videoView = { language, goal, returnToWork, retryLabel, theme: preferences.theme }
-    if (facebook && protection?.guard === 'off') {
+    if (facebook && protection?.guard === 'off' && !protection.page.via) {
       video?.dispose()
       video = undefined
-    } else if (facebook && !video) video = mountVideoGuard(videoView)
+    } else if (facebook && !video) video = mountVideoGuard(videoView, opened)
     else video?.update(videoView)
     const view: FeedView = {
       ...videoView,
@@ -195,14 +227,17 @@ export default defineUnlistedScript(() => {
     sender: chrome.runtime.MessageSender,
     reply: (data: unknown) => void,
   ) {
-    if (signal.kind === 'attention-probe' && sender.id === chrome.runtime.id)
+    if (signal.kind === 'attention-probe' && sender.id === chrome.runtime.id) {
+      const page = context()
       reply({
         visible: !document.hidden,
         document: 'filter',
         navigation: 'filter',
-        page: context(),
+        page,
+        sourceName: sourceLabel(page, document),
         media: 'none',
       })
+    }
     if (signal.kind === 'attention-detach') stop()
     if (signal.kind === 'attention-refresh') void refresh()
     if (signal.kind === 'attention-activated' && needsQuote && !current?.quote) void refresh()

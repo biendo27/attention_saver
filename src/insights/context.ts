@@ -109,7 +109,7 @@ export function allowed(
 
 // A content script supplies only a corroborating scope, never a path to persist.
 // The worker rebuilds the page from the browser's current URL.
-export function identify(url: URL, proof?: string): PageContext {
+export function identify(url: URL, proof?: string, via?: string): PageContext {
   const site = siteKey(url.hostname)
   const area = (area: PageContext['area'], page?: string): PageContext => ({
     site,
@@ -125,8 +125,16 @@ export function identify(url: URL, proof?: string): PageContext {
   if (facebookHosts.includes(url.hostname)) {
     if (path === '/' || path === '/home.php' || first === 'feeds')
       return area('feed', path === '/' ? '/' : undefined)
-    if (first === 'reel' || first === 'reels')
-      return area('reels', len === 2 && number.test(second) ? '/reel/' + second : undefined)
+    if (first === 'reel' || first === 'reels') {
+      const clip = len === 2 && number.test(second) ? '/reel/' + second : undefined
+      // A direct Reel, even one showing a familiar author, has no source handoff.
+      if (clip && proof && via?.startsWith('/') && via.length <= 220) {
+        const source = identify(new URL('https://www.facebook.com' + via), proof)
+        if (source.verified && source.page === via && source.scope === proof)
+          return { ...verified('reels', proof, clip), via }
+      }
+      return area('reels', clip)
+    }
     if (['watch', 'videos', 'video'].includes(first)) return area('videos')
     if (first === 'messages') return area('messages')
     if (first === 'search') return area('search')
@@ -187,4 +195,15 @@ export function reopen(context: PageContext) {
     check.area === context.area
   )
     return url.href
+}
+
+export function samePage(a: PageContext, b: PageContext) {
+  return (
+    a.site === b.site &&
+    a.area === b.area &&
+    a.page === b.page &&
+    a.via === b.via &&
+    a.scope === b.scope &&
+    a.verified === b.verified
+  )
 }

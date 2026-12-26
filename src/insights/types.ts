@@ -24,6 +24,8 @@ export interface PageContext {
   // Only verified, canonical identities are eligible for exceptions or reopening.
   scope?: string
   page?: string
+  // Canonical source of a single video opened in Facebook's in-page player.
+  via?: string
   verified: boolean
 }
 export type Category = { id: string; name: string; group: Group }

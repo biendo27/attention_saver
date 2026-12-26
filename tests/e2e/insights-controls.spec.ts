@@ -111,7 +111,8 @@ test('an exception never follows a verified group into a member page, a shared p
     history.pushState(null, '', '/groups/team')
   })
   await expect(gate).toHaveCount(0)
-  await save(tab, { ...(await status(tab)).settings, rules: settings.rules })
+  // Removing the Valuable exception must restore the ordinary site guard.
+  await save(tab, { ...(await status(tab)).settings, rules: settings.rules.filter((r) => r.id !== rule.id) })
   await expectLocked(page)
 })
 
@@ -194,6 +195,14 @@ test('narrowing a broad grant injects an already open included site and erases n
   expect((await ledger(tab)).segments[0].decision.group).toBe('valuable')
 })
 
+async function popupSwitch(tab: import('@playwright/test').Page, name: 'Allow videos' | 'Show full feed') {
+  return tab.evaluate((name) => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]?.document
+    const root = popup?.querySelector('.quick-rule[aria-busy="false"]')
+    return root?.querySelector('[role="switch"][aria-label="' + name + '"]')?.getAttribute('aria-checked')
+  }, name)
+}
+
 test('a verified source in the real popup can change filtering without pinning an inherited category', async ({
   app,
 }) => {
@@ -210,18 +219,18 @@ test('a verified source in the real popup can change filtering without pinning a
         chrome.extension.getViews({ type: 'popup' })[0]?.document.querySelector('.quick-rule')?.textContent,
     )
   await tab.evaluate(() => chrome.action.openPopup())
-  await expect.poll(read).toContain('team')
+  await expect.poll(read).toContain('Team')
   await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0].document
     popup.querySelector<HTMLButtonElement>('[aria-label="Edit rule"]')!.click()
   })
   const initial = await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0].document
-    const controls = popup.querySelectorAll<HTMLSelectElement>('.quick-rule select')
-    const view = popup.defaultView!
+    const controls = popup.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+      '.quick-rule :is(select,input:checked)',
+    )
     const selections = [...controls].map((s) => s.value)
-    controls[1].value = 'off'
-    controls[1].dispatchEvent(new (view as typeof window).Event('change', { bubbles: true }))
+    popup.querySelector<HTMLInputElement>('[name=feed][value=off]')!.click()
     return selections
   })
   expect(initial).toEqual(['', 'inherit', 'inherit'])
@@ -229,7 +238,8 @@ test('a verified source in the real popup can change filtering without pinning a
     const popup = chrome.extension.getViews({ type: 'popup' })[0]
     const doc = popup.document
     const summary = doc.querySelector<HTMLButtonElement>('.summary')!
-    const [category, feed] = doc.querySelectorAll<HTMLSelectElement>('.quick-rule select')
+    const category = doc.querySelector<HTMLSelectElement>('.quick-rule select')!
+    const feed = doc.querySelector<HTMLInputElement>('[name=feed]:checked')!
     const frame = () => new Promise(popup.requestAnimationFrame.bind(popup))
     const select = (value: string) => {
       category.value = value
@@ -269,7 +279,7 @@ test('a verified source in the real popup can change filtering without pinning a
         if (root.querySelector('form')) {
           locked =
             root.getAttribute('aria-busy') === 'true' &&
-            !root.querySelector('form :is(button, select):enabled')
+            !root.querySelector('form :is(button, select, input):enabled')
           return
         }
         const mark = root.querySelector<HTMLButtonElement>(':scope > div > button')
@@ -289,6 +299,26 @@ test('a verified source in the real popup can change filtering without pinning a
   await expect
     .poll(async () => (await status(tab)).settings.rules.find((r) => r.kind === 'scope'))
     .toMatchObject({ category: null, value: 'group:team', feed: 'off', guard: 'inherit' })
+  // Removing the last override changes the inferred shortcut, but Undo
+  // must still restore the previous selector and never pin its category.
+  await expect.poll(() => popupSwitch(tab, 'Show full feed')).toBe('true')
+  await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    const doc = popup.document
+    doc.querySelector<HTMLButtonElement>('[aria-label="Edit rule"]')!.click()
+  })
+  await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    popup.document.querySelector<HTMLInputElement>('[name=feed][value=inherit]')!.click()
+    popup.document.querySelector<HTMLButtonElement>('.quick-rule [type="submit"]')!.click()
+  })
+  await expect.poll(() => popupSwitch(tab, 'Show full feed')).toBe('false')
+  expect((await status(tab)).settings.rules.some((r) => r.kind === 'scope')).toBe(false)
+  await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0].document
+    popup.querySelector<HTMLButtonElement>('.quick-rule [aria-label="Undo"]')!.click()
+  })
+  await expect.poll(() => popupSwitch(tab, 'Show full feed')).toBe('true')
   await expect.poll(read).toContain('Mark valuable')
   await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0].document
@@ -402,7 +432,7 @@ test('a retained real popup draft cannot replace a newer rule after its context 
       () =>
         chrome.extension.getViews({ type: 'popup' })[0]?.document.querySelector('.quick-rule')?.textContent,
     )
-  await expect.poll(text).toContain('team')
+  await expect.poll(text).toContain('Team')
   await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0]
     popup.document.querySelector<HTMLButtonElement>('[aria-label="Edit rule"]')!.click()
@@ -410,9 +440,7 @@ test('a retained real popup draft cannot replace a newer rule after its context 
   await expect.poll(text).toContain('Future visits only')
   await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0]
-    const feed = popup.document.querySelectorAll<HTMLSelectElement>('.quick-rule select')[1]
-    feed.value = 'off'
-    feed.dispatchEvent(new (popup as typeof window).Event('change', { bubbles: true }))
+    popup.document.querySelector<HTMLInputElement>('[name=feed][value=off]')!.click()
     popup.document.querySelector<HTMLButtonElement>('.summary')!.click()
   })
   const { settings } = await status(tab)
@@ -425,8 +453,9 @@ test('a retained real popup draft cannot replace a newer rule after its context 
     .poll(() =>
       tab.evaluate(
         () =>
-          chrome.extension.getViews({ type: 'popup' })[0].document.querySelector('.quick-rule strong')
-            ?.textContent,
+          chrome.extension
+            .getViews({ type: 'popup' })[0]
+            .document.querySelector('.quick-rule .source-category')?.textContent,
       ),
     )
     .toBe('Hữu ích')
@@ -445,7 +474,11 @@ test('a retained real popup draft cannot replace a newer rule after its context 
   await expect.poll(text).toContain('đã thay đổi')
   const draft = await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0]
-    return [...popup.document.querySelectorAll<HTMLSelectElement>('.quick-rule select')].map((el) => el.value)
+    return [
+      ...popup.document.querySelectorAll<HTMLSelectElement | HTMLInputElement>(
+        '.quick-rule :is(select,input:checked)',
+      ),
+    ].map((el) => el.value)
   })
   expect(draft).toEqual(['', 'off', 'inherit'])
   const disabled = await tab.evaluate(() => {
@@ -460,4 +493,157 @@ test('a retained real popup draft cannot replace a newer rule after its context 
     category: 'valuable',
     feed: 'inherit',
   })
+})
+
+test('compact Facebook group unlocks immediately in the toolbar, respects overrides and relocks on exit', async ({
+  app,
+}) => {
+  const { tab, open, context } = app
+  await protect(app)
+  const compact =
+    '<title>Design Lab | Facebook</title><main role="main"><h1>Design Lab</h1><div role="tablist" style="visibility:hidden"><a role="tab" aria-selected="true">Discussion</a></div><a id="sticky" href="/groups/team/">Design Lab</a><div role="feed">' +
+    player +
+    '</div></main>'
+  await context.route(site + '/**', (r) =>
+    new URL(r.request().url()).pathname === '/fixture-media'
+      ? r.fulfill({ path: resolve('tests/e2e/assets/player.webm'), contentType: 'video/webm' })
+      : r.fulfill({ contentType: 'text/html', body: compact }),
+  )
+  const page = await open(site + '/groups/team')
+  const gate = page.locator('attention-video-gate')
+  await expectLocked(page)
+  await tab.evaluate(() => chrome.action.openPopup())
+  const read = () =>
+    tab.evaluate(
+      () =>
+        chrome.extension
+          .getViews({ type: 'popup' })[0]
+          ?.document.querySelector('.quick-rule[aria-busy="false"]')?.textContent,
+    )
+  const click = (selector: string) =>
+    tab.evaluate(
+      (selector) =>
+        chrome.extension
+          .getViews({ type: 'popup' })[0]
+          .document.querySelector<HTMLButtonElement>('.quick-rule ' + selector)!
+          .click(),
+      selector,
+    )
+  await expect.poll(read).toContain('Design Lab')
+  expect(await read()).not.toContain('Wasted today')
+  await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('false')
+  await click('.rule-actions button')
+  await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('true')
+  await expect(gate).toHaveCount(0)
+  await expect(page.locator('video')).toHaveCSS('opacity', '1')
+  await click('[aria-label="Edit rule"]')
+  const modes = await tab.evaluate(() => {
+    const doc = chrome.extension.getViews({ type: 'popup' })[0].document
+    return Array.from(doc.querySelectorAll('.quick-rule fieldset')).map((x) => [
+      x.querySelector('legend')!.textContent,
+      ...Array.from(x.querySelectorAll('label'), (l) => l.textContent),
+    ])
+  })
+  expect(modes).toEqual([
+    ['Feed', 'Auto', 'Show all', 'Filter'],
+    ['VideosAuto allows videos', 'Auto', 'Allow', 'Block'],
+  ])
+  await click('button[type=button]')
+  await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('true')
+  await click('[aria-label="Allow videos"]')
+  await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('false')
+  await expectLocked(page)
+  await click('[aria-label="Undo"]')
+  await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('true')
+  await expect(gate).toHaveCount(0)
+  await expect.poll(() => popupSwitch(tab, 'Show full feed')).toBe('false')
+  await click('[aria-label="Show full feed"]')
+  await expect.poll(() => popupSwitch(tab, 'Show full feed')).toBe('true')
+  await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('true')
+  await tab.evaluate(() => chrome.extension.getViews({ type: 'popup' })[0]?.close())
+  await page.bringToFront()
+  await page.evaluate(() => {
+    document.querySelector('#sticky')!.firstChild!.nodeValue = 'Other'
+  })
+  await expectLocked(page)
+  await page.evaluate(() => {
+    document.querySelector('#sticky')!.firstChild!.nodeValue = 'Design Lab'
+  })
+  await expect(gate).toHaveCount(0)
+  await page.evaluate(() => history.pushState(null, '', '/reel/42'))
+  await expectLocked(page)
+  await page.goBack()
+  await expect(gate).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('video')).toHaveCSS('opacity', '1')
+  await expect(gate).toHaveCount(0)
+})
+
+test('saved Video Guard Off survives compact group navigation, scope changes and a worker restart', async ({
+  app,
+}) => {
+  const { tab, open, context, url } = app
+  await protect(app)
+  const { settings } = await enable(tab)
+  await save(tab, {
+    ...settings,
+    rules: settings.rules.map((r) => (r.id === rule.id ? { ...r, category: 'neutral', guard: 'off' } : r)),
+  })
+  const markup =
+    '<main role="main"><h1>Studio</h1><div role="tablist"><a role="tab" aria-selected="true" href="/groups/team/">Discussion</a></div><a href="/groups/team/">Studio</a><div role="feed">' +
+    player +
+    player +
+    '</div></main>'
+  await context.route(site + '/**', (r) =>
+    new URL(r.request().url()).pathname === '/fixture-media'
+      ? r.fulfill({ path: resolve('tests/e2e/assets/player.webm'), contentType: 'video/webm' })
+      : r.fulfill({ contentType: 'text/html', body: markup }),
+  )
+  const page = await open(site + '/groups/team')
+  const gates = page.locator('attention-video-gate')
+  const visible = async () => {
+    await expect(gates).toHaveCount(0)
+    await expect
+      .poll(() =>
+        page.locator('video').evaluateAll((items) => items.map((item) => getComputedStyle(item).opacity)),
+      )
+      .toEqual(['1', '1'])
+  }
+  await visible()
+  // Early navigation can accrue time under the site rule before group verification.
+  await expect.poll(async () => (await ledger(tab)).segments.at(-1)?.decision.group).toBe('neutral')
+  const used = (await ledger(tab)).segments.reduce(
+    (sum, segment) => (segment.decision.group === 'wasted' ? sum + segment.end - segment.start : sum),
+    0,
+  )
+  await tab.evaluate(() => chrome.action.openPopup())
+  await expect
+    .poll(() =>
+      tab.evaluate(() => {
+        const popup = chrome.extension.getViews({ type: 'popup' })[0]?.document
+        const progress = popup?.querySelector('progress')
+        return [
+          progress?.value,
+          progress?.max,
+          popup?.querySelector('.source-controls [role=switch]')?.getAttribute('aria-checked'),
+        ]
+      }),
+    )
+    .toEqual([used, 1800000, 'true'])
+  await tab.evaluate(() => chrome.extension.getViews({ type: 'popup' })[0]?.close())
+  await page.bringToFront()
+  await page.evaluate(() => {
+    const nav = document.querySelector<HTMLElement>('[role=tab]')!
+    nav.style.visibility = 'hidden'
+    nav.removeAttribute('href')
+    window.scrollTo(0, 320)
+  })
+  await restart(tab, url)
+  await visible()
+  await page.evaluate(() => history.pushState(null, '', '/groups/other'))
+  await expect(gates).toHaveCount(2)
+  await page.goBack()
+  await visible()
+  await page.evaluate(() => history.pushState(null, '', '/'))
+  await expect(gates).toHaveCount(2)
 })

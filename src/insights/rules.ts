@@ -149,9 +149,17 @@ export function selectors(page: PageContext) {
   const list: Pick<Rule, 'site' | 'kind' | 'value'>[] = []
   if (path && (page.verified || !['group', 'profile', 'post', 'channel'].includes(area)))
     list.push({ site, kind: 'page', value: path })
+  if (page.verified && page.via) list.push({ site, kind: 'page', value: page.via })
   if (page.verified && scope) list.push({ site, kind: 'scope', value: scope })
   list.push({ site, kind: 'area', value: area }, { site, kind: 'site', value: '' })
   return list
+}
+export function valuableSource(rule: Rule) {
+  if (rule.site !== 'facebook.com' || rule.category !== 'valuable') return false
+  if (rule.kind === 'scope') return true
+  if (rule.kind !== 'page' || !rule.value.startsWith('/')) return false
+  const area = identify(new URL('https://facebook.com' + rule.value)).area
+  return area === 'group' || area === 'profile' || area === 'post'
 }
 export function policy(settings: Settings) {
   const index = new Map(settings.rules.map((r) => [ruleKey(r), r]))
@@ -169,9 +177,11 @@ export function policy(settings: Settings) {
       !page.verified &&
       ['profile', 'group', 'post', 'member', 'channel', 'page', 'watch', 'groups'].includes(page.area)
     const control = (field: 'guard' | 'feed') => {
-      return (
-        matches.find((r) => r[field] !== 'inherit' && !(unsafe && r[field] === 'off'))?.[field] ?? 'inherit'
-      )
+      for (const rule of matches) {
+        if (rule[field] !== 'inherit' && !(unsafe && rule[field] === 'off')) return rule[field]
+        if (field === 'guard' && page.verified && rule === winner && valuableSource(rule)) return 'off'
+      }
+      return 'inherit' as const
     }
     return { decision, feed: control('feed'), guard: control('guard') }
   }

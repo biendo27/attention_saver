@@ -1,3 +1,4 @@
+import { valuableSource } from './rules'
 import type { Labels } from './labels'
 import { groups, type Rule, type Settings, type Control } from './types'
 
@@ -25,15 +26,54 @@ export function RuleFields({
   copy,
   onChange,
   disabled,
+  inlineControls,
 }: {
   rule: Rule
   settings: Catalog
   copy: Labels
   onChange: (r: Rule) => void
   disabled?: boolean
+  inlineControls?: boolean
 }) {
   const { t } = copy
-  function control(key: 'feed' | 'guard', name: string) {
+  function control(key: 'feed' | 'guard') {
+    const guard = key === 'guard'
+    const name = guard ? t('Videos', 'Video') : t('Feed', 'Bảng tin')
+    const automatic = guard && valuableSource(rule)
+    const choices: [Control, string][] = [
+      [
+        'inherit',
+        !inlineControls && automatic ? t('Auto · Allow', 'Tự động · Cho phép') : t('Auto', 'Tự động'),
+      ],
+      ['off', guard ? t('Allow', 'Cho phép') : t('Show all', 'Hiện đủ')],
+      ['on', guard ? t('Block', 'Chặn') : t('Filter', 'Lọc')],
+    ]
+    if (inlineControls) {
+      return (
+        <fieldset className="rule-choices" disabled={disabled}>
+          <legend>
+            {name}
+            {automatic && rule.guard === 'inherit' && (
+              <span>{t('Auto allows videos', 'Tự động cho phép')}</span>
+            )}
+          </legend>
+          <section>
+            {choices.map(([value, label]) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name={key}
+                  value={value}
+                  checked={rule[key] === value}
+                  onChange={() => onChange({ ...rule, [key]: value })}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </section>
+        </fieldset>
+      )
+    }
     return (
       <label>
         {name}
@@ -42,9 +82,11 @@ export function RuleFields({
           value={rule[key]}
           onChange={(e) => onChange({ ...rule, [key]: e.target.value as Control })}
         >
-          <option value="inherit">{t('Inherit', 'Kế thừa')}</option>
-          <option value="on">{t('On', 'Bật')}</option>
-          <option value="off">{t('Off', 'Tắt')}</option>
+          {choices.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
       </label>
     )
@@ -64,8 +106,8 @@ export function RuleFields({
           <Choices copy={copy} settings={settings} />
         </select>
       </label>
-      {filters && control('feed', t('Feed Filter', 'Lọc bảng tin'))}
-      {facebook && control('guard', t('Video Guard', 'Khóa video'))}
+      {filters && control('feed')}
+      {facebook && control('guard')}
     </>
   )
 }

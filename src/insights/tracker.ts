@@ -1,3 +1,4 @@
+import { samePage } from './context'
 import { dayKey, tomorrow } from './dates'
 import type { Sample, Segment } from './types'
 
@@ -55,10 +56,7 @@ function sameVisit(prev: Sample, next: Sample) {
     prev.tab === next.tab &&
     prev.document === next.document &&
     prev.navigation === next.navigation &&
-    prev.page.site === next.page.site &&
-    prev.page.area === next.page.area &&
-    prev.page.page === next.page.page &&
-    prev.page.scope === next.page.scope
+    samePage(prev.page, next.page)
   )
 }
 function samePiece(prev: Sample, next: Sample, tail: Segment, at: number) {

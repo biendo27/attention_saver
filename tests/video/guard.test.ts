@@ -398,3 +398,16 @@ it('restores a detached full-screen dialog without resetting the current video w
   expect(timer().textContent).toBe(remaining)
   expect(el.muted).toBe(true)
 })
+
+it('keeps a standalone post locked when the dialog has comment forms with file uploads', async () => {
+  history.replaceState(null, '', '/groups/other/posts/23/')
+  const dialog = document.createElement('div')
+  dialog.setAttribute('role', 'dialog')
+  dialog.innerHTML =
+    '<h2><a href="/groups/other/">Another source</a></h2><video src="/media"></video><form><div role="textbox" contenteditable="true"></div><input type="file"><video src="/upload"></video></form>'
+  document.body.append(dialog)
+  guard = mountVideoGuard(view)
+  const [post, preview] = dialog.querySelectorAll('video')
+  expect(post.muted).toBe(true)
+  expect(preview.muted).toBe(false)
+})

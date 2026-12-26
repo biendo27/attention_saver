@@ -98,8 +98,8 @@ export function Tracking({ close }: { close?: () => void }) {
         </ul>
         <p>
           {t(
-            'Feed filters and Video Guard stay independent.',
-            'Lọc bảng tin và Khóa video hoạt động độc lập.',
+            'Mark a verified Facebook group, page or profile Valuable to allow videos there. Feed filters stay unchanged.',
+            'Đánh dấu Hữu ích để mở video riêng trong nhóm, trang hoặc hồ sơ Facebook đã xác minh. Bộ lọc bảng tin vẫn giữ nguyên.',
           )}
         </p>
         {status.remaining && (

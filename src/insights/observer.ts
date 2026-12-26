@@ -1,20 +1,11 @@
 import { tabReply } from './tab-message'
 import type { AppState } from '../core/contracts'
-import { allowed, eligible, identify } from './context'
+import { allowed, eligible, identify, samePage } from './context'
 import type { Observation, Probe } from './protocol'
 import { policy } from './rules'
-import type { Settings, Sample, PageContext } from './types'
+import type { Settings, Sample } from './types'
 import { access } from './access'
 
-export function samePage(a: PageContext, b: PageContext) {
-  return (
-    a.site === b.site &&
-    a.area === b.area &&
-    a.page === b.page &&
-    a.scope === b.scope &&
-    a.verified === b.verified
-  )
-}
 export async function foreground(settings: Settings, tracking = true) {
   const window = await chrome.windows.getLastFocused()
   // Chrome can move OS focus to the action popup itself. Only the explicit
@@ -30,11 +21,14 @@ export async function foreground(settings: Settings, tracking = true) {
   if (tab?.id === undefined || !tab.url || tab.incognito || tab.discarded) return
   const url = new URL(tab.url)
   if (!eligible(url) || (tracking && !allowed(url.hostname, settings))) return
-  let observation = await tabReply<Observation>(tab.id, { kind: 'insights-probe' } satisfies Probe)
+  let observation = await tabReply<Observation>(tab.id, {
+    kind: 'insights-probe',
+    label: !tracking,
+  } satisfies Probe)
   if (!observation && !tracking)
     observation = await tabReply<Observation>(tab.id, { kind: 'attention-probe' })
   if (!observation?.visible || !observation.document || !observation.navigation) return
-  const page = identify(url, observation.page.scope)
+  const page = identify(url, observation.page.scope, observation.page.via)
   if (!samePage(page, observation.page)) return
   // A blur, switch or lock queued while Chrome resolves these calls must
   // still be able to close this observation at the time of the event.
@@ -47,7 +41,10 @@ export async function foreground(settings: Settings, tracking = true) {
   if (focused.id !== window.id || (tracking && !focused.focused) || focused.state === 'minimized') return
   if (!current?.active || current.discarded || current.url !== url.href || current.windowId !== window.id)
     return
-  return { page, observation, tab: tab.id, url, observedAt, idle }
+  // Only the popup gets this transient label. Never put it in PageContext or history.
+  const sourceName =
+    !tracking && page.site === 'facebook.com' && page.verified ? observation.sourceName : undefined
+  return { page, observation, tab: tab.id, url, observedAt, idle, sourceName }
 }
 export async function observe(settings: Settings, state: AppState, now: number) {
   if (!settings.enabled || !(await access(settings)) || !chrome.idle) return

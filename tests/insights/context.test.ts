@@ -199,3 +199,73 @@ it('ignores counter text churn but rechecks structural, visibility and mixed cha
   expect(proofChanged(watch.takeRecords())).toBe(true)
   watch.disconnect()
 })
+
+it('matches the compact Facebook heading when selected tabs lose their links, never feed links or stale headers', () => {
+  for (const path of ['/groups/team', '/person', '/profile.php?id=42']) {
+    const title = '<h1>Design Lab</h1>'
+    const hidden = '<div role="tablist" hidden><a role="tab" aria-selected="true"></a></div>'
+    const link = '<a href="' + path + '">Design Lab</a>'
+    const markup = (header: string) => '<main role="main">' + title + hidden + header + '</main>'
+    expect(read(path, markup(link)).verified).toBe(true)
+    for (const invalid of [
+      link.replace('Design', 'Other'),
+      link.replace(path, '/groups/other'),
+      link.replace(path, 'https://other.example' + path),
+      '<div role="feed">' + link + '</div>',
+      '<article>' + link + '</article>',
+      '<div role="tablist"><a role="tab" aria-selected="true" href="/groups/other">Other</a></div>' + link,
+      '<h1>Other</h1>' + link,
+      '<div hidden>' + link + '</div>',
+    ])
+      expect(read(path, markup(invalid)).verified, invalid).toBe(false)
+    expect(read(path, markup(link) + '<div role="dialog">Other</div>').verified).toBe(false)
+  }
+})
+
+it('corroborates a query-only Facebook post link only inside a matching source dialog', () => {
+  const path = '/groups/team/posts/42'
+  const heading = '<h2><a href="/groups/team/">Team</a></h2>'
+  const time = '<a href="?ref=feed">2h</a>'
+  const comment = '<div role="article"><a href="' + path + '?comment_id=123">1h</a></div>'
+  const dialog = (html: string) => '<div role="dialog"><div role="dialog">' + html + '</div></div>'
+  expect(read(path, dialog(heading + time + comment)).verified).toBe(true)
+  for (const value of [
+    heading + time,
+    heading + comment,
+    time + comment,
+    heading + time + comment.replace('/42', '/43'),
+    heading + time + comment + comment.replace('/42', '/43'),
+    heading + time + '<blockquote>' + comment + '</blockquote>',
+    heading + time.replace('ref=feed', 'comment_id=7') + comment,
+  ])
+    expect(read(path, dialog(value)).verified, value).toBe(false)
+})
+
+it('limits an opened player to a canonical Facebook source and a single numeric Reel', () => {
+  const clip = new URL('https://web.facebook.com/reel/42/?ref=redacted#comments')
+  const scope = 'group:team'
+  const expected = { site: 'facebook.com', area: 'reels', verified: false, page: '/reel/42' }
+  for (const via of [
+    undefined,
+    '',
+    '/groups/team?utm=private',
+    '/groups/team/',
+    '/groups/other',
+    '/groups/team/user/12',
+    '/groups/team/posts/42#secret',
+    '/reel/123',
+    '//host/groups/team',
+    '/groups/TEAM',
+  ]) {
+    expect(identify(clip, scope, via)).toEqual(expected)
+  }
+  for (const via of ['/groups/team', '/groups/team/posts/12']) {
+    const page = identify(clip, scope, via)
+    expect(page).toEqual({ ...expected, verified: true, scope, via })
+    expect(identify(new URL(reopen(page)!))).toEqual(expected)
+    for (const path of ['/reel', '/reel/42/next', '/reel/abc', '/videos/42']) {
+      expect(identify(new URL(path, clip), scope, via).verified).toBe(false)
+    }
+  }
+  expect(identify(clip, 'profile:7', '/profile.php?id=7').verified).toBe(true)
+})
