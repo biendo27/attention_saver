@@ -76,7 +76,7 @@ Click the tab background first if Chrome’s address bar has focus. Most shortcu
 
 **Insights is off by default on new and upgraded installations.** On a build that includes Insights, click the new tab background and press **I**, or open **Insights** in the toolbar popup. You can use it with every feed filter off.
 
-1. Choose **All supported websites** or **Only sites I choose**. Enter domains without paths. Each domain includes its subdomains. An exclusion always wins. Chrome can still grant access to an excluded site as part of a broader permission.
+1. Choose **All supported sites** or **Only sites I choose**. Enter domains without paths. Each domain includes its subdomains. An exclusion always wins. Chrome can still grant access to an excluded site as part of a broader permission.
 2. Enter a daily **Wasted** budget. The initial value is 30 minutes. Select **Enable tracking** to request site access and idle detection. Choose **Not now** to leave tracking off.
 3. Choose whether to allow system notifications separately. At the default settings you get a warning at 24 minutes and another at 30 minutes, on a matching page and through Chrome if allowed. **Strong language can appear on a lock screen.** Choose **On page only** to decline. Change channels and limits under **Budgets**. A limit never blocks a site. If a native player is fullscreen, exit fullscreen to use the alert buttons.
 4. Under **Settings → Reminders**, adjust intensity, profanity, optional questions after long visits and the review schedule. These choices apply to Insights. Built-in feed quotes and Facebook video warnings have their own behavior.
@@ -85,7 +85,9 @@ Only the visible tab in the focused Chrome window counts. Time pauses outside Ch
 
 ### Find and correct a visit
 
-**Overview** splits measured time into Valuable, Wasted, Neutral and Unclassified. The percentage uses all four groups. Select a total, a day or a source to open **Activity**. Expand a row to see the original and current label, the matching rule and the preceding visit when observed. You can correct the whole visit, add a private note, mark it unplanned, record a reason or skip the question. Activity can split a single visit into several rows, for example when Focus ends.
+**Overview** splits measured time into Valuable, Wasted, Neutral and Unclassified. The percentage uses all four groups. Select a total, a day or a source to open **Activity**.
+
+Search by site or section, filter by group or select **During Focus**. Vietnamese searches work with or without accents. Expand a row to see the original and current label, the matching rule and the preceding visit when observed. You can correct the whole visit, add a private note, mark it unplanned, record a reason or skip the question. Activity can split a single visit into several rows, for example when Focus ends.
 
 Facebook and YouTube start as Wasted. Other sites start as Unclassified. To make an exception for a particular group, profile or channel, open that source and check the scope shown in the popup before choosing **Mark valuable**. If Attention cannot verify the source, a broader section or site may be offered instead. Embedded links do not identify the page you are on. A group exception does not follow you into Reels.
 
@@ -93,7 +95,7 @@ Use **Settings → Rules** for finer control. A manual label wins, followed by a
 
 ### Understand alerts and reviews
 
-**Patterns** shows when time was lost, site transitions, repeat visits and reasons you supplied. Missing answers stay unknown. In **Review**, the period picker offers **Last 7 full days** (ending yesterday) and **Previous week** (Monday through Sunday), as well as individual dates and custom ranges. When a comparison offers **View evidence**, the timeline shows each period’s subtotal and a route back to the review. The default reminder is at 8 p.m. local time, with a weekly check on Sunday. A dot on the extension icon signals a review. Comparisons require matching measurement rules and data on each day. When a day is incomplete because tracking started, stopped, changed scope or lost data, Attention omits comparisons and weekly projections that need it. Deleting part of a day has the same effect. Eight-hour workdays and a repeated week are illustrations based on measured time.
+**Patterns** shows when time was lost, site transitions, repeat visits and reasons you supplied. Missing answers stay unknown. In **Review**, the period picker offers **Last 7 full days** (ending yesterday) and **Previous week** (Monday through Sunday), as well as individual dates and custom ranges. When a comparison offers **View evidence**, the timeline shows each period’s subtotal. Select **Back to Review** to return to the same dates and reading position. The default reminder is at 8 p.m. local time, with a weekly check on Sunday. A dot on the extension icon signals a review. Comparisons require matching measurement rules and data on each day. When a day is incomplete because tracking started, stopped, changed scope or lost data, Attention omits comparisons and weekly projections that need it. Deleting part of a day has the same effect. Eight-hour workdays and a repeated week are illustrations based on measured time.
 
 An on-page alert can open the supporting activity. **Back to work** opens your current work link, goal or goal editor in a new tab. A click and a measured return are separate. A return requires observing the matching work link within five minutes. Chrome can accept a system notification while Do Not Disturb delays its display. Attention cannot tell whether you read it.
 
