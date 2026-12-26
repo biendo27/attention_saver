@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink, Search, SlidersHorizontal } from 'lucide-react'
 import { localClock, previous as previousPeriod } from '../dates'
 import { reopen } from '../context'
-import { breakdown, duration, previousVisits } from '../metrics'
+import { breakdown, duration } from '../metrics'
 import { insights } from '../protocol'
 import { Choices } from '../rule-fields'
 import { groups, motives, type Decision, type Motive, type Segment } from '../types'
@@ -143,7 +143,7 @@ function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
 
 const size = 20
 export function Activity({ selection, clear }: { selection?: Selection; clear: () => void }) {
-  const { t, data, stats, time, page, group, category, target, dates, language } = useReport()
+  const { t, data, stats, summaries, time, page, group, category, target, dates, language } = useReport()
   const [search, setSearch] = useState('')
   const [focus, setFocus] = useState(false)
   const [filter, setFilter] = useState('')
@@ -152,16 +152,26 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
     target?.type === 'visit' ? data.segments.find((s) => s.visit === target.id)?.id : undefined,
   )
   const list = useRef<HTMLDivElement>(null)
-  const previous = useMemo(() => previousVisits(data.segments), [data])
   const bounds = useMemo(() => selection && new Map(selection.rows.map((s) => [s.id, s])), [selection])
   const query = searchText(search.trim())
   const searching = !!query
-  // Only index visible labels, scoped to this snapshot. No index is retained across deletion.
-  const text = useMemo(
-    () => (searching ? data.segments.map((s) => searchText(page(s.page))) : undefined),
-    [data, page, searching],
-  )
+  // A site or section often repeats across visits. Normalize each displayed label once.
+  const text = useMemo(() => {
+    if (!searching) return
+    const labels = new Map<string, string>()
+    return data.segments.map((s) => {
+      const label = page(s.page)
+      const match = labels.get(label)
+      if (match !== undefined) return match
+      const normalized = searchText(label)
+      labels.set(label, normalized)
+      return normalized
+    })
+  }, [data, page, searching])
   const { rows, totals, value } = useMemo(() => {
+    if (!focus && !filter && !bounds && !target && !query) {
+      return { rows: data.segments.slice().reverse(), totals: data.totals, value: stats }
+    }
     const rows: Segment[] = []
     for (let i = data.segments.length - 1; i >= 0; i--) {
       const row = data.segments[i]
@@ -187,7 +197,7 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
         ? []
         : data.totals.filter((a) => (!filter || filter === a.group) && a.site.includes(query))
     return { rows, totals, value: breakdown(rows, totals) }
-  }, [data, focus, filter, bounds, target, text, query])
+  }, [data, stats, focus, filter, bounds, target, text, query])
   const total = rows.length + totals.length
   const at = open ? rows.findIndex((row) => row.id === open) : -1
   const offset =
@@ -208,7 +218,7 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
   const latest = compared
     ? rows.reduce((ms, row) => (row.day >= compared.from ? ms + duration(row) : ms), 0)
     : 0
-  const summaries = totals.slice(Math.max(0, offset - rows.length), Math.max(0, offset + size - rows.length))
+  const archived = totals.slice(Math.max(0, offset - rows.length), Math.max(0, offset + size - rows.length))
   if (!stats.tracked) return <Empty />
   return (
     <section className="ai-stack">
@@ -316,7 +326,7 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
                 <span>
                   <i data-group={s.decision.group} />
                   {page(s.page)}
-                  {s.focusId && <small>Focus</small>}
+                  {s.focusId && <small>{t('Focus', 'Tập trung')}</small>}
                 </span>
                 <span>
                   {category(s.decision.category, s.decision.group)}
@@ -329,17 +339,17 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
                 <VisitEditor
                   key={JSON.stringify([s.decision, s.reflection])}
                   row={s}
-                  prior={previous.get(s.visit)}
+                  prior={summaries.previous.get(s.visit)}
                 />
               )}
             </div>
           )
         })}
       </div>
-      {!!summaries.length && (
+      {!!archived.length && (
         <div className="ai-list">
           <h3>{t('Archived daily totals', 'Tổng ngày đã lưu')}</h3>
-          {summaries.map((a) => (
+          {archived.map((a) => (
             <div key={a.day + a.site + a.group}>
               <span>
                 {a.day} · {a.site}

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { dayKey, previous, shift } from '../dates'
-import { comparable, daily, filterHistory, metrics, rankSites } from '../metrics'
+import { comparable, daily, filterHistory, metrics, previousVisits, rankSites } from '../metrics'
 import { insights, type Change, type InsightStatus } from '../protocol'
 import type { Labels } from '../labels'
 import type { History, PageContext, Range, Rule, Segment, Settings } from '../types'
@@ -37,14 +37,18 @@ export type Report = Labels & {
 export const ReportContext = createContext<Report | null>(null)
 export const useReport = () => useContext(ReportContext)!
 
-// Share work between Overview and Review only within the current snapshot.
+// Derive rows on demand and share them only within the current snapshot.
 // Loading another range or erasing history releases the derived rows with it.
 function summaries(data: History) {
   let sites: ReturnType<typeof rankSites> | undefined
   let days: ReturnType<typeof daily> | undefined
+  let visits: ReturnType<typeof previousVisits> | undefined
   return {
     get sites() {
       return (sites ??= rankSites(data))
+    },
+    get previous() {
+      return (visits ??= previousVisits(data.segments))
     },
     get days() {
       return (days ??= daily(data))

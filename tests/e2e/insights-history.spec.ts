@@ -457,6 +457,7 @@ test('shows the real daily balance, bounds alert evidence, and clears a supersed
     }
   }
   const group = entry(today, 'team', 'groups/team', 45, 5)
+  group.focusId = 'session'
   group.decision = manualDecision(initialSettings, 'valuable')
   await seed(tab, [...rows, group], alerts)
   const page = await open('newtab.html#insights')
@@ -505,6 +506,12 @@ test('shows the real daily balance, bounds alert evidence, and clears a supersed
   await find.fill('nhom')
   await expect(localized.locator('.ai-item')).toHaveCount(1)
   await expect(localized.locator('.ai-item')).toContainText('Nhóm')
+  const visit = localized.locator('.ai-item > button')
+  await expect(visit).toContainText('Tập trung')
+  await visit.press('Enter')
+  await expect(localized.locator('.ai-visit')).toBeVisible()
+  await visit.press('Enter')
+  await expect(localized.locator('.ai-visit')).toHaveCount(0)
   await find.fill('nothing here')
   await button(localized, 'Xóa bộ lọc').click()
   await expect(localized.locator('.ai-item')).toHaveCount(2)
