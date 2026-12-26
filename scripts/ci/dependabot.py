@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 import upgrades
 
@@ -81,9 +82,13 @@ def checks(head):
 
 def inspect(number, base):
     url = f'{ROOT}/pulls/{number}'
-    pr = api(url)
-    if not candidate(pr) or pr['base']['sha'] != base or pr['mergeable_state'] != 'clean':
-        return 'not ready, held or changed base'
+    for delay in (0, 2, 4):
+        time.sleep(delay)
+        pr = api(url)
+        if pr['mergeable_state'] != 'unknown':
+            break
+    if not candidate(pr) or pr['mergeable_state'] not in ('clean', 'behind'):
+        return 'not ready or held'
     head = pr['head']['sha']
     commits = api(url+'/commits?per_page=100')
     if (not SHA.fullmatch(head) or len(commits) != pr['commits'] or not bot_history(commits, head)):
@@ -93,6 +98,16 @@ def inspect(number, base):
     if subprocess.run(['git', 'cat-file', '-e', head+'^{commit}'], stderr=subprocess.DEVNULL).returncode:
         upgrades.git('fetch', '--no-tags', 'https://github.com/'+REPO+'.git', f'refs/pull/{number}/head')
     fork = upgrades.git('merge-base', base, head).decode().strip()
+    # A workflow file must already exist verbatim on one of the two branches.
+    # Never ask the App to create a new combined workflow during a base update.
+    if fork != base:
+        def workflows(ref):
+            return set(upgrades.git('ls-tree', '-r', '-z', ref, '--', '.github/workflows').split(b'\0'))
+        merged = upgrades.git('merge-tree', '--write-tree', base, head).decode().strip()
+        if workflows(merged) - workflows(base) - workflows(head):
+            return 'workflow edits need manual reconciliation'
+    if fork == base and pr['mergeable_state'] != 'clean':
+        return 'waiting for GitHub to recompute mergeability'
     if not upgrades.eligible(fork, head, api):
         return 'requires manual dependency review'
     return dict(operation='merge' if fork == base else 'update', number=number, head=head, base=base)
@@ -103,9 +118,14 @@ def main():
     if not SHA.fullmatch(base) or upgrades.git('rev-parse', 'HEAD').decode().strip() != base:
         sys.exit('Use the current develop checkout')
     pulls = api(ROOT+'/pulls?state=open&base=develop&per_page=100')
+    pulls = sorted(filter(candidate, pulls), key=lambda p: p['number'])
+    if pulls and os.getenv('GITHUB_EVENT_NAME') == 'schedule':
+        # Rotate the first slot even if the App cannot apply one particular PR.
+        offset = int(time.time() // (6 * 3600)) % len(pulls)
+        pulls = pulls[offset:] + pulls[:offset]
     failed = False
     for pr in pulls:
-        if not candidate(pr) or (os.getenv('TRIGGER_SHA') and pr['head']['sha'] != os.environ['TRIGGER_SHA']):
+        if os.getenv('TRIGGER_SHA') and pr['head']['sha'] != os.environ['TRIGGER_SHA']:
             continue
         number = int(pr['number'])
         try:

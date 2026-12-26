@@ -80,12 +80,18 @@ jobs:
           [[ $NUMBER =~ ^[0-9]+$ && $HEAD_SHA =~ ^[a-f0-9]{40}$ && $BASE_SHA =~ ^[a-f0-9]{40}$ ]]
           repo="repos/$GITHUB_REPOSITORY"
           pr="$repo/pulls/$NUMBER"
-          gh api "$pr" | jq -e '
-            .state == "open" and .draft == false and .mergeable_state == "clean" and
+          for delay in 0 2 4; do
+            sleep "$delay"
+            data=$(gh api "$pr")
+            if [[ $(jq -r .mergeable_state <<<"$data") != unknown ]]; then break; fi
+          done
+          jq -e '
+            .state == "open" and .draft == false and
+            (.mergeable_state == "clean" or (env.OPERATION == "update" and .mergeable_state == "behind")) and
             .user.id == 49699333 and .head.repo.full_name == env.GITHUB_REPOSITORY and
             (.head.ref | startswith("dependabot/")) and .base.ref == "develop" and
-            .base.sha == env.BASE_SHA and .head.sha == env.HEAD_SHA and .auto_merge == null and
-            all(.labels[]; (.name | ascii_downcase) as $l | $l != "hold" and $l != "do-not-merge")'
+            .head.sha == env.HEAD_SHA and .auto_merge == null and
+            all(.labels[]; (.name | ascii_downcase) as $l | $l != "hold" and $l != "do-not-merge")' <<<"$data"
           test "$(gh api "$repo/commits/develop" --jq .sha)" = "$BASE_SHA"
           case "$OPERATION" in
             update)

@@ -14,12 +14,14 @@ gh() {
     *--paginate*)
       jq -n '[{number:12,user:{login:"dependabot[bot]"},head:{sha:env.head,ref:"dependabot/npm/pkg",repo:{full_name:"owner/repo"}},
           base:{sha:env.BEFORE,ref:"develop"},draft:false}] |
+        if env.MULTIPLE then . + [.[0] | .number=14] else . end |
         . + [.[0] | .number=13 | .head.repo.full_name="other/repo"]' ;;
-    *pulls/12/commits*)
+    *pulls/12/commits*|*pulls/14/commits*)
       jq -n '[{sha:env.head,author:{login:(env.AUTHOR // "dependabot[bot]")},committer:{login:"web-flow"},
         commit:{verification:{verified:true}},parents:[{}]}]' ;;
     *commits/develop*) echo "${TIP:-$GITHUB_SHA}" ;;
-    *update-branch*) echo "$*" >> "$calls" ;;
+    *update-branch*) echo "$*" >> "$calls"
+      if [[ ${MULTIPLE:-} && $* == *pulls/12/* ]]; then return 1; fi ;;
     *) exit 2 ;;
   esac
 }
@@ -32,3 +34,5 @@ TIP=$BEFORE bash "$script"
 test ! -s "$calls"
 bash "$script"
 test "$(cat "$calls")" = "api -X PUT repos/owner/repo/pulls/12/update-branch -f expected_head_sha=$head --silent"
+if MULTIPLE=yes bash "$script" >"$dir/output"; then exit 1; fi
+grep -q 'pulls/14/update-branch' "$calls"
