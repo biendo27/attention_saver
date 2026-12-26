@@ -9,7 +9,10 @@ test('the daily question stays put while typing, and Enter saves then starts', a
   expect(await prompt.boundingBox()).toEqual(before)
   await expect(prompt).toHaveAccessibleDescription('Press Enter to save')
   await expect(button(tab, 'Save')).toBeVisible()
-  await expect(tab.locator('main')).not.toContainText(/4 am|4:00|optional/)
+  // The live clock can legitimately display 04:00 or 14:00.
+  const editor = tab.locator('main section.ad-priority').filter({ has: prompt })
+  await expect(editor).toBeVisible()
+  await expect(editor).not.toContainText(/4 am|4:00|optional/)
   await prompt.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
   await expect(prompt).toBeFocused()
   await prompt.press('Enter')
