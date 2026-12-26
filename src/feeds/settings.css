@@ -1,7 +1,7 @@
 /* Share the dashboard glass. Keep the feed card's own theme independent. */
 .ad-dialog.ad-wide {
   --panel-edge: var(--ui-gutter);
-  --ui-radius: 7px;
+  --ui-radius: 9px;
   font-weight: 450;
 }
 .ad-dialog.ad-wide::backdrop {
@@ -10,8 +10,7 @@
 }
 .ad-wide .ad-bar {
   padding-block: var(--ui-space);
-  background: var(--panel-glass);
-  backdrop-filter: var(--panel-blur, blur(24px));
+  background: var(--ui-surface);
 }
 .ad-wide .ad-bar button {
   color: var(--ui-muted);
@@ -161,20 +160,6 @@
 .ad-dialog .af-settings select {
   width: auto;
   max-width: 100%;
-  appearance: none;
-  padding-right: 38px;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--ui-muted) 50%),
-    linear-gradient(135deg, var(--ui-muted) 50%, transparent 50%);
-  background-position:
-    right 18px center,
-    right 13px center;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
-}
-.af-settings option {
-  color: var(--ui-text);
-  background: var(--ui-surface);
 }
 .af-pause button,
 .af-quotes .af-add button:not(.ad-solid) {
@@ -349,4 +334,76 @@
 }
 .af-discard button.ad-danger {
   color: var(--ui-danger);
+}
+
+.af-quote-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-space) 12px;
+  margin-block: 12px 4px;
+  font-variant-numeric: tabular-nums;
+}
+.af-quote-tools label {
+  flex: 1 1 195px;
+  position: relative;
+  min-width: 0;
+}
+.af-quote-tools label svg {
+  position: absolute;
+  top: calc(50% - 9px);
+  left: 12px;
+  color: var(--ui-muted);
+  pointer-events: none;
+}
+.ad-dialog .af-quote-tools label input[type='search'] {
+  margin: 0;
+  padding-inline-start: 38px;
+}
+.af-quote-tools button {
+  color: var(--ui-accent);
+  background: var(--ui-subtle);
+  padding: 0;
+}
+.ad-dialog .af-quotes :is(input[type='search'], input[type='text'], textarea) {
+  background: var(--ui-field);
+  border-color: var(--ui-field-line);
+}
+.af-quotes .af-items {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 6px;
+}
+.af-items .af-row:first-child {
+  margin-top: 8px;
+}
+.af-items .af-row small {
+  grid-column: 1 / -1;
+}
+.af-items button:hover:enabled {
+  color: var(--ui-danger);
+}
+@media (max-width: 520px) {
+  .af-quotes .af-add {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .af-quotes .af-add .ad-solid {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .af-quotes .af-items .af-row + .af-row {
+    border-top: 1px solid var(--ui-line);
+    padding-top: 12px;
+  }
+  .af-quote-tools {
+    justify-content: space-between;
+  }
+  .af-quote-tools .page-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .af-quote-tools label {
+    flex-basis: 100%;
+  }
 }
