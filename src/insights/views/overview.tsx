@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowUpRight, Compass, Clock3 } from 'lucide-react'
-import { daily, rank, rankSites, wasted } from '../metrics'
+import { ArrowUpRight, ChevronRight, Compass, Timer } from 'lucide-react'
+import { rank, wasted } from '../metrics'
 import { previous, minute } from '../dates'
 import { groups } from '../types'
 import { incompleteDays, useReport } from './report'
@@ -33,10 +33,10 @@ export function Empty({ details = false }: { details?: boolean }) {
   )
 }
 export function Comparison() {
-  const { comparison, time, range, t, stats, status, today } = useReport()
+  const { comparison, time, range, t, stats, status, today, dates } = useReport()
   const prior = previous(range)
   return (
-    <p>
+    <p className="ai-comparison">
       {comparison === undefined ? (
         range.to < today && incompleteDays(status).some((day) => day >= prior.from && day <= range.to) ? (
           t(
@@ -51,22 +51,23 @@ export function Comparison() {
         )
       ) : (
         <>
-          {comparison === 0
-            ? t('Unchanged', 'Không đổi')
-            : time(Math.abs(comparison)) +
-              (comparison > 0
-                ? t(' more wasted', ' lãng phí nhiều hơn')
-                : t(' less wasted', ' lãng phí ít hơn'))}{' '}
-          · {t('vs.', 'so với')} {prior.from}
-          {prior.to !== prior.from && ' – ' + prior.to} · {time(stats.byGroup.wasted - comparison)}
+          <strong data-change={comparison === 0 ? undefined : comparison > 0 ? 'up' : 'down'}>
+            {comparison === 0
+              ? t('Unchanged', 'Không đổi')
+              : time(Math.abs(comparison)) +
+                (comparison > 0
+                  ? t(' more wasted', ' lãng phí nhiều hơn')
+                  : t(' less wasted', ' lãng phí ít hơn'))}
+          </strong>{' '}
+          {t('vs.', 'so với')} {dates(prior)} · {time(stats.byGroup.wasted - comparison)}
         </>
       )}
     </p>
   )
 }
 function Trend() {
-  const { t, data, time, inspect } = useReport()
-  const days = daily(data)
+  const { t, data, time, inspect, summaries } = useReport()
+  const days = summaries.days
   const [more, setMore] = useState(false)
   if (days.length < 2) return null
   const byDay = new Map<string, typeof data.segments>()
@@ -111,12 +112,12 @@ function Trend() {
   )
 }
 function Ranking() {
-  const { data, t, area, time, inspect, page } = useReport()
+  const { data, t, area, time, inspect, page, summaries } = useReport()
   const [key, choose] = useState('site')
   const [limit, setLimit] = useState(6)
   const ranks =
     key === 'site'
-      ? rankSites(data)
+      ? summaries.sites
       : rank(
           data.segments.filter((s) => key !== 'page' || s.page.page),
           (s) =>
@@ -190,11 +191,49 @@ function Ranking() {
   )
 }
 
+function TodayBudget() {
+  const { stats, settings, t, time, go } = useReport()
+  const limit = settings.budgets.find((b) => b.kind === 'all')!.minutes * minute
+  const used = stats.byGroup.wasted
+  const ratio = Math.min(used / limit, 1)
+  const state = used >= limit ? 'spent' : ratio * 100 >= settings.warning ? 'warning' : 'normal'
+  return (
+    <button className="ai-balance" data-budget={state} onClick={() => go('budgets')}>
+      <span className="ai-dial" aria-hidden>
+        <svg viewBox="0 0 48 48" fill="none" strokeWidth="4">
+          <circle cx="24" cy="24" r="21" stroke="var(--ui-line)" />
+          <circle
+            cx="24"
+            cy="24"
+            r="21"
+            stroke="currentColor"
+            pathLength="1"
+            strokeDasharray={ratio + ' 1'}
+            transform="rotate(-90 24 24)"
+          />
+        </svg>
+        <Timer />
+      </span>
+      <span>
+        <small>
+          {t('Daily budget', 'Hạn mức ngày')} · {time(limit)}
+        </small>
+        <strong>
+          {used === limit
+            ? t('Budget reached', 'Đã chạm hạn mức')
+            : time(Math.abs(limit - used)) +
+              ' ' +
+              (used > limit ? t('over budget', 'vượt hạn mức') : t('left today', 'còn lại hôm nay'))}
+        </strong>
+      </span>
+      <ChevronRight aria-hidden />
+    </button>
+  )
+}
 export function Overview() {
-  const { stats: s, t, time, percent, group, data, inspect, go, settings, range, today } = useReport()
+  const { stats: s, t, time, percent, group, data, inspect, go, range, today } = useReport()
   const rows = data.segments
   const waste = rows.filter(wasted)
-  const daily = settings.budgets.find((b) => b.kind === 'all')!.minutes * minute
   if (!s.tracked) return <Empty />
   return (
     <div className="ai-stack">
@@ -216,19 +255,7 @@ export function Overview() {
             {time(s.tracked)} {t('tracked in Chrome', 'đã đo trong Chrome')}
           </p>
         </div>
-        <div>
-          {range.from === today && range.to === today ? (
-            <button className="ai-soft" onClick={() => go('budgets')}>
-              <Clock3 />
-              {time(Math.abs(daily - s.byGroup.wasted))}{' '}
-              {s.byGroup.wasted > daily
-                ? t('over budget', 'vượt hạn mức')
-                : t('left today', 'còn lại hôm nay')}
-            </button>
-          ) : (
-            <Comparison />
-          )}
-        </div>
+        {range.from === today && range.to === today ? <TodayBudget /> : <Comparison />}
       </section>
       <div className="ai-band" aria-hidden>
         {groups.map((g) => (
@@ -249,7 +276,10 @@ export function Overview() {
                 <i data-group={g} />
                 {group(g)}
               </span>
-              <strong>{time(s.byGroup[g])}</strong>
+              <span className="ai-group-time">
+                <strong>{time(s.byGroup[g])}</strong>
+                {s.byGroup[g] > 0 && <span>{percent(s.byGroup[g], s.tracked)}</span>}
+              </span>
             </button>
           )
         })}

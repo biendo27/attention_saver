@@ -189,13 +189,13 @@ function Channels() {
   )
 }
 export function Budgets() {
-  const { settings, t, time, percent, data, category, inspect, group, today, status } = useReport()
+  const { settings, t, time, percent, data, category, inspect, group, dates, range, status } = useReport()
   const [editing, set] = useState<Budget | 'new'>()
   return (
     <div className="ai-stack">
       <div className="ai-row">
         <h3>
-          {t('Today’s budgets', 'Hạn mức hôm nay')} · {today}
+          {t('Today’s budgets', 'Hạn mức hôm nay')} · {dates(range)}
         </h3>
         <button className="ai-soft ai-end" onClick={() => set('new')}>
           <Plus />

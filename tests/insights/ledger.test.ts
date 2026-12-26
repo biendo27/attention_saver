@@ -7,7 +7,7 @@ import {
   manualDecision,
 } from '../../src/insights/rules'
 import { tick, type Cursor } from '../../src/insights/tracker'
-import { dayKey, minute, hour, shift, midnight, previous } from '../../src/insights/dates'
+import { dayKey, minute, hour, shift, midnight, previous, periodRange } from '../../src/insights/dates'
 import { daily, metrics, heatmap, breakdown } from '../../src/insights/metrics'
 import { patterns, effectiveness } from '../../src/insights/patterns'
 import { aggregate } from '../../src/insights/store'
@@ -308,4 +308,13 @@ it('keeps all reminder contexts bilingual, bounded and varied at each active int
             if (!profanity || intensity < 5) expect(line).not.toMatch(/fuck|damn|piss|đéo|mẹ|mày|tao/i)
           }
         }
+})
+
+it('distinguishes the last completed week from seven full days across year boundaries', () => {
+  const monday = '2026-01-05'
+  const week = { from: '2025-12-29', to: '2026-01-04' }
+  expect(periodRange('lastWeek', monday)).toEqual(week)
+  expect(periodRange('lastSeven', monday)).toEqual(week)
+  expect(periodRange('lastWeek', '2026-01-10')).toEqual(week)
+  expect(periodRange('lastSeven', '2026-01-10')).toEqual({ from: '2026-01-03', to: '2026-01-09' })
 })

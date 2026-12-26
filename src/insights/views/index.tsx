@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowLeft,
   ChartNoAxesCombined,
   History,
   Route,
@@ -14,6 +15,7 @@ import { labels } from '../labels'
 import { insights, type InsightStatus } from '../protocol'
 import { initialSettings, validateSettings } from '../rules'
 import type { Range } from '../types'
+import { PeriodPicker } from './period-picker'
 import { Overview } from './overview'
 import { Activity } from './activity'
 import { Patterns } from './patterns'
@@ -50,13 +52,7 @@ const names: Record<View, [string, string]> = {
   budgets: ['Budgets', 'Hạn mức'],
   settings: ['Settings', 'Cài đặt'],
 }
-const periods: Record<Period, [string, string]> = {
-  today: ['Today', 'Hôm nay'],
-  yesterday: ['Yesterday', 'Hôm qua'],
-  week: ['This week', 'Tuần này'],
-  month: ['This month', 'Tháng này'],
-  custom: ['Custom dates', 'Tùy chọn'],
-}
+type Origin = { view: View; period: Period; range: Range; top: number; trigger?: string }
 export default function Insights({ language, close }: { language: Language; close: () => void }) {
   const [today, setToday] = useState(() => dayKey(Date.now()))
   const [period, setPeriod] = useState<Period>('today')
@@ -65,7 +61,8 @@ export default function Insights({ language, close }: { language: Language; clos
   const [view, setView] = useState<View>('overview')
   const [due, setDue] = useState<'daily' | 'weekly' | null>(null)
   const [target, setTarget] = useState<Report['target']>()
-  const [selection, select] = useState<Selection>()
+  const [selection, select] = useState<Selection & { origin: Origin }>()
+  const restore = useRef<Origin | undefined>(undefined)
   const [editor, setEditor] = useState<RuleEdit>()
   const [settingsTab, setSettingsTab] = useState(0)
   const [refresh, setRefresh] = useState(0)
@@ -78,7 +75,7 @@ export default function Insights({ language, close }: { language: Language; clos
   const broadcasts = useRef<BroadcastChannel | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const settings = status?.settings ?? initialSettings
-  const copy = labels(language, settings)
+  const copy = useMemo(() => labels(language, settings), [language, settings])
   const { t } = copy
   const range =
     view === 'budgets'
@@ -121,6 +118,7 @@ export default function Insights({ language, close }: { language: Language; clos
     )
   }
   function reset() {
+    restore.current = undefined
     setSaved(false)
     setError('')
     setTarget(undefined)
@@ -131,11 +129,8 @@ export default function Insights({ language, close }: { language: Language; clos
     const dialog = root.current?.closest('dialog')
     if (dialog) dialog.scrollTop = 0
   }
-  function reviewRange(type: 'daily' | 'weekly', end = shift(today, -1)) {
-    if (type === 'weekly') {
-      setCustom({ from: shift(end, -6), to: end })
-      setPeriod('custom')
-    } else setPeriod('today')
+  function reviewRange(type: 'daily' | 'weekly') {
+    setPeriod(type === 'weekly' ? 'lastSeven' : 'today')
   }
   function go(next: View) {
     reset()
@@ -145,6 +140,22 @@ export default function Insights({ language, close }: { language: Language; clos
     if (next === 'review' && due) reviewRange(due)
     top()
   }
+  function back(origin: Origin) {
+    go(origin.view)
+    setPeriod(origin.period)
+    if (origin.period === 'custom') setCustom(origin.range)
+    restore.current = origin
+  }
+  useLayoutEffect(() => {
+    const origin = restore.current
+    const dialog = root.current?.closest('dialog')
+    if (!origin || origin.view !== view || !dialog || !content?.value) return
+    restore.current = undefined
+    const trigger = origin.trigger && document.getElementById(origin.trigger)
+    const focus = trigger || dialog.querySelector<HTMLButtonElement>('button[aria-current="page"]')
+    focus?.focus({ preventScroll: true })
+    dialog.scrollTop = origin.top
+  }, [view, content])
   async function load(first = false) {
     const [state, review] = await Promise.all([insights({ op: 'status' }), insights({ op: 'due' })])
     if (generation.current !== undefined && generation.current !== state.generation) {
@@ -297,12 +308,24 @@ export default function Insights({ language, close }: { language: Language; clos
           changed,
           target,
           inspect: (title, rows, combined) => {
+            const origin = {
+              view,
+              period,
+              range,
+              top: root.current?.closest('dialog')?.scrollTop ?? 0,
+              trigger: document.activeElement?.id,
+            }
             go('activity')
             if (combined) {
               setPeriod('custom')
               setCustom(combined)
             }
-            select({ title, rows: rows.map(({ id, start, end }) => ({ id, start, end })) })
+            select({
+              title,
+              origin,
+              compared: combined ? range : undefined,
+              rows: rows.map(({ id, start, end }) => ({ id, start, end })),
+            })
           },
           edit: (options) => {
             setEditor(options)
@@ -310,9 +333,10 @@ export default function Insights({ language, close }: { language: Language; clos
           },
         }
       : undefined
-  const choose = (period: Period) => {
+  const showRange = view !== 'budgets' && (view !== 'settings' || settingsTab === 4 || !valid)
+  const choose = (period: Period, selected: Range) => {
     reset()
-    if (period === 'custom') setCustom(range)
+    if (period === 'custom') setCustom(selected)
     setPeriod(period)
   }
   return (
@@ -352,59 +376,16 @@ export default function Insights({ language, close }: { language: Language; clos
             <button onClick={() => run(() => save(settings))}>{t('Retry', 'Thử lại')}</button>
           </div>
         )}
-        {status && !onboarding && !editor && view !== 'budgets' && (
-          <div className="ai-row ai-range">
-            <label>
-              <span className="visually-hidden">{t('Period', 'Khoảng thời gian')}</span>
-              <select value={period} onChange={(e) => choose(e.target.value as Period)}>
-                {Object.entries(periods).map(([key, pair]) => (
-                  <option value={key} key={key}>
-                    {t(...pair)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {period === 'custom' ? (
-              <>
-                <input
-                  aria-label={t('From', 'Từ')}
-                  type="date"
-                  min="1970-01-01"
-                  max={today}
-                  value={custom.from}
-                  onChange={(e) => {
-                    reset()
-                    setCustom({ ...custom, from: e.target.value })
-                  }}
-                />
-                <span>–</span>
-                <input
-                  aria-label={t('Through', 'Đến')}
-                  type="date"
-                  min="1970-01-01"
-                  max={today}
-                  value={custom.to}
-                  onChange={(e) => {
-                    reset()
-                    setCustom({ ...custom, to: e.target.value })
-                  }}
-                />
-              </>
-            ) : (
-              <span>
-                {range.from}
-                {range.to !== range.from && ' – ' + range.to}
-              </span>
-            )}
-            <button
-              className="ai-end"
-              title={t('Refresh', 'Tải lại')}
-              aria-label={t('Refresh', 'Tải lại')}
-              onClick={reload}
-            >
-              <RefreshCw />
-            </button>
-          </div>
+        {status && !onboarding && !editor && showRange && (
+          <PeriodPicker
+            copy={copy}
+            period={period}
+            range={range}
+            today={today}
+            valid={valid}
+            choose={choose}
+            reload={reload}
+          />
         )}
         {saved && !info && (
           <span className="ai-saved" role="status">
@@ -412,14 +393,20 @@ export default function Insights({ language, close }: { language: Language; clos
           </span>
         )}
         {!valid ? (
-          <p role="alert">
+          <p role="alert" id="ai-date-error">
             {t(
               'Choose a valid date range ending no later than today.',
               'Chọn khoảng ngày hợp lệ kết thúc chậm nhất hôm nay.',
             )}
           </p>
         ) : !report ? (
-          !info && <p role="status">{t('Loading…', 'Đang tải…')}</p>
+          !info && (
+            <div className="ai-loading" role="status">
+              <span>{t('Loading…', 'Đang tải…')}</span>
+              <i aria-hidden />
+              <i aria-hidden />
+            </div>
+          )
         ) : (
           <ReportContext.Provider value={report}>
             {offer && (
@@ -482,34 +469,6 @@ export default function Insights({ language, close }: { language: Language; clos
                 )}
               </p>
             )}
-            {view === 'review' && !editor && (
-              <div className="ai-row ai-subnav">
-                <button
-                  onClick={() => {
-                    reset()
-                    reviewRange('daily')
-                  }}
-                >
-                  {t('Daily Review', 'Nhìn lại ngày')}
-                </button>
-                <button
-                  onClick={() => {
-                    reset()
-                    reviewRange('weekly')
-                  }}
-                >
-                  {t('Last 7 full days', '7 ngày trọn vẹn gần nhất')}
-                </button>
-                <button
-                  onClick={() => {
-                    reset()
-                    reviewRange('weekly', shift(periodRange('week', today).from, -1))
-                  }}
-                >
-                  {t('Previous week', 'Tuần trước')}
-                </button>
-              </div>
-            )}
             {recovery ? (
               <>
                 <Tracking />
@@ -522,7 +481,16 @@ export default function Insights({ language, close }: { language: Language; clos
             ) : view === 'overview' ? (
               <Overview />
             ) : view === 'activity' ? (
-              <Activity selection={selection} clear={() => go('activity')} />
+              <>
+                {selection && (
+                  <button type="button" className="ai-back" autoFocus onClick={() => back(selection.origin)}>
+                    <ArrowLeft aria-hidden />
+                    {t('Back to ', 'Về phần ')}
+                    {t(...names[selection.origin.view])}
+                  </button>
+                )}
+                <Activity selection={selection} clear={() => go('activity')} />
+              </>
             ) : view === 'patterns' ? (
               <Patterns />
             ) : view === 'review' ? (

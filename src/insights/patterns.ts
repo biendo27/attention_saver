@@ -98,7 +98,10 @@ export function effectiveness(rows: Segment[], deliveries: Delivery[]) {
   for (const d of shown) first.set(d.day, Math.min(d.displayed!, first.get(d.day) ?? Infinity))
   const after = rows
     .filter((s) => wasted(s) && s.end > (first.get(s.day) ?? Infinity))
-    .map((s) => ({ ...s, start: Math.max(s.start, first.get(s.day)!) }))
+    .map((s) => {
+      const shownAt = first.get(s.day)!
+      return s.start >= shownAt ? s : { ...s, start: shownAt }
+    })
   const clicked = shown.filter((d) => d.action === 'work' && d.clicked)
   return {
     shown,

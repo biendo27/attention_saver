@@ -1,13 +1,17 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { dayKey, previous, shift } from '../dates'
-import { comparable, filterHistory, metrics } from '../metrics'
+import { comparable, daily, filterHistory, metrics, rankSites } from '../metrics'
 import { insights, type Change, type InsightStatus } from '../protocol'
 import type { Labels } from '../labels'
 import type { History, PageContext, Range, Rule, Segment, Settings } from '../types'
 
 export const pages = ['overview', 'activity', 'patterns', 'review', 'budgets', 'settings'] as const
 export type View = (typeof pages)[number]
-export type Selection = { title: string; rows: Pick<Segment, 'id' | 'start' | 'end'>[] }
+export type Selection = {
+  title: string
+  rows: Pick<Segment, 'id' | 'start' | 'end'>[]
+  compared?: Range
+}
 export type RuleEdit = { rule?: Rule; page?: PageContext }
 export type Report = Labels & {
   status: InsightStatus
@@ -15,6 +19,7 @@ export type Report = Labels & {
   settings: Settings
   data: History
   stats: ReturnType<typeof metrics>
+  summaries: ReturnType<typeof summaries>
   prior: History
   comparison?: number
   today: string
@@ -31,6 +36,21 @@ export type Report = Labels & {
 }
 export const ReportContext = createContext<Report | null>(null)
 export const useReport = () => useContext(ReportContext)!
+
+// Share work between Overview and Review only within the current snapshot.
+// Loading another range or erasing history releases the derived rows with it.
+function summaries(data: History) {
+  let sites: ReturnType<typeof rankSites> | undefined
+  let days: ReturnType<typeof daily> | undefined
+  return {
+    get sites() {
+      return (sites ??= rankSites(data))
+    },
+    get days() {
+      return (days ??= daily(data))
+    },
+  }
+}
 
 // Keep each message small. Old ranges have only day/site summaries. Read the
 // detailed portion in weekly batches and stop as soon as a different view wins.
@@ -57,7 +77,14 @@ export async function readRange(range: Range, cancelled = () => false) {
 // Only tracking and deletion controls are offered if history is unreadable.
 export function unavailableHistory(generation: number) {
   const data: History = { segments: [], totals: [], deliveries: [] }
-  return { data, prior: data, comparison: undefined, stats: metrics(data), generation }
+  return {
+    data,
+    prior: data,
+    comparison: undefined,
+    stats: metrics(data),
+    summaries: summaries(data),
+    generation,
+  }
 }
 export function incompleteDays(status: InsightStatus | undefined) {
   return status ? [...status.gaps, ...status.partial] : []
@@ -73,7 +100,7 @@ async function details(range: Range, incomplete: string[], cancelled: () => bool
   const comparison = comparable(data, prior, range, before, now, incomplete)
     ? stats.byGroup.wasted - metrics(prior).byGroup.wasted
     : undefined
-  return { data, prior, comparison, stats, generation: full.generation }
+  return { data, prior, comparison, stats, summaries: summaries(data), generation: full.generation }
 }
 export function useHistory(
   range: Range,

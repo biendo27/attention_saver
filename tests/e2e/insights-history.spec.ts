@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test'
 import { test, expect, button, capture } from './browser'
-import { command, enable, ledger, restart, rule, save, status, today } from './insights-support'
+import { command, enable, ledger, restart, rule, save, seed, status, today } from './insights-support'
 import { dayKey, midnight, minute, shift } from '../../src/insights/dates'
 import type { Delivery, History, Segment } from '../../src/insights/types'
 import { exportRows, serialize } from '../../src/insights/export'
@@ -26,45 +25,6 @@ function entry(day: string, id: string, path: string, offset = 0, minutes = 1) {
     scopeVersion: 1,
   }
   return row
-}
-async function seed(tab: Page, rows: Segment[], deliveries: Delivery[] = [], expire = false) {
-  // Disposable profile only. Use the same schema and native IDB transactions as the worker.
-  await status(tab)
-  await tab.evaluate(
-    async ({ rows, deliveries, expire }) => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const req = indexedDB.open('attention-insights')
-        req.onsuccess = () => resolve(req.result)
-        req.onerror = () => reject(req.error)
-      })
-      try {
-        await new Promise<void>((resolve, reject) => {
-          const tx = db.transaction(['segments', 'deliveries', 'meta'], 'readwrite')
-          tx.oncomplete = () => resolve()
-          tx.onabort = () => reject(tx.error)
-          for (const row of rows) tx.objectStore('segments').put(row)
-          for (const entry of deliveries) tx.objectStore('deliveries').put(entry)
-          if (expire) {
-            const req = tx.objectStore('meta').get('checkpoint')
-            req.onsuccess = () =>
-              tx.objectStore('meta').put(
-                {
-                  ...req.result,
-                  pruned: '2001-01-01',
-                  prompted: 'expired-id',
-                  partial: [rows[0].day],
-                  gaps: [rows[0].day],
-                },
-                'checkpoint',
-              )
-          }
-        })
-      } finally {
-        db.close()
-      }
-    },
-    { rows, deliveries, expire },
-  )
 }
 test('day 91 removes detail, notes, alert evidence and stale checkpoint IDs before export', async ({
   app,
@@ -161,7 +121,7 @@ test('partial dates suppress comparison and projection without a false recording
   expect(await status(tab)).toMatchObject({ partial: [before, today], gaps: [] })
   const review = async () => {
     const page = await open('newtab.html#insights/review')
-    await button(page, 'Last 7 full days').click()
+    await page.getByRole('combobox', { name: 'Period', exact: true }).selectOption('lastSeven')
     await expect(page.getByText(/incomplete data/)).toBeVisible()
     await expect(page.getByText(/less wasted/)).toHaveCount(0)
     return page
@@ -268,7 +228,7 @@ test('measured week can be traced from overview, heatmap, patterns and review at
     }
     if (section === 'Review') {
       await expect(page.getByText(/repeated 52 times/)).toHaveCount(0)
-      await button(page, 'Last 7 full days').click()
+      await page.getByRole('combobox', { name: 'Period', exact: true }).selectOption('lastSeven')
       await expect(page.getByText(/repeated 52 times/)).toContainText('48h 32m')
     }
     for (const width of [360, 375, 768, 1440]) {
@@ -276,6 +236,16 @@ test('measured week can be traced from overview, heatmap, patterns and review at
       const overflow = await page.locator('dialog').evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(overflow, section + ' ' + width).toBeLessThanOrEqual(1)
       await capture(page, 'insights-' + section + '-' + width)
+      if (section === 'Activity') {
+        const picker = page.getByRole('combobox', { name: 'Filter by group' })
+        expect((await picker.boundingBox())!.height).toBeLessThanOrEqual(48)
+        const clock = page.locator('.ai-clock').first()
+        // A single line can contain several text runs on Chrome 120.
+        expect(
+          await clock.evaluate((el) => new Set([...el.getClientRects()].map((rect) => rect.top)).size),
+          'Time on one line at ' + width,
+        ).toBe(1)
+      }
       if (section === 'Patterns' && width <= 375) {
         const cells = await page.locator('.ai-heat button').evaluateAll((buttons) =>
           buttons.map((button) => {
@@ -418,7 +388,9 @@ test('compares the same two weeks in Vietnamese and English with only the wasted
       await popup.close()
     }
     const page = await open('newtab.html#insights/review')
-    await button(page, vi ? '7 ngày trọn vẹn gần nhất' : 'Last 7 full days').click()
+    await page
+      .getByRole('combobox', { name: vi ? 'Khoảng thời gian' : 'Period', exact: true })
+      .selectOption('lastSeven')
     await expect(page.locator('.ai-number')).toHaveText(vi ? '35 phút' : '35m')
     await expect(page.getByText(vi ? /28 phút lãng phí ít hơn/ : /28m less wasted/)).toBeVisible()
     await expect(page.getByText(vi ? /lặp lại 52 lần/ : /repeated 52 times/)).toContainText(
@@ -433,12 +405,106 @@ test('compares the same two weeks in Vietnamese and English with only the wasted
         ).toBeLessThanOrEqual(1)
       }
     }
-    await button(page.locator('section.ai-banner'), vi ? 'Xem bằng chứng' : 'View evidence').click()
+    const inspect = button(page.locator('section.ai-banner'), vi ? 'Xem bằng chứng' : 'View evidence')
+    await inspect.focus()
+    const scroll = await page.locator('dialog').evaluate((el) => el.scrollTop)
+    await inspect.press('Enter')
     await expect(page.locator('.ai-item')).toHaveCount(14)
     await expect(page.locator('.ai-item').filter({ hasText: /Reels/ })).toHaveCount(14)
     await expect(page.getByText(vi ? '1 giờ 38 phút' : '1h 38m', { exact: true })).toBeVisible()
+    await expect(page.locator('.ai-periods strong')).toHaveText(
+      vi ? ['35 phút', '1 giờ 3 phút'] : ['35m', '1h 3m'],
+    )
+    const back = button(page, vi ? 'Về phần Nhìn lại' : 'Back to Review')
+    await expect(back).toBeFocused()
+    await capture(page, vi ? 'evidence-vi' : 'evidence-en')
+    await back.press('Enter')
+    await expect(inspect).toBeFocused()
+    expect(await page.locator('dialog').evaluate((el) => el.scrollTop)).toBeCloseTo(scroll, 0)
+    await expect(page.locator('.ai-period select')).toHaveValue('lastSeven')
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.close()
   }
+})
+
+test('shows the real daily balance, bounds alert evidence, and clears a superseded date range', async ({
+  app: { tab, open },
+}) => {
+  const { settings } = await enable(tab)
+  await save(tab, { ...settings, dailyReview: false, weeklyDay: -1 })
+  const rows: Segment[] = []
+  const alerts: Delivery[] = []
+  for (let i = 0; i <= 3; i++) {
+    const day = shift(today, -i)
+    const row = entry(day, 'day-' + i, 'reel/79', 0, 35)
+    rows.push(row)
+    for (const threshold of [80, 100]) {
+      const used = (threshold === 80 ? 24 : 30) * minute
+      for (const channel of ['page', 'system'] as const) {
+        const requested = row.start + used
+        alerts.push({
+          id: [row.id, threshold, channel].join('-'),
+          day,
+          visit: row.visit,
+          chain: row.chain,
+          requested,
+          channel,
+          ...(channel === 'page' ? { displayed: requested } : { accepted: requested }),
+          hits: [{ budget: settings.budgets[0], used, threshold }],
+        })
+      }
+    }
+  }
+  const group = entry(today, 'team', 'groups/team', 45, 5)
+  group.decision = manualDecision(initialSettings, 'valuable')
+  await seed(tab, [...rows, group], alerts)
+  const page = await open('newtab.html#insights')
+  const dialog = page.getByRole('dialog')
+  const meter = dialog.locator('.ai-balance')
+  await expect(meter).toContainText('5m over budget')
+  await expect(meter).toHaveAttribute('data-budget', 'spent')
+  await capture(page, 'insights-over-budget')
+  await meter.click()
+  await expect(dialog.getByRole('heading', { name: /Today’s budgets/ })).toBeVisible()
+  await button(dialog, 'Review').click()
+  const period = dialog.getByRole('combobox', { name: 'Period', exact: true })
+  await period.selectOption('lastSeven')
+  const summary = dialog.locator('details summary').filter({ hasText: '12' })
+  await expect(summary).toBeVisible()
+  const rendered = dialog.locator('details .ai-receipt')
+  await expect(rendered).toHaveCount(0)
+  await summary.click()
+  await expect(rendered).toHaveCount(10)
+  await button(dialog, 'Next page').click()
+  await expect(rendered).toHaveCount(2)
+  await expect(dialog.locator('details .page-controls')).toContainText('11–12 / 12')
+  await button(dialog, 'Previous page').click()
+  await expect(rendered).toHaveCount(10)
+  await summary.click()
+  await expect(rendered).toHaveCount(0)
+  await period.selectOption('custom')
+  const from = dialog.getByLabel('From', { exact: true })
+  await from.fill(today)
+  await expect(from).toHaveAccessibleDescription(/valid date range/)
+  await expect(dialog.locator('.ai-number')).toHaveCount(0)
+  await expect(dialog.locator('.ai-receipt')).toHaveCount(0)
+  await period.selectOption('today')
+  await expect(dialog.locator('.ai-number')).toHaveText('35m')
+  const popup = await open('popup.html')
+  await popup.getByLabel('Language').selectOption('vi')
+  await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
+  await popup.close()
+  const localized = await open('newtab.html#insights')
+  await localized.setViewportSize({ width: 360, height: 740 })
+  await expect(localized.locator('.ai-balance')).toBeInViewport({ ratio: 1 })
+  await capture(localized, 'insights-today-vi')
+  await button(localized, 'Hoạt động').click()
+  const find = localized.getByRole('searchbox', { name: 'Tìm lượt' })
+  await find.fill('nhom')
+  await expect(localized.locator('.ai-item')).toHaveCount(1)
+  await expect(localized.locator('.ai-item')).toContainText('Nhóm')
+  await find.fill('nothing here')
+  await button(localized, 'Xóa bộ lọc').click()
+  await expect(localized.locator('.ai-item')).toHaveCount(2)
 })

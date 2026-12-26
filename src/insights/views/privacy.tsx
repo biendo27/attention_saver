@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { exportRows, serialize } from '../export'
 import { domain, siteKey } from '../context'
@@ -14,11 +14,12 @@ export function Privacy({ eraseOnly = false }: { eraseOnly?: boolean }) {
   const [confirm, setConfirm] = useState(false)
   const [selection, setSource] = useState('')
   const [preview, setPreview] = useState(false)
-  const sites = [
-    ...new Set([...data.segments.map((s) => s.page.site), ...data.totals.map((s) => s.site)]),
-  ].sort()
+  const sites = useMemo(
+    () => [...new Set([...data.segments.map((s) => s.page.site), ...data.totals.map((s) => s.site)])].sort(),
+    [data],
+  )
   const source = sites.includes(selection) ? selection : ''
-  const rows = exportRows(data, source)
+  const rows = useMemo(() => exportRows(data, source), [data, source])
   const host = domain(site)
   const selectedSite = siteKey(host)
   async function remove() {

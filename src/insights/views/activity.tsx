@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { ChevronDown, ExternalLink, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
-import { localClock } from '../dates'
+import { PageControls } from '../../ui/page-controls'
+import { searchText } from '../../ui/search'
+import { useMemo, useRef, useState } from 'react'
+import { ChevronDown, ExternalLink, Search, SlidersHorizontal } from 'lucide-react'
+import { localClock, previous as previousPeriod } from '../dates'
 import { reopen } from '../context'
 import { breakdown, duration, previousVisits } from '../metrics'
 import { insights } from '../protocol'
@@ -141,7 +143,7 @@ function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
 
 const size = 20
 export function Activity({ selection, clear }: { selection?: Selection; clear: () => void }) {
-  const { t, data, stats, time, page, group, category, target } = useReport()
+  const { t, data, stats, time, page, group, category, target, dates, language } = useReport()
   const [search, setSearch] = useState('')
   const [focus, setFocus] = useState(false)
   const [filter, setFilter] = useState('')
@@ -149,32 +151,43 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
   const [open, setOpen] = useState<string | undefined>(
     target?.type === 'visit' ? data.segments.find((s) => s.visit === target.id)?.id : undefined,
   )
-  const previous = previousVisits(data.segments)
-  const bounds = selection && new Map(selection.rows.map((s) => [s.id, s]))
-  const rows = data.segments
-    .flatMap((row) => {
-      if (target?.type === 'visit' && target.id !== row.visit) return []
+  const list = useRef<HTMLDivElement>(null)
+  const previous = useMemo(() => previousVisits(data.segments), [data])
+  const bounds = useMemo(() => selection && new Map(selection.rows.map((s) => [s.id, s])), [selection])
+  const query = searchText(search.trim())
+  const searching = !!query
+  // Only index visible labels, scoped to this snapshot. No index is retained across deletion.
+  const text = useMemo(
+    () => (searching ? data.segments.map((s) => searchText(page(s.page))) : undefined),
+    [data, page, searching],
+  )
+  const { rows, totals, value } = useMemo(() => {
+    const rows: Segment[] = []
+    for (let i = data.segments.length - 1; i >= 0; i--) {
+      const row = data.segments[i]
+      if (target?.type === 'visit' && target.id !== row.visit) continue
       if (
         (focus && !row.focusId) ||
         (filter && row.decision.group !== filter) ||
-        !page(row.page).toLowerCase().includes(search.toLowerCase().trim())
+        (text && !text[i].includes(query))
       )
-        return []
-      if (!bounds) return [row]
+        continue
+      if (!bounds) {
+        rows.push(row)
+        continue
+      }
       const match = bounds.get(row.id)
-      if (!match) return []
-      const start = Math.max(row.start, match.start),
-        end = Math.min(row.end, match.end)
-      return start < end ? [{ ...row, start, end }] : []
-    })
-    .reverse()
-  const totals =
-    focus || selection || target
-      ? []
-      : data.totals.filter(
-          (a) => (!filter || filter === a.group) && a.site.includes(search.toLowerCase().trim()),
-        )
-  const value = breakdown(rows, totals)
+      if (!match) continue
+      const start = Math.max(row.start, match.start)
+      const end = Math.min(row.end, match.end)
+      if (start < end) rows.push(start === row.start && end === row.end ? row : { ...row, start, end })
+    }
+    const totals =
+      focus || bounds || target
+        ? []
+        : data.totals.filter((a) => (!filter || filter === a.group) && a.site.includes(query))
+    return { rows, totals, value: breakdown(rows, totals) }
+  }, [data, focus, filter, bounds, target, text, query])
   const total = rows.length + totals.length
   const at = open ? rows.findIndex((row) => row.id === open) : -1
   const offset =
@@ -185,7 +198,16 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
     setOpen(undefined)
     setIndex(start)
   }
+  function turnPage(start: number) {
+    changePage(start)
+    list.current?.focus({ preventScroll: true })
+    list.current?.scrollIntoView({ block: 'start' })
+  }
   const selected = rows.slice(offset, offset + size)
+  const compared = selection?.compared
+  const latest = compared
+    ? rows.reduce((ms, row) => (row.day >= compared.from ? ms + duration(row) : ms), 0)
+    : 0
   const summaries = totals.slice(Math.max(0, offset - rows.length), Math.max(0, offset + size - rows.length))
   if (!stats.tracked) return <Empty />
   return (
@@ -197,8 +219,10 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
             className="ai-soft"
             onClick={() => {
               clear()
+              setSearch('')
+              setFilter('')
+              setFocus(false)
               changePage(0)
-              setOpen(undefined)
             }}
           >
             {t('Show all activity', 'Xem mọi hoạt động')}
@@ -206,8 +230,21 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
         )}
         <strong className="ai-end">{time(value.tracked)}</strong>
       </div>
-      <div className="ai-row">
-        <label className="ai-grow">
+      {compared && (
+        <div className="ai-periods">
+          <div>
+            {dates(compared)}
+            <strong>{time(latest)}</strong>
+          </div>
+          <div>
+            {dates(previousPeriod(compared))}
+            <strong>{time(value.tracked - latest)}</strong>
+          </div>
+        </div>
+      )}
+      <div className="ai-row ai-filter">
+        <label className="ai-grow ai-search">
+          <Search aria-hidden />
           <span className="visually-hidden">{t('Find a visit', 'Tìm lượt')}</span>
           <input
             type="search"
@@ -252,7 +289,13 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
           'Mỗi dòng là một khoảng đã đo theo giờ địa phương. Mở để xem quy tắc hoặc sửa lượt.',
         )}
       </p>
-      <div className="ai-timeline">
+      <div
+        className="ai-timeline"
+        ref={list}
+        role="group"
+        aria-label={t('Activity results', 'Kết quả hoạt động')}
+        tabIndex={-1}
+      >
         {selected.map((s) => {
           const expanded = s.id === open
           return (
@@ -266,7 +309,9 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
               >
                 <span>
                   <small>{s.day}</small>
-                  {localClock(s.start, s.offset)} – {localClock(s.end, s.offset)}
+                  <span className="ai-clock">
+                    {localClock(s.start, s.offset)} – {localClock(s.end, s.offset)}
+                  </span>
                 </span>
                 <span>
                   <i data-group={s.decision.group} />
@@ -305,26 +350,27 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
           ))}
         </div>
       )}
-      {!total && <p>{t('No matching visits or totals.', 'Không có lượt hay tổng phù hợp.')}</p>}
+      {!total && (
+        <div className="ai-row">
+          <p role="status">{t('No matching visits or totals.', 'Không có lượt hay tổng phù hợp.')}</p>
+          {(search || filter || focus) && (
+            <button
+              className="ai-soft"
+              onClick={() => {
+                setSearch('')
+                setFilter('')
+                setFocus(false)
+                changePage(0)
+              }}
+            >
+              {t('Clear filters', 'Xóa bộ lọc')}
+            </button>
+          )}
+        </div>
+      )}
       {total > size && (
-        <div className="ai-row ai-pages">
-          <button
-            aria-label={t('Previous page', 'Trang trước')}
-            disabled={!offset}
-            onClick={() => changePage(offset - size)}
-          >
-            <ChevronLeft />
-          </button>
-          <span>
-            {offset + 1}–{Math.min(offset + size, total)} / {total}
-          </span>
-          <button
-            aria-label={t('Next page', 'Trang tiếp')}
-            disabled={offset + size >= total}
-            onClick={() => changePage(offset + size)}
-          >
-            <ChevronRight />
-          </button>
+        <div className="ai-pages">
+          <PageControls language={language} start={offset} total={total} size={size} turn={turnPage} />
         </div>
       )}
     </section>

@@ -1,17 +1,18 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { budgetFact, feedback, projection, workdays } from '../feedback'
 import { dayMs, localClock, minute, previous } from '../dates'
 import { counts } from '../budgets'
-import { daily, rankSites, wasted } from '../metrics'
+import { wasted } from '../metrics'
 import { effectiveness, patterns, visitEvidence } from '../patterns'
 import { insights } from '../protocol'
 import type { Delivery, Segment } from '../types'
 import { incompleteDays, useReport } from './report'
+import { PageControls } from '../../ui/page-controls'
 import { Comparison, Empty } from './overview'
 
-function Receipt({ entry: d }: { entry: Delivery }) {
-  const { t, language, data, category, inspect, time } = useReport()
+function Receipt({ entry: d, segments }: { entry: Delivery; segments: Segment[] }) {
+  const { t, language, category, inspect, time } = useReport()
   const page = d.channel === 'page'
   const title =
     (page ? t('On page', 'Trên trang') : t('System', 'Hệ thống')) +
@@ -20,7 +21,7 @@ function Receipt({ entry: d }: { entry: Delivery }) {
     ' · ' +
     localClock(
       d.requested,
-      data.segments.find((s) => s.visit === d.visit)?.offset ?? new Date(d.requested).getTimezoneOffset(),
+      segments.find((s) => s.visit === d.visit)?.offset ?? new Date(d.requested).getTimezoneOffset(),
     )
   return (
     <div className="ai-receipt">
@@ -48,7 +49,7 @@ function Receipt({ entry: d }: { entry: Delivery }) {
             : b.kind === 'category'
               ? category(b.value, 'wasted')
               : t('All wasted time', 'Tổng thời gian lãng phí')
-        const rows = data.segments
+        const rows = segments
           .filter((s) => s.day === d.day && s.start < d.requested && counts(b, s))
           .map((s) => ({ ...s, end: Math.min(s.end, d.requested) }))
         const now = rows.reduce((n, s) => n + s.end - s.start, 0)
@@ -75,6 +76,52 @@ function Receipt({ entry: d }: { entry: Delivery }) {
     </div>
   )
 }
+// A closed <details> still mounts its children. Only prepare receipt evidence
+// while the list is open, and scan the relevant day's segments for each hit.
+const pageSize = 10
+function Receipts({ deliveries }: { deliveries: Delivery[] }) {
+  const { t, language, data } = useReport()
+  const [open, setOpen] = useState(false)
+  const [offset, setOffset] = useState(0)
+  const ordered = useMemo(
+    () => (open ? [...deliveries].sort((a, b) => b.requested - a.requested) : []),
+    [open, deliveries],
+  )
+  const byDay = useMemo(() => {
+    const days = new Map<string, Segment[]>()
+    if (open)
+      for (const row of data.segments) {
+        if (!days.has(row.day)) days.set(row.day, [])
+        days.get(row.day)!.push(row)
+      }
+    return days
+  }, [open, data])
+  const start = Math.min(offset, Math.max(0, Math.floor((ordered.length - 1) / pageSize) * pageSize))
+  return (
+    <details
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open)
+        if (!event.currentTarget.open) setOffset(0)
+      }}
+    >
+      <summary>
+        {t('View evidence', 'Xem bằng chứng')} · {deliveries.length}
+      </summary>
+      {ordered.length > pageSize && (
+        <PageControls
+          language={language}
+          start={start}
+          total={ordered.length}
+          size={pageSize}
+          turn={setOffset}
+        />
+      )}
+      {ordered.slice(start, start + pageSize).map((d) => (
+        <Receipt key={d.id} entry={d} segments={byDay.get(d.day) ?? []} />
+      ))}
+    </details>
+  )
+}
 export function Review() {
   const {
     t,
@@ -83,6 +130,7 @@ export function Review() {
     time,
     percent,
     stats,
+    summaries,
     data,
     inspect,
     comparison,
@@ -95,19 +143,18 @@ export function Review() {
     status,
   } = useReport()
   const rows = data.segments
-  const days = useMemo(() => daily(data), [data])
+  const days = summaries.days
   const week = Date.parse(range.to) - Date.parse(range.from) === 6 * dayMs
   const one = range.from === range.to
   const targetAlert = target?.type === 'alert' ? data.deliveries.find((d) => d.id === target.id) : undefined
   const wastedRows = rows.filter(wasted)
   const ms = stats.byGroup.wasted
-  const primary = rankSites(data).find((r) => r.byGroup.wasted > 0)
+  const primary = summaries.sites.find((r) => r.byGroup.wasted > 0)
   const limit = settings.budgets.find((b) => b.kind === 'all')!.minutes * minute
   const over = new Set(days.filter((d) => d.waste > limit).map((d) => d.day))
   const { shown, clicked, returned, ms: after, after: extra } = effectiveness(rows, data.deliveries)
-  const { reopens } = patterns(rows)
-  const repeated = reopens.filter(wasted)
   const improved = comparison !== undefined && comparison < 0
+  const repeated = improved || after ? [] : patterns(rows).reopens.filter(wasted)
   const commentEvidence = improved
     ? [...prior.segments, ...rows].filter(wasted)
     : after
@@ -141,7 +188,8 @@ export function Review() {
     Math.floor(Date.parse(range.to) / dayMs) + shown.length,
   )
   const unanswered = rows.filter((s) => !s.reflection?.motive && !s.reflection?.skipped)
-  const visitCount = (items: Segment[]) => new Set(items.map((s) => s.visit)).size
+  const awaiting =
+    unanswered.length === rows.length ? stats.visits : new Set(unanswered.map((s) => s.visit)).size
   function link(name: string, result: string, list: Segment[]) {
     return (
       <button disabled={!list.length} onClick={() => inspect(name, list)}>
@@ -152,7 +200,7 @@ export function Review() {
     )
   }
   const receipt = targetAlert ? (
-    <Receipt entry={targetAlert} />
+    <Receipt entry={targetAlert} segments={data.segments} />
   ) : (
     target && <p role="alert">{t('This alert is no longer available.', 'Cảnh báo này không còn.')}</p>
   )
@@ -210,11 +258,7 @@ export function Review() {
           data.totals.length ? [] : wastedRows.filter((s) => over.has(s.day)),
         )}
         {!!rows.length &&
-          link(
-            t('Visits awaiting a reason', 'Lượt chờ ghi lý do'),
-            String(visitCount(unanswered)),
-            unanswered,
-          )}
+          link(t('Visits awaiting a reason', 'Lượt chờ ghi lý do'), String(awaiting), unanswered)}
       </div>
       <p>
         {t(
@@ -250,6 +294,7 @@ export function Review() {
           </button>
           {!!commentEvidence.length && !data.totals.length && (
             <button
+              id="ai-review-evidence"
               onClick={() =>
                 inspect(
                   commentTitle,
@@ -281,18 +326,7 @@ export function Review() {
             {t('Matched work link within 5 minutes of a click', 'Khớp link việc trong 5 phút sau khi bấm')} ·{' '}
             {returned.length} / {clicked.length} · {percent(returned.length, clicked.length)}
           </p>
-          {data.deliveries.length > 0 && (
-            <details>
-              <summary>
-                {t('View evidence', 'Xem bằng chứng')} · {data.deliveries.length}
-              </summary>
-              {[...data.deliveries]
-                .sort((a, b) => b.requested - a.requested)
-                .map((d) => (
-                  <Receipt key={d.id} entry={d} />
-                ))}
-            </details>
-          )}
+          {data.deliveries.length > 0 && <Receipts deliveries={data.deliveries} />}
         </section>
       )}
     </div>

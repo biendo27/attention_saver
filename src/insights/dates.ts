@@ -11,8 +11,12 @@ export const tomorrow = (now: number) => midnight(shift(dayKey(now), 1))
 export const validDay = (date: string) =>
   /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date)) && shift(date, 0) === date
 export const inside = (day: string, range: Range) => day >= range.from && day <= range.to
-export type Period = 'today' | 'yesterday' | 'week' | 'month' | 'custom'
+export type Period = 'today' | 'yesterday' | 'week' | 'lastSeven' | 'lastWeek' | 'month' | 'custom'
 export function periodRange(which: Exclude<Period, 'custom'>, today: string): Range {
+  if (which === 'lastSeven' || which === 'lastWeek') {
+    const to = shift(which === 'lastSeven' ? today : periodRange('week', today).from, -1)
+    return { from: shift(to, -6), to }
+  }
   const end = which === 'yesterday' ? shift(today, -1) : today
   const start =
     which === 'week'

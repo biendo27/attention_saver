@@ -66,24 +66,33 @@ export function Tracking({ close }: { close?: () => void }) {
         <ul>
           <li>
             <Globe2 aria-hidden />
-            {t(
-              'Site access identifies pages. Insights saves domains, sections and selected safe paths or IDs. It never imports Chrome history.',
-              'Quyền trang web giúp nhận diện trang. Thống kê lưu tên miền, khu vực và một số đường dẫn hoặc mã an toàn. Không nhập lịch sử Chrome.',
-            )}
+            <div>
+              <strong>{t('What stays on your device', 'Dữ liệu trên máy bạn')}</strong>
+              {t(
+                'Site access identifies pages. Insights saves domains, sections and selected safe paths or IDs. It never imports Chrome history.',
+                'Quyền trang web giúp nhận diện trang. Thống kê lưu tên miền, khu vực và một số đường dẫn hoặc mã an toàn. Không nhập lịch sử Chrome.',
+              )}
+            </div>
           </li>
           <li>
             <Clock3 aria-hidden />
-            {t(
-              'Idle detection pauses the clock when you step away. Visible video playback can still count. Private windows are excluded.',
-              'Quyền phát hiện không hoạt động giúp dừng đo khi bạn rời máy. Video đang phát và hiển thị vẫn có thể được tính. Bỏ qua cửa sổ ẩn danh.',
-            )}
+            <div>
+              <strong>{t('When the clock stops', 'Khi nào ngừng đo')}</strong>
+              {t(
+                'Idle detection pauses the clock when you step away. Visible video playback can still count. Private windows are excluded.',
+                'Quyền phát hiện không hoạt động giúp dừng đo khi bạn rời máy. Video đang phát và hiển thị vẫn có thể được tính. Bỏ qua cửa sổ ẩn danh.',
+              )}
+            </div>
           </li>
           <li>
             <LockKeyhole aria-hidden />
-            {t(
-              'Details stay for 90 days. Daily totals by site and group remain until deleted. Site names still reveal browsing activity.',
-              'Giữ chi tiết 90 ngày. Tổng ngày theo tên miền và nhóm được giữ đến khi xóa. Tên miền vẫn tiết lộ hoạt động duyệt web.',
-            )}
+            <div>
+              <strong>{t('How long data stays', 'Thời gian lưu trữ')}</strong>
+              {t(
+                'Details stay for 90 days. Daily totals by site and group remain until deleted. Site names still reveal browsing activity.',
+                'Giữ chi tiết 90 ngày. Tổng ngày theo tên miền và nhóm được giữ đến khi xóa. Tên miền vẫn tiết lộ hoạt động duyệt web.',
+              )}
+            </div>
           </li>
         </ul>
         <p>
@@ -141,13 +150,23 @@ export function Tracking({ close }: { close?: () => void }) {
           void run(enable)
         }}
       >
-        <label>
-          {t('Sites to measure', 'Trang cần đo')}
-          <select value={mode} onChange={(e) => setMode(e.target.value === 'all' ? 'all' : 'selected')}>
-            <option value="all">{t('All supported websites', 'Tất cả trang được hỗ trợ')}</option>
-            <option value="selected">{t('Only sites I choose', 'Chỉ các trang tôi chọn')}</option>
-          </select>
-        </label>
+        <fieldset className="ai-sites">
+          <legend>{t('Sites to measure', 'Trang cần đo')}</legend>
+          {(['all', 'selected'] as const).map((key) => (
+            <label key={key}>
+              <input
+                type="radio"
+                name="scope"
+                value={key}
+                checked={mode === key}
+                onChange={() => setMode(key)}
+              />
+              {key === 'all'
+                ? t('All supported sites', 'Tất cả trang được hỗ trợ')
+                : t('Only sites I choose', 'Chỉ các trang tôi chọn')}
+            </label>
+          ))}
+        </fieldset>
         {mode === 'selected' && (
           <label>
             {t('Included domains', 'Tên miền cần đo')}

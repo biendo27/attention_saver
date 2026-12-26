@@ -1,0 +1,255 @@
+/* The same calendar and navigation stay in place while a report loads. */
+.ad-dialog[data-panel='insights']:has(.ai nav) {
+  height: min(90dvh, 860px);
+}
+.ai .ai-row > select,
+.ai .ai-row > input:not([type='checkbox'], [type='radio']) {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.ai label,
+.ai .ai-sites legend {
+  color: var(--ui-text);
+  font-size: var(--ai-small);
+  font-weight: 570;
+  display: grid;
+  gap: 6px;
+  align-self: start;
+}
+.ai label > input:not([type='checkbox'], [type='file'], [type='radio']) {
+  margin: 0;
+}
+.ai label :is(input, select, textarea, small) {
+  font-weight: 460;
+  font-size: var(--ui-body);
+}
+.ai label small {
+  font-size: var(--ai-small);
+}
+.ai :is(input:not([type='checkbox'], [type='radio']), textarea) {
+  background-color: var(--ui-field);
+  border-color: var(--ui-field-line);
+}
+.ai textarea {
+  resize: vertical;
+  min-height: 68px;
+}
+.ai .ai-sites {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+  gap: var(--ui-space);
+}
+.ai .ai-sites legend {
+  padding: 0 0 6px;
+}
+.ai .ai-sites label {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--ui-space);
+  padding: 10px 12px;
+  min-height: var(--ui-touch);
+  background: var(--ui-field);
+  border-radius: var(--ai-radius);
+  border: 1px solid var(--ui-field-line);
+  cursor: pointer;
+  font-weight: 510;
+}
+.ai .ai-sites input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ui-switch);
+}
+.ai .ai-sites label:hover,
+.ai .ai-sites label:has(:checked) {
+  border-color: var(--ui-switch);
+}
+.ai .ai-sites label:has(:checked) {
+  background: var(--ui-active);
+  color: var(--ui-accent);
+  font-weight: 620;
+}
+.ai .ai-sites label:has(:focus-visible) {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: 2px;
+}
+.ai .ai-range {
+  color: var(--ui-muted);
+  font-size: var(--ui-small);
+  align-items: center;
+}
+.ai .ai-range[data-period='custom'] {
+  align-items: end;
+}
+.ai .ai-range .ai-period {
+  align-self: center;
+}
+.ai .ai-range[data-period='custom'] .ai-period {
+  align-self: end;
+}
+.ai .ai-range input[aria-invalid='true'] {
+  border-color: var(--ui-danger);
+}
+.ai .ai-range :is(input, select) {
+  width: auto;
+  max-width: 100%;
+}
+.ai .ai-row.ai-filter {
+  display: grid;
+  grid-template-columns: minmax(144px, 1fr) minmax(124px, max-content) auto;
+  align-items: center;
+}
+.ai .ai-filter > select {
+  max-width: min(36vw, 22rem);
+}
+.ai .ai-period,
+.ai .ai-search {
+  position: relative;
+}
+.ai .ai-period > svg,
+.ai .ai-search > svg {
+  position: absolute;
+  left: 12px;
+  top: calc(50% - 9px);
+  color: var(--ui-muted);
+  pointer-events: none;
+}
+.ai .ai-period > svg {
+  color: var(--ui-switch);
+}
+.ai .ai-period select,
+.ai .ai-search input[type='search'] {
+  padding-inline-start: 39px;
+}
+.ai .ai-period select {
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+.ai .ai-range .ai-refresh {
+  color: var(--ui-muted);
+  background: var(--ai-shade);
+}
+.ai .ai-row.ai-subnav {
+  gap: 4px;
+  padding: 4px;
+  background: var(--ai-shade);
+  border-radius: calc(var(--ai-radius) + 4px);
+  width: fit-content;
+}
+.ai .ai-subnav button {
+  color: var(--ui-muted);
+  font-size: var(--ai-small);
+}
+.ai .ai-subnav button[aria-pressed='true'] {
+  background: var(--ui-surface);
+  border: 0;
+  color: var(--ui-accent);
+  box-shadow: 0 1px 5px #08291919;
+}
+.ai .ai-loading {
+  display: grid;
+  gap: var(--ai-space);
+  color: var(--ui-muted);
+}
+.ai .ai-loading i {
+  border-radius: var(--ai-radius);
+  height: 60px;
+  background: var(--ai-shade);
+  width: 46%;
+}
+.ai .ai-loading i:last-child {
+  width: 100%;
+  height: 16px;
+}
+@media (max-width: 600px) {
+  .ad-dialog[data-panel='insights']:has(.ai nav) {
+    height: calc(100dvh - 28px);
+  }
+  .ai .ai-range[data-period='custom'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ai .ai-range[data-period='custom'] .ai-period {
+    grid-area: 1/1/2/-1;
+    justify-self: start;
+    max-width: calc(100% - var(--ui-touch) - var(--ui-space));
+  }
+  .ai .ai-range[data-period='custom'] .ai-end {
+    grid-area: 1/2;
+  }
+  .ai .ai-range:has(input) input[type='date'] {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 4px;
+  }
+  .ai .ai-range .ai-period {
+    max-width: calc(100% - 60px);
+  }
+  .ai .ai-range:not([data-period='custom'], [data-period='today']) .ai-dates {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .ai .ai-range .ai-dates {
+    text-wrap: balance;
+    flex: 1 1 5rem;
+    font-size: 12px;
+  }
+  .ai .ai-row.ai-filter {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ai .ai-filter .ai-search {
+    grid-column: 1/-1;
+  }
+  .ai .ai-filter > select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .ai .ai-filter .ai-check {
+    font-size: 12px;
+  }
+  .ai .ai-subnav button {
+    flex: 1 0 auto;
+    padding: var(--ui-space);
+  }
+}
+@media (forced-colors: active) {
+  .ai .ai-subnav button[aria-pressed='true'],
+  .ai .ai-sites label:has(:checked) {
+    border: 2px solid Highlight;
+  }
+}
+
+.ai .ai-back {
+  color: var(--ui-accent);
+  justify-self: start;
+  padding-inline: 8px 12px;
+  margin-block: -8px;
+  font-weight: 580;
+}
+.ai .ai-periods {
+  background: var(--ai-shade);
+  border-radius: var(--ai-radius);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 14px 0;
+  font-size: var(--ai-small);
+  color: var(--ui-muted);
+}
+.ai-periods > div {
+  padding-inline: var(--ai-space);
+}
+.ai-periods > div + div {
+  border-left: var(--ai-border);
+}
+.ai-periods strong {
+  display: block;
+  color: var(--ui-text);
+  font-size: var(--ai-heading);
+}

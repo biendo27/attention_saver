@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, nativeKeys } from './browser'
 import type { Command, InsightStatus } from '../../src/insights/protocol'
-import type { Settings, History, Rule } from '../../src/insights/types'
+import type { Settings, History, Rule, Segment, Delivery } from '../../src/insights/types'
 import { dayKey } from '../../src/insights/dates'
 
 export async function command<T>(tab: Page, body: Command): Promise<T> {
@@ -84,4 +84,44 @@ export async function restart(tab: Page, origin: string) {
   expect(worker).toBeDefined()
   await session.send('Target.closeTarget', { targetId: worker!.targetId })
   await session.detach()
+}
+
+export async function seed(tab: Page, rows: Segment[], deliveries: Delivery[] = [], expire = false) {
+  // Disposable profile only. Use the same schema and native IDB transactions as the worker.
+  await status(tab)
+  await tab.evaluate(
+    async ({ rows, deliveries, expire }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('attention-insights')
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+      })
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(['segments', 'deliveries', 'meta'], 'readwrite')
+          tx.oncomplete = () => resolve()
+          tx.onabort = () => reject(tx.error)
+          for (const row of rows) tx.objectStore('segments').put(row)
+          for (const entry of deliveries) tx.objectStore('deliveries').put(entry)
+          if (expire) {
+            const req = tx.objectStore('meta').get('checkpoint')
+            req.onsuccess = () =>
+              tx.objectStore('meta').put(
+                {
+                  ...req.result,
+                  pruned: '2001-01-01',
+                  prompted: 'expired-id',
+                  partial: [rows[0].day],
+                  gaps: [rows[0].day],
+                },
+                'checkpoint',
+              )
+          }
+        })
+      } finally {
+        db.close()
+      }
+    },
+    { rows, deliveries, expire },
+  )
 }

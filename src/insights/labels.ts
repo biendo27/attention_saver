@@ -1,5 +1,5 @@
 import type { Language } from '../core/contracts'
-import type { Area, Group, Motive, PageContext, Rule, Settings } from './types'
+import type { Area, Group, Motive, PageContext, Rule, Settings, Range } from './types'
 import { formatTime } from './feedback'
 import { isGroup } from './rules'
 
@@ -52,6 +52,18 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
   const group = (g: Group) => settings.names[g] || t(...groupNames[g])
   const category = (id: string, fallback: Group = 'unclassified') =>
     isGroup(id) ? group(id) : (settings.categories.find((c) => c.id === id)?.name ?? group(fallback))
+  let format: Intl.DateTimeFormat | undefined
+  function dates({ from, to }: Range) {
+    // Day keys are calendar dates. Do not shift them when the time zone changes.
+    if (vi && from === to) return from.split('-').reverse().join('/')
+    format ??= new Intl.DateTimeFormat(vi ? 'vi-VN' : 'en-GB', {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+    return format.formatRange(new Date(from), new Date(to))
+  }
   const area = (key: Area) => t(...areas[key])
   const motive = (key: Motive) => t(...motives[key])
   const kind = (key: Rule['kind']) => t(...kinds[key])
@@ -71,6 +83,6 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
   function page(p: PageContext) {
     return p.site + ' · ' + area(p.area) + (p.scope ? ' · ' + p.scope.split(':')[1] : '')
   }
-  return { language, vi, t, time, percent, group, category, area, motive, kind, selector, page }
+  return { language, vi, t, time, percent, dates, group, category, area, motive, kind, selector, page }
 }
 export type Labels = ReturnType<typeof labels>
