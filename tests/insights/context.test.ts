@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import { expect, it } from 'vitest'
+import { allowed, domain, eligible, identify, reopen } from '../../src/insights/context'
+import { pageProof } from '../../src/insights/proof'
+
+function read(path: string, html: string, origin = 'https://web.facebook.com') {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const url = new URL(path, origin)
+  return identify(url, pageProof(url, doc))
+}
+const group = (path: string) =>
+  `<main role="main"><h1>Label</h1><div role="tablist"><a role="tab" aria-selected="true" href="${path}"></a></div><div role="feed"></div></main>`
+const post = (from: string, page: string) =>
+  `<div role="dialog"><div role="dialog" aria-modal="true"><h3><a href="${from}"></a></h3><a href="${page}"></a></div></div>`
+it('verifies the selected group, profile or standalone post independently on each navigation', () => {
+  const url = '/groups/team/posts/42'
+  const dialog = post('/groups/team/', url)
+  expect(read('/groups/team/', group('/groups/team/'))).toMatchObject({ verified: true, scope: 'group:team' })
+  expect(read('/groups/team/', group('/groups/team/') + dialog).verified).toBe(false)
+  expect(read(url + '?comment_id=123&token=secret#private', dialog)).toEqual({
+    verified: true,
+    area: 'post',
+    site: 'facebook.com',
+    scope: 'group:team',
+    page: url,
+  })
+  expect(read('/groups/team/permalink/42', dialog).verified).toBe(true)
+  expect(read('/person/posts/123', post('/person/', '/person/posts/123'))).toMatchObject({
+    verified: true,
+    scope: 'profile:person',
+  })
+  expect(read('/profile.php?id=42&token=secret', group('/profile.php?id=42')).page).toBe('/profile.php?id=42')
+  expect(read('/profile.php?id=42&id=7', group('/profile.php?id=42')).verified).toBe(false)
+  for (const [path, markup] of [
+    ['/groups/team/', group('/groups/other/')],
+    ['/groups/team/', '<h1>team</h1>'],
+    ['/groups/team/user/7', group('/groups/team/')],
+    [url, post('/groups/other', url)],
+    [url, post('/groups/team', url + '0')],
+    [url, post('/groups/team', url + '?comment_id=123')],
+    [url, post('https://other.test/groups/team', url)],
+    [url, group('/groups/team/')],
+    [url, '<div role="main"><div role="feed">' + dialog.replaceAll('role="dialog"', '') + '</div></div>'],
+    ['/reel/123', dialog],
+    ['/messages/t/7', dialog],
+    ['/search/top?q=hi', dialog],
+    ['/', group('/groups/team/') + dialog],
+  ])
+    expect(read(path, markup).verified, path).toBe(false)
+})
+it('does not propagate a channel through unrelated videos, recommendations, Home, Shorts or search', () => {
+  const host = 'https://www.youtube.com'
+  const owner =
+    '<ytd-watch-flexy video-id="abcdef12345"><ytd-watch-metadata><div id="owner"><a href="/@builder"></a></div></ytd-watch-metadata></ytd-watch-flexy>'
+  const page = read('/watch?v=abcdef12345&list=secret', owner, host)
+  expect(page.scope).toBe('channel:@builder')
+  expect(reopen(page)).toBe(host + '/watch?v=abcdef12345')
+  expect(
+    read(
+      '/@builder',
+      '<ytd-browse page-subtype="channels"><a aria-selected="true" role="tab" href="/@builder"></a></ytd-browse>',
+      host,
+    ).verified,
+  ).toBe(true)
+  for (const path of [
+    '/',
+    '/shorts/abcdef12345',
+    '/results?search_query=test',
+    '/watch?v=00000000000',
+    '/@builder',
+  ])
+    expect(read(path, owner, host).verified).toBe(false)
+})
+it('stores no arbitrary paths, titles, fragments, query tokens or unsupported origins', () => {
+  for (const raw of [
+    'chrome://newtab',
+    'file:///secret',
+    'chrome-extension://abc/newtab',
+    'https://user:password@test.com',
+    'https://chromewebstore.google.com/test',
+  ])
+    expect(eligible(new URL(raw))).toBe(false)
+  const generic = identify(new URL('https://www.test.com/path-secret?token=secret#secret'))
+  expect(generic).toEqual({ site: 'test.com', area: 'page', verified: false })
+  expect(reopen({ ...generic, page: '/secret' })).toBeUndefined()
+  expect(reopen({ ...generic, page: '@private.com/' })).toBeUndefined()
+  expect(identify(new URL('https://facebook.com.evil.test/groups/team'), 'group:team').scope).toBeUndefined()
+  expect(identify(new URL('https://web.facebook.com/messages/t/secret'))).toEqual({
+    area: 'messages',
+    verified: false,
+    site: 'facebook.com',
+  })
+})
+it('checks exclusions before a tracking grant and respects label boundaries', () => {
+  const cfg = {
+    enabled: true,
+    mode: 'selected' as const,
+    include: ['example.org'],
+    exclude: ['private.example.org'],
+  }
+  expect(domain('EXAMPLE.ORG.')).toBe('example.org')
+  expect(domain('example.org/private')).toBe('')
+  expect(allowed('www.example.org', cfg)).toBe(true)
+  for (const host of ['private.example.org', 'a.private.example.org', 'notexample.org', 'example.org.local'])
+    expect(allowed(host, cfg)).toBe(false)
+  expect(allowed('example.org', { ...cfg, enabled: false })).toBe(false)
+})
+
+it('requires a unique visible source and discards cached owners during video navigation', () => {
+  const url = new URL('https://web.facebook.com/groups/team')
+  document.body.innerHTML = group('/groups/team')
+  const title = document.querySelector('h1')!
+  for (const style of ['display:none', 'visibility:hidden', 'opacity:0']) {
+    title.setAttribute('style', style)
+    expect(pageProof(url, document), style).toBeUndefined()
+  }
+  title.removeAttribute('style')
+  expect(pageProof(url, document)).toBe('group:team')
+  document.body.insertAdjacentHTML('afterbegin', group('/groups/other'))
+  expect(pageProof(url, document)).toBeUndefined()
+  document.querySelector('main')!.style.display = 'none'
+  expect(pageProof(url, document)).toBe('group:team')
+  document.body.innerHTML =
+    '<ytd-watch-flexy video-id="abcdef12345"><ytd-watch-metadata><div id="owner"><a href="/@builder"></a></div></ytd-watch-metadata></ytd-watch-flexy>'
+  const watch = new URL('https://www.youtube.com/watch?v=abcdef12345')
+  expect(pageProof(watch, document)).toBe('channel:@builder')
+  watch.search = '?v=00000000000'
+  expect(pageProof(watch, document)).toBeUndefined()
+  document.querySelector('ytd-watch-flexy')!.setAttribute('video-id', '00000000000')
+  expect(pageProof(watch, document)).toBeUndefined()
+  document.querySelector('a')!.setAttribute('href', '/@other')
+  expect(pageProof(watch, document)).toBe('channel:@other')
+  document.body.innerHTML = ''
+})
+
+it('only reopens a generic home page when its exact origin can be recovered', () => {
+  for (const value of [
+    'http://example.com/',
+    'https://example.com:8080/',
+    'https://www.example.com/',
+    'https://example.com//',
+  ]) {
+    expect(reopen(identify(new URL(value))), value).toBeUndefined()
+  }
+  expect(reopen(identify(new URL('https://example.com/')))).toBe('https://example.com/')
+})
+
+it('canonicalizes verified handles without folding case-sensitive channel and video IDs', () => {
+  const host = 'https://www.youtube.com'
+  const nav = (href: string) =>
+    '<ytd-browse page-subtype="channels"><a aria-selected="true" role="tab" href="' +
+    href +
+    '"></a></ytd-browse>'
+  const handle = read('/@Maker', nav('/@MAKER'), host)
+  expect(handle).toMatchObject({ scope: 'channel:@maker', page: '/@maker' })
+  expect(read('/@BếpViệt', nav('/@bếpviệt'), host).scope).toBe('channel:@bếpviệt')
+  expect(read('/@maker%2Fprivate', nav('/@maker%2Fprivate'), host).scope).toBeUndefined()
+  const uc = 'UCaabbccddeeFFgghhiijjkk'
+  expect(read('/channel/' + uc, nav('/channel/' + uc), host).scope).toBe('channel:' + uc)
+  expect(read('/channel/' + uc, nav('/channel/' + uc.toUpperCase()), host).scope).toBeUndefined()
+})
+
+it('allows a reused owner only when independent metadata confirms the new video and channel', () => {
+  const url = new URL('https://www.youtube.com/watch?v=abcdef12345')
+  document.body.innerHTML =
+    '<ytd-watch-flexy video-id="abcdef12345"><ytd-watch-metadata><div id="owner"><a href="/@builder"></a></div></ytd-watch-metadata></ytd-watch-flexy>'
+  expect(pageProof(url, document)).toBe('channel:@builder')
+  document.querySelector('ytd-watch-flexy')!.setAttribute('video-id', '00000000000')
+  url.search = '?v=00000000000'
+  expect(pageProof(url, document)).toBeUndefined()
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    '<div itemscope itemtype="http://schema.org/VideoObject"><meta itemprop="videoId" content="00000000000"><span itemprop="author"><link itemprop="url" href="/@other"></span></div>',
+  )
+  expect(pageProof(url, document)).toBeUndefined()
+  document.querySelector('link')!.setAttribute('href', '/@builder')
+  expect(pageProof(url, document)).toBe('channel:@builder')
+  document.body.innerHTML = ''
+})
