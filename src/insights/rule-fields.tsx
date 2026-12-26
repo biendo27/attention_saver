@@ -24,18 +24,24 @@ export function RuleFields({
   settings,
   copy,
   onChange,
+  disabled,
 }: {
   rule: Rule
   settings: Catalog
   copy: Labels
   onChange: (r: Rule) => void
+  disabled?: boolean
 }) {
   const { t } = copy
   function control(key: 'feed' | 'guard', name: string) {
     return (
       <label>
         {name}
-        <select value={rule[key]} onChange={(e) => onChange({ ...rule, [key]: e.target.value as Control })}>
+        <select
+          disabled={disabled}
+          value={rule[key]}
+          onChange={(e) => onChange({ ...rule, [key]: e.target.value as Control })}
+        >
           <option value="inherit">{t('Inherit', 'Kế thừa')}</option>
           <option value="on">{t('On', 'Bật')}</option>
           <option value="off">{t('Off', 'Tắt')}</option>
@@ -50,6 +56,7 @@ export function RuleFields({
       <label>
         {t('Category', 'Danh mục')}
         <select
+          disabled={disabled}
           value={rule.category ?? ''}
           onChange={(e) => onChange({ ...rule, category: e.target.value || null })}
         >

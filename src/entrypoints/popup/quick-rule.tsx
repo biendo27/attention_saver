@@ -58,8 +58,8 @@ export function QuickRule({ language, revision }: { language: Language; revision
       const update = new BroadcastChannel('insights-changed')
       update.postMessage(true)
       update.close()
-      setDraft(undefined)
       setData(await insights({ op: 'popup' }).catch(() => null))
+      setDraft(undefined)
     } catch (e) {
       if (e instanceof Error && e.message === 'Conflict') {
         setError(draft ? 'conflict' : 'failed')
@@ -71,7 +71,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
   }
   const explicit = data.rule?.category === 'valuable'
   return (
-    <section className="quick-rule">
+    <section className="quick-rule" aria-busy={busy}>
       <small>
         {copy.kind(rule.kind)} · {copy.selector(rule)}
       </small>
@@ -81,7 +81,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
           {!explicit && (
             <button disabled={busy} onClick={() => save({ ...rule, category: 'valuable' })}>
               <Check aria-hidden />
-              {t('Mark valuable', 'Đánh dấu hữu ích')}
+              {busy ? t('Saving…', 'Đang lưu…') : t('Mark valuable', 'Đánh dấu hữu ích')}
             </button>
           )}
           <button
@@ -104,6 +104,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
           }}
         >
           <RuleFields
+            disabled={busy}
             rule={draft.rule}
             copy={labels(language, info)}
             settings={info}
@@ -127,7 +128,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
               }
               type="submit"
             >
-              {t('Save', 'Lưu')}
+              {busy ? t('Saving…', 'Đang lưu…') : t('Save', 'Lưu')}
             </button>
             <button disabled={busy} type="button" onClick={cancel}>
               {t('Cancel', 'Hủy')}
@@ -135,7 +136,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
           </div>
         </form>
       )}
-      {stale ? (
+      {stale && !busy ? (
         <p role="alert">
           {t(
             'Settings changed. Cancel to load the latest rule.',

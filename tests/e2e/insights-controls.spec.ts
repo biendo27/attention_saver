@@ -251,10 +251,33 @@ test('a verified source in the real popup can change filtering without pinning a
   expect(layout.width).toBeGreaterThan(220)
   expect(layout.height).toBeGreaterThanOrEqual(44)
   expect(layout.height).toBeLessThanOrEqual(96)
-  await tab.evaluate(() => {
-    const popup = chrome.extension.getViews({ type: 'popup' })[0].document
-    popup.querySelector<HTMLButtonElement>('.quick-rule [type="submit"]')!.click()
+  const readyWhenShown = await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    const root = popup.document.querySelector('.quick-rule')!
+    // Polling can skip the first render and hide a lost click during the refresh.
+    return new Promise<boolean>((resolve) => {
+      let locked = false
+      const observer = new MutationObserver(() => {
+        if (root.querySelector('form')) {
+          locked =
+            root.getAttribute('aria-busy') === 'true' &&
+            !root.querySelector('form :is(button, select):enabled')
+          return
+        }
+        const mark = root.querySelector<HTMLButtonElement>(':scope > div > button')
+        clearTimeout(timer)
+        observer.disconnect()
+        resolve(locked && !!mark?.textContent?.includes('Mark valuable') && !mark.disabled)
+      })
+      const timer = setTimeout(() => {
+        observer.disconnect()
+        resolve(false)
+      }, 3000)
+      observer.observe(root, { childList: true, subtree: true, attributes: true })
+      root.querySelector<HTMLButtonElement>('[type="submit"]')!.click()
+    })
   })
+  expect(readyWhenShown).toBe(true)
   await expect
     .poll(async () => (await status(tab)).settings.rules.find((r) => r.kind === 'scope'))
     .toMatchObject({ category: null, value: 'group:team', feed: 'off', guard: 'inherit' })
