@@ -168,9 +168,9 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   const ui = await accessible(page)
   await expect.poll(ui.names).toContain('Quay lại làm việc')
   const visible = (await ui.tree()).filter((n) => n.role?.value === 'StaticText').map((n) => n.name?.value)
-  expect(visible).toContain('Tỉnh con mẹ mày lại!')
+  expect(visible).toContain('Đáng 3 phút đời mày không?')
   expect(visible).toContain(
-    'Mày có 3 phút đứng chờ xem rác mà đéo có 3 phút bắt tay vào việc này à? Làm ngay.',
+    'Chịu chờ 3 phút chỉ để xem video mà đéo dành nổi 3 phút cho việc này à? Quay lại làm ngay.',
   )
   expect(visible).toContain(goal)
   await capture(page, 'gate-vi')
