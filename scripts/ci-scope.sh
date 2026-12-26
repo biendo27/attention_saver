@@ -10,8 +10,8 @@ classify() {
   else
     while IFS= read -r -d '' path; do
       case "$path" in
-        docs/focus/*|docs/privacy-page.html|docs/privacy.md|docs/sitemap.xml) mode=pages ;;
-        README.md|AGENTS.md|docs/*.md|docs/images/*|.github/ISSUE_TEMPLATE/*.yml) ;;
+        docs/focus/*|docs/images/*|docs/privacy-page.html|docs/privacy.md|docs/sitemap.xml) mode=pages ;;
+        README.md|AGENTS.md|docs/*.md|.github/ISSUE_TEMPLATE/*.yml|.github/CODEOWNERS|.github/release.yml|.github/dependabot.yml) ;;
         *) mode=full; break ;;
       esac
     done < "$paths"

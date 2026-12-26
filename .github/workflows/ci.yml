@@ -22,7 +22,9 @@ jobs:
   verify:
     # Neither a skipped metadata edit nor a quick draft may satisfy the required check.
     name: >-
-      ${{ (github.event.action == 'edited' && !github.event.changes.base ||
+      ${{ github.event_name == 'workflow_dispatch' && 'Manual verification' ||
+          github.event_name == 'push' && github.ref == 'refs/heads/develop' && 'Develop verification' ||
+          (github.event.action == 'edited' && !github.event.changes.base ||
           github.event.action == 'labeled' && (github.event.label.name != 'full-ci' || !github.event.pull_request.draft)) && 'PR metadata' ||
           github.event.pull_request.draft && 'Draft verification' || 'Verify extension' }}
     if: >-
@@ -48,8 +50,17 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           DRAFT: ${{ github.event.pull_request.draft }}
           FORCE_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+        shell: bash
         run: |
-          bash scripts/ci-scope.sh | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+          result=$(bash scripts/ci-scope.sh)
+          case "$result" in
+            $'mode=full\ncandidate=true'|$'mode=full\ncandidate=false') ;;
+            $'mode=docs\ncandidate=false'|$'mode=pages\ncandidate=false') ;;
+            $'mode=quick\ncandidate=false') [[ $DRAFT == true ]] ;;
+            *) echo '::error::Invalid CI scope'; exit 1 ;;
+          esac
+          echo "$result" >> "$GITHUB_OUTPUT"
+          echo "$result" >> "$GITHUB_STEP_SUMMARY"
       - run: ruby scripts/check-community.rb
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.scope.outputs.mode != 'docs'
@@ -86,22 +97,15 @@ jobs:
             sudo apt-get install -y pandoc
           fi
           node scripts/check-pages.mjs
-      - run: shellcheck scripts/*.sh tests/release/*.sh
+      - name: Verify tooling and package the extension
         if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
-      - run: bash tests/release/store.sh
-        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
-      - run: bash tests/release/gitflow.sh
-        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
-      - run: bash tests/release/ci-scope.sh
-        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
-      - run: bash tests/release/sync.sh
-        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
-      - run: make check
-        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
-      - run: make test
-        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
-      - run: make package
-        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
+        run: |
+          shellcheck scripts/*.sh tests/release/*.sh
+          bash tests/release/store.sh
+          bash tests/release/gitflow.sh
+          bash tests/release/ci-scope.sh
+          bash tests/release/sync.sh
+          make check test package
       - name: Install browser and native input tools
         if: steps.scope.outputs.mode == 'full'
         run: |

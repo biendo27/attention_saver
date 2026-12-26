@@ -44,6 +44,21 @@ gh pr create --draft --base develop
 
 Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. The [Branch policy workflow](../.github/workflows/gitflow.yml) refreshes open PRs when CI is requested and completed. If two PRs share a commit and one blocks the other, close the invalid PR and run `gh workflow run gitflow.yml --ref develop` to refresh. Run `bash tests/release/gitflow.sh` to check branch policy offline.
 
+### Choose CI coverage
+
+The [CI workflow](../.github/workflows/ci.yml) runs a separate **Draft verification** check. Mark the PR ready to request **Verify extension** on the merge result. Editing a title or description leaves any running verification alone. Changing the target branch requests a fresh check.
+
+- On develop, [scope selection](../scripts/ci-scope.sh) checks both sides of renames. Documentation and community changes get local link and configuration checks. Pages changes also render the privacy policy with Pandoc and check both pages at mobile and desktop widths in Chrome.
+- Other develop drafts run the tooling checks, unit tests and ZIP verification. Ready PRs and develop pushes also run the browser suite for those changes. Unrecognized files default to extension coverage.
+- Apply `full-ci` to a draft for an early full run with downloadable packages and Store previews. Remove it before the next push to restore automatic selection. Draft results never replace the Ready check.
+- Production, release targets, tags and manual runs retain full verification. Live checks remain opt-in. If verification fails on a version bump, retry the original run after resolving a transient failure. A same-version follow-up push cannot publish that missed release. A code fix needs a new authorized version.
+
+### Measure browser performance
+
+Apply `benchmark-ci` to a PR or dispatch [Browser benchmark](../.github/workflows/benchmark.yml) on demand. It tests the same ZIP on three isolated runners, once serially and once split across two shards. The benchmark cannot publish. Leave regular verification serial until matched runs show at least a 25% median wall-time reduction with the same inventory and no increase in failures.
+
+Run `bash scripts/ci-times.sh` with GitHub Actions run IDs, or omit IDs for recent CI history. Columns are run ID, job, result, job seconds, browser seconds and attempt. Compare serial duration to the slower shard and include setup and queue differences when assessing the whole workflow. Sum both runner durations to assess resource use. Check the logs of reruns for intermittent failures.
+
 ### Cut a release or hotfix
 
 1. Wait for production back-merges and green develop CI. Cut `release/X.Y.Z` from that develop commit. On this branch set the matching, higher stable version in `package.json`, commit and push together. Freeze features. Use separate stabilization PRs for corrections. For an urgent production patch, instead branch `hotfix/X.Y.Z` from main, keep the major and minor version and include only the fix and patch bump.

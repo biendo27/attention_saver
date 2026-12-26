@@ -16,6 +16,16 @@ files.each do |file|
   end
 end
 
+%w[.github/release.yml .github/dependabot.yml].each do |file|
+  next unless File.exist?(file)
+  config = YAML.safe_load(File.read(file))
+  if file.end_with?('release.yml')
+    config.fetch('changelog').fetch('categories').each { |category| category.fetch_values('title', 'labels') }
+  else
+    config.fetch('updates').each { |update| update.fetch_values('package-ecosystem', 'schedule') }
+  end
+end
+
 Dir['.github/ISSUE_TEMPLATE/*.yml'].each do |file|
   form = YAML.safe_load(File.read(file))
   if File.basename(file) == 'config.yml'

@@ -17,7 +17,7 @@ check() {
   result=$(bash "$scope")
   [[ $result == "mode=$1"$'\n'"candidate=$2" ]] || { echo "Expected $1 $2, got $result"; exit 1; }
 }
-mkdir -p docs/focus src
+mkdir -p docs/focus docs/images src
 touch README.md src/app.ts
 export GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=develop FORCE_FULL=false DRAFT=false
 export BASE_SHA HEAD_SHA BEFORE GITHUB_SHA
@@ -25,6 +25,9 @@ BASE_SHA=$(commit)
 echo text > README.md
 HEAD_SHA=$(commit)
 check docs false
+touch docs/images/preview.png
+HEAD_SHA=$(commit)
+check pages false
 touch docs/focus/index.html
 HEAD_SHA=$(commit)
 check pages false
@@ -42,7 +45,7 @@ export GITHUB_EVENT_NAME=push GITHUB_REF=refs/heads/develop
 BEFORE=$BASE_SHA
 GITHUB_SHA=$HEAD_SHA
 check full false
-GITHUB_SHA=HEAD~2 check docs false
+GITHUB_SHA=HEAD~3 check docs false
 GITHUB_REF=refs/heads/main check full true
 GITHUB_REF=refs/tags/v2.0.0 check full true
 GITHUB_EVENT_NAME=workflow_dispatch check full true
