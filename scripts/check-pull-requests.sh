@@ -9,14 +9,16 @@ gh api --paginate "$repo/pulls?state=open&per_page=100" --jq '
 # Commit statuses are shared across PRs with the same SHA and context.
 # One invalid route must block the whole group, regardless of API order.
 declare -A verdict=()
+failed=0
 while IFS=$'\t' read -r number target base source head owner; do
   [[ $number =~ ^[0-9]+$ && $head =~ ^[a-f0-9]{40}$ && $base =~ ^[a-f0-9]{40}$ ]]
   if [[ -n ${POLICY_HEAD:-} && $POLICY_HEAD != "$head" ]]; then continue; fi
-  if ! git cat-file -e "$head^{commit}" 2>/dev/null; then
-    git fetch --no-tags origin "refs/pull/$number/head"
-  fi
   state=failure
-  if BASE_REF="$target" BASE_SHA="$base" HEAD_REF="$source" HEAD_SHA="$head" HEAD_REPO="$owner" \
+  if ! git cat-file -e "$head^{commit}" 2>/dev/null &&
+     ! git fetch --no-tags origin "refs/pull/$number/head"; then
+    echo "::error::Cannot fetch PR #$number"
+    failed=1
+  elif BASE_REF="$target" BASE_SHA="$base" HEAD_REF="$source" HEAD_SHA="$head" HEAD_REPO="$owner" \
      bash scripts/gitflow.sh; then
     state=success
   fi
@@ -31,5 +33,6 @@ for key in "${!verdict[@]}"; do
   state=${verdict[$key]}
   gh api "$repo/statuses/$head" -f state="$state" -f context="$context" \
     -f description="Branch and version check across open PRs" \
-    -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent
+    -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent || failed=1
 done
+exit "$failed"

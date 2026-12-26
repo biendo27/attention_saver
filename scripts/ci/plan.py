@@ -43,7 +43,9 @@ def main():
     if evidence.TOKEN and 'GITHUB_ACTIONS' in ENV:
         try:
             audit = health.previous()
-            if audit and audit['conclusion'] != 'success':
+            if not audit:
+                print('::notice::No previous scheduled audit found for develop.')
+            elif audit['conclusion'] != 'success':
                 print('::warning::Last scheduled audit was not green. Disabling reduction.')
                 adaptive = False
             if ENV.get('CI_TIMINGS') == 'true':
@@ -81,6 +83,8 @@ def main():
     message = f'{reason}. Selected {count} of {sum(len(f["ids"]) for f in inventory.values())} tests, {len(lanes)} runners.'
     with open(ENV['GITHUB_STEP_SUMMARY'], 'a') as summary:
         print(message, file=summary)
+        archive, = impact.package(Path('.')).glob('*.zip')
+        print(f'ZIP size: {archive.stat().st_size:,} bytes.', file=summary)
         if lanes:
             for i, group in enumerate(browser.split(files, len(lanes), weights)):
                 print(f'- Runner {i+1} (~{sum(weights[n] for n in group)}s): '+', '.join(group), file=summary)

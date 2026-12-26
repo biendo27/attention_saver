@@ -195,6 +195,7 @@ jobs:
         if: steps.scope.outputs.candidate == 'true'
         with:
           name: store-previews
+          overwrite: true
           path: release/store-assets/*.png
           if-no-files-found: error
           retention-days: 7
@@ -214,6 +215,7 @@ jobs:
         if: steps.scope.outputs.candidate == 'true'
         with:
           name: attention-${{ github.sha }}
+          overwrite: true
           path: |
             release/*.zip
             release/*.sha256
