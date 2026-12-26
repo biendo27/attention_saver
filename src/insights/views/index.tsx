@@ -414,8 +414,8 @@ export default function Insights({ language, close }: { language: Language; clos
                 <h3>{t('Also show system alerts?', 'Nhận thêm thông báo hệ thống?')}</h3>
                 <p>
                   {t(
-                    'No site names, URLs or goal text. Strong language may appear on a lock screen.',
-                    'Không hiện tên trang, URL hay mục tiêu. Lời nhắc có thể chứa từ tục trên màn hình khóa.',
+                    'Sites, URLs, goals and totals stay private. Profanity and insults can appear on your lock screen.',
+                    'Không hiện tên trang, URL, mục tiêu hay thời lượng. Lời chửi tục và công kích có thể hiện trên màn hình khóa.',
                   )}
                 </p>
                 <div className="ai-row">

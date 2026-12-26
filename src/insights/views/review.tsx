@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { budgetFact, feedback, projection, workdays } from '../feedback'
 import { dayMs, localClock, minute, previous } from '../dates'
 import { counts } from '../budgets'
-import { wasted } from '../metrics'
+import { duration, wasted } from '../metrics'
 import { effectiveness, patterns, visitEvidence } from '../patterns'
 import { insights } from '../protocol'
 import type { Delivery, Segment } from '../types'
@@ -174,6 +174,16 @@ export function Review() {
         : stats.focusMs
           ? t('During Focus', 'Trong phiên tập trung')
           : t('Wasted', 'Lãng phí')
+  const commentFact = improved
+    ? t('Less time wasted', 'Giảm thời gian lãng phí') + ' · ' + time(-comparison)
+    : commentTitle +
+      ' · ' +
+      time(
+        after ||
+          (repeated.length
+            ? commentEvidence.reduce((total, row) => total + duration(row), 0)
+            : stats.focusMs || ms),
+      )
   const tone = feedback(
     improved
       ? 'improved'
@@ -285,7 +295,12 @@ export function Review() {
           )}
       </p>
       <section className="ai-banner ai-stack">
-        {(ms > 0 || improved) && tone && <h3>{tone}</h3>}
+        {(ms > 0 || improved) && tone && (
+          <div className="ai-comment">
+            <span className="ai-kicker">{commentFact}</span>
+            <h3>{tone}</h3>
+          </div>
+        )}
         <div className="ai-row">
           <button className="ai-primary" disabled={busy} onClick={() => run(() => insights({ op: 'work' }))}>
             {t('Back to work', 'Quay lại làm việc')}

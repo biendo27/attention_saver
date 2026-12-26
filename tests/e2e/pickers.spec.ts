@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test'
 import { test, expect, button, capture } from './browser'
-import { enable, save } from './insights-support'
+import { enable, ledger, save, status } from './insights-support'
 
 async function checkPicker(control: Locator, name: string) {
   const page = control.page()
@@ -94,4 +94,74 @@ test('the final date option stays reachable on a short window at large zoom', as
     await expect(period).toHaveValue('custom')
   }
   await expect(tab.getByLabel('From', { exact: true })).toBeVisible()
+})
+
+test('reminders preview the selected tone and daily budget without saving or sending an alert', async ({
+  app,
+}) => {
+  const { tab, open } = app
+  const { settings } = await enable(tab)
+  const configured = await save(tab, {
+    ...settings,
+    warning: 75,
+    budgets: [{ ...settings.budgets[0], minutes: 20 }],
+  })
+  await tab.keyboard.press('i')
+  const dialog = tab.getByRole('dialog')
+  await button(dialog, 'Settings').click()
+  await button(dialog, 'Reminders').click()
+  const preview = dialog.getByRole('region', { name: 'Reminder preview' })
+  const sample = preview.getByRole('status')
+  await expect(sample).toContainText('15 minutes')
+  await expect(sample).toContainText('5 minutes')
+  await expect(sample).toContainText('15m / 20m')
+  const contrast = await sample.evaluate((el) => {
+    function luminance(rgb: string) {
+      const [r, g, b] = rgb.match(/\d+/g)!.map((n) => {
+        const f = Number(n) / 255
+        return f <= 0.04045 ? f / 12.92 : ((f + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const base = luminance(getComputedStyle(el).backgroundColor)
+    return Array.from(el.children, (child) => {
+      const foreground = luminance(getComputedStyle(child).color)
+      return (Math.max(base, foreground) + 0.05) / (Math.min(base, foreground) + 0.05)
+    })
+  })
+  expect(Math.min(...contrast)).toBeGreaterThanOrEqual(4.5)
+  await capture(tab, 'preview-tone')
+  await button(preview, '100%').click()
+  await expect(sample).toContainText('20m / 20m')
+  await button(preview, 'System').click()
+  await expect(sample).toContainText('Click to return to work.')
+  await expect(sample).not.toContainText(/\d|facebook|youtube/i)
+  await button(preview, '75%').click()
+  const profanity = dialog.getByLabel('Allow profanity at maximum intensity')
+  await profanity.uncheck()
+  await expect(sample).not.toContainText(/fuck|shit|loser/i)
+  const select = dialog.getByLabel('Alert and review intensity')
+  await select.selectOption('0')
+  await expect(profanity).toBeDisabled()
+  await expect(sample.locator('strong,p')).toHaveCount(0)
+  await expect(sample).toContainText('15m / 20m')
+  expect((await status(tab)).settings).toEqual(configured.settings)
+  expect((await ledger(tab)).deliveries).toHaveLength(0)
+  await button(dialog, 'Save reminders').click()
+  await expect.poll(async () => (await status(tab)).settings.intensity).toBe(0)
+  const popup = await open('popup.html')
+  await popup.locator('.language select').selectOption('vi')
+  await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
+  await popup.close()
+  await tab.setViewportSize({ width: 360, height: 740 })
+  const vi = dialog.getByRole('region', { name: 'Xem trước lời nhắc' })
+  await expect(vi).toContainText('15 phút / 20 phút')
+  await dialog.getByLabel('Độ gắt khi nhắc và nhìn lại').selectOption('5')
+  await dialog.getByLabel('Cho phép chửi tục ở mức cao nhất').check()
+  await expect(vi).toContainText('Mày đã mất 15 phút cuộc đời.')
+  await expect(vi).toContainText('Định đốt nốt 5 phút')
+  await button(dialog, 'Lưu lời nhắc').scrollIntoViewIfNeeded()
+  await capture(tab, 'preview-tone-vi')
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+  expect((await ledger(tab)).deliveries).toHaveLength(0)
 })

@@ -67,6 +67,7 @@ export type Notice = {
   navigation: string
   language: Language
   headline: string
+  detail?: string
   fact: string
   label: string
   review?: boolean

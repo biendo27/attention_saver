@@ -1,12 +1,13 @@
 import { tabReply } from './tab-message'
 import type { AppState, Language } from '../core/contracts'
 import { url as validateUrl } from '../core/state-validation'
-import { budgetFact, feedback, formatTime } from './feedback'
+import { budgetFact, formatTime } from './feedback'
 import type { Delivery, Settings } from './types'
 import type { Notice } from './protocol'
 import type { Cursor } from './tracker'
 import type { Ledger } from './store'
 import { minute } from './dates'
+import { pageWarning, systemWarning } from './budget-copy'
 
 export const budgetAlarm = 'insights-budget'
 export const reviewAlarm = 'insights-review'
@@ -62,7 +63,12 @@ function copy(
   const earlier = prior.filter(
     (d) => d.channel === entry.channel && d.day === entry.day && d.requested < entry.requested && !d.failed,
   )
-  const headline = feedback(kind, language, settings, earlier.length)
+  // Keep private time totals out of notifications even when the page uses
+  // a personalized warning. Neither channel includes the goal's text.
+  const message =
+    entry.channel === 'page'
+      ? pageWarning(primary, kind, language, settings, earlier.length, !!entry.retried)
+      : { headline: systemWarning(kind, language, settings, earlier.length) }
   const budgets = new Set(entry.hits.map((h) => h.budget.id)).size
   const label =
     primary.budget.kind === 'site'
@@ -74,7 +80,7 @@ function copy(
           ? 'Hạn mức hôm nay'
           : 'Daily budget'
   return {
-    headline,
+    ...message,
     label,
     fact:
       (entry.retried ? (vi ? 'Lúc chạm mốc · ' : 'At threshold · ') : '') +
@@ -92,7 +98,6 @@ export async function deliver(
   hasGoal = false,
   reopened = false,
 ) {
-  const vi = language === 'vi'
   const notice = copy(entry, settings, language, cursor, prior, hasGoal, reopened)
   let patch: Partial<Delivery>
   if (entry.channel === 'system') {
@@ -102,10 +107,7 @@ export async function deliver(
         type: 'basic',
         iconUrl: chrome.runtime.getURL('icon/128.png'),
         title: 'Attention',
-        message:
-          (notice.headline || (vi ? 'Đến mốc cảnh báo.' : 'Budget threshold reached.')) +
-          ' ' +
-          (vi ? 'Bấm để quay lại.' : 'Click to return to work.'),
+        message: notice.headline,
       })
       patch = { accepted: Date.now() }
     } catch {
@@ -148,7 +150,7 @@ export async function askReason(cursor: Cursor, language: Language, ms: number) 
     navigation: cursor.sample.navigation,
     review: true,
     label: vi ? 'Nhìn lại lượt này' : 'Review this visit',
-    headline: vi ? 'Mày mở trang này để làm gì?' : 'What brought you here?',
+    headline: vi ? 'Lúc mở trang này, mục đích của bạn là gì?' : 'What brought you here?',
     fact: formatTime(ms, vi),
   }
   return tabReply<boolean>(cursor.sample.tab, data)

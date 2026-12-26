@@ -6,6 +6,7 @@ import { normalizedSites } from '../rules'
 import { useReport } from './report'
 import { Rules, Categories } from './rules'
 import { Privacy } from './privacy'
+import { ReminderPreview } from './reminder-preview'
 
 const split = (text: string) => {
   try {
@@ -220,8 +221,8 @@ export function Tracking({ close }: { close?: () => void }) {
         {onboarding && (
           <small>
             {t(
-              'Facebook and YouTube default to Wasted. Alerts start at 80% and 100%. Reminders use strong profanity by default. Adjust the language in Reminders. System alerts need separate permission.',
-              'Facebook và YouTube mặc định là Lãng phí. Cảnh báo ban đầu ở 80% và 100%. Mặc định có lời chửi tục ở mức gắt nhất. Bạn có thể chỉnh trong Lời nhắc. Thông báo hệ thống cần quyền riêng.',
+              'Facebook and YouTube default to Wasted. Alerts start at 80% and 100%. Level 5 includes profanity and insults by default. Preview or adjust the tone in Reminders. System alerts need separate permission.',
+              'Facebook và YouTube mặc định là Lãng phí. Cảnh báo ban đầu ở 80% và 100%. Mức 5 mặc định có lời chửi tục và công kích cá nhân. Xem trước hoặc đổi giọng trong Lời nhắc. Thông báo hệ thống cần quyền riêng.',
             )}
           </small>
         )}
@@ -261,7 +262,7 @@ function Reminders() {
           'Dấu chấm trên biểu tượng báo đến giờ. Mở Nhìn lại để xóa dấu. Nếu trùng lịch, bản tuần thay cho bản ngày.',
         )}
       </p>
-      <div className="ai-cols">
+      <div className="ai-cols ai-schedule">
         <label className="ai-check">
           <input
             type="checkbox"
@@ -302,25 +303,43 @@ function Reminders() {
             onChange={(e) => set({ ...values, askAfter: +e.target.value })}
           />
         </label>
-        <label>
-          {t('Alert and review intensity', 'Độ gắt khi nhắc và nhìn lại')}
-          <select value={values.intensity} onChange={(e) => set({ ...values, intensity: +e.target.value })}>
-            {[0, 1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n}
-                {n === 0 ? t(' · Facts only', ' · Chỉ số liệu') : n === 5 ? t(' · Maximum', ' · Tối đa') : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="ai-check">
-          <input
-            type="checkbox"
-            checked={values.profanity}
-            onChange={(e) => set({ ...values, profanity: e.target.checked })}
-          />
-          {t('Allow profanity at maximum intensity', 'Cho phép chửi tục ở mức cao nhất')}
-        </label>
+      </div>
+      <div className="ai-tone">
+        <div className="ai-stack">
+          <label>
+            {t('Alert and review intensity', 'Độ gắt khi nhắc và nhìn lại')}
+            <select value={values.intensity} onChange={(e) => set({ ...values, intensity: +e.target.value })}>
+              {[
+                t('Facts only', 'Chỉ số liệu'),
+                t('Gentle', 'Nhẹ nhàng'),
+                t('Encouraging', 'Thúc giục'),
+                t('Direct', 'Thẳng thắn'),
+                t('Firm', 'Dứt khoát'),
+                t('Maximum', 'Tối đa'),
+              ].map((label, n) => (
+                <option key={n} value={n}>
+                  {n} · {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="ai-check">
+            <input
+              type="checkbox"
+              checked={values.profanity}
+              disabled={values.intensity !== 5}
+              onChange={(e) => set({ ...values, profanity: e.target.checked })}
+            />
+            {t('Allow profanity at maximum intensity', 'Cho phép chửi tục ở mức cao nhất')}
+          </label>
+          <small>
+            {t(
+              'System messages can appear on your lock screen. They omit sites, tasks and time totals.',
+              'Thông báo hệ thống có thể hiện trên màn hình khóa. Tên trang, mục tiêu và thời lượng đều được ẩn.',
+            )}
+          </small>
+        </div>
+        <ReminderPreview values={values} />
       </div>
       <div>
         <button className="ai-primary" disabled={busy}>

@@ -19,7 +19,7 @@ export function projection(ms: number) {
   return ms * 52
 }
 export type Tone = Pick<Settings, 'intensity' | 'profanity'>
-type Context =
+export type Context =
   | 'warning'
   | 'limit'
   | 'return'
@@ -34,109 +34,112 @@ type Context =
 const prompts = {
   warning: [
     [
-      'You’re running out of fucking time. Get back to work.',
-      'Sắp hết mẹ giờ rồi. Quay lại làm việc đi mày.',
+      'How much of your life are you prepared to piss away? Get back to work now.',
+      'Mày còn định ném bao nhiêu thời gian cuộc đời vào đống rác này? Quay lại việc chính ngay.',
     ],
-    ['Don’t piss away the rest. Close this and start.', 'Đừng đốt mẹ nốt phần còn lại. Đóng tab. Làm đi.'],
+    [
+      'You’re close to the limit. Is this shit worth the rest? Shut it down.',
+      'Sắp chạm hạn mức rồi. Cái đống này đáng để mày đốt nốt thời gian còn lại à? Dẹp mẹ nó đi.',
+    ],
   ],
   limit: [
     [
-      'You set the fucking limit. It’s up. Get back to work.',
-      'Chính mày đặt giới hạn đấy. Hết mẹ rồi. Quay lại làm đi.',
+      'You set a fucking limit. Are you going to break it yourself? Get back to work.',
+      'Hết hạn mức. Mày đặt ra để chính tay mày phá à? Đóng cái tab chó chết này. Làm việc chính ngay.',
     ],
     [
-      'Out of time. Don’t give this another fucking minute. Get out.',
-      'Hết giờ. Đừng ném mẹ thêm một phút nào nữa. Thoát đi mày.',
+      'That’s your limit. How far past it will you go for this shit? Stop now.',
+      'Hết hạn mức rồi. Mày định vượt bao nhiêu nữa vì cái thứ chó rách này? Dừng ngay.',
     ],
   ],
   return: [
     [
-      'Back here again? Break the fucking loop. Do the next step.',
-      'Lại mò vào à? Dứt mẹ cái vòng này đi. Làm bước tiếp theo.',
+      'Back again. What the hell will another visit finish for you? Close this tab and finish one thing.',
+      'Lại mở đúng chỗ này. Thêm một lần nữa thì xong được cái đéo gì? Đóng tab. Làm xong một việc.',
     ],
     [
-      'Same detour again. Shut the damn tab. Finish one thing.',
-      'Lại rẽ vào đây. Đóng mẹ tab. Làm xong một việc đi mày.',
+      'Same place, more time gone. What makes this visit worth it? Break the damn loop. Get to work.',
+      'Lại chỗ cũ, lại mất giờ. Lần này có cái đéo gì đáng để quay lại? Dứt ra. Làm việc chính ngay.',
     ],
   ],
   afterReview: [
     [
-      'The warning came up. You still burned time. Break the fucking pattern. Start now.',
-      'Cảnh báo đã hiện. Mày vẫn đốt thêm giờ. Cắt mẹ cái vòng này. Làm ngay.',
+      'The warning was on screen. More time went down the drain. Next time, close the damn tab on the first alert.',
+      'Cảnh báo đã hiện mà mày vẫn mất thêm giờ. Lần sau vừa thấy nó là đóng ngay cái tab chó chết ấy.',
     ],
     [
-      'More time down the drain after the warning. Make the next damn minute count.',
-      'Cảnh báo hiện rồi mà mày vẫn ném thời gian đi. Giành mẹ lại phút tiếp theo.',
+      'Look at the time you lost after the warning. How many reminders do you need? Act on the first damn one.',
+      'Nhìn thời gian mất thêm sau cảnh báo đi. Mày cần nhắc đến bao giờ? Lần sau dừng mẹ ngay từ lần đầu.',
     ],
   ],
   returnReview: [
     [
-      'You circled back to a time sink. Break the fucking loop. Do the next step.',
-      'Mày quay lại đúng chỗ ngốn giờ. Dứt mẹ vòng lặp. Làm bước tiếp theo.',
+      'Add up the return visits. Still think each one costs nothing? Kill the fucking loop. Finish your next task first.',
+      'Cộng thời gian mấy lần quay lại đi. Còn thấy mỗi lần một tí là đéo đáng kể không? Làm xong việc chính trước.',
     ],
     [
-      'Another visit. More time gone. Cut the damn detour. Start working.',
-      'Mày lại vào. Lại mất giờ. Bỏ mẹ đường vòng. Làm việc đi.',
+      'You went back and lost more time. What will the next visit cost? Shut the damn tab before it happens.',
+      'Mày quay lại rồi mất thêm giờ. Định để lần tới lấy đi bao nhiêu nữa? Đóng hẳn cái tab chết tiệt ấy.',
     ],
   ],
   goal: [
     [
-      'You set a goal. Give it the next ten fucking minutes. Start now.',
-      'Mày đặt mục tiêu rồi. Dành mẹ mười phút tới cho nó. Làm ngay.',
+      'You picked a goal. Is this shit more important? Get back to your goal and finish the next step.',
+      'Mày chọn mục tiêu hôm nay rồi. Cái đống này quan trọng hơn à? Quay lại làm cho xong bước tiếp theo.',
     ],
     [
-      'Your goal won’t finish itself. Quit burning the damn clock. Start now.',
-      'Mục tiêu đéo tự xong đâu. Đừng đốt giờ nữa. Bắt tay vào làm ngay.',
+      'What gets your next ten minutes, your goal or this crap? Open the work. Start now.',
+      'Mười phút tới dành cho mục tiêu hay cho mấy việc chó rách này? Mở việc chính ra. Làm ngay.',
     ],
   ],
   focusReview: [
     [
-      'You burned through Focus time. Cut the fucking detour. Get back to work.',
-      'Mày đốt cả thời gian Focus rồi. Dẹp mẹ đường vòng. Quay lại làm đi.',
+      'Part of the time you set aside for Focus went to distractions. What was it worth? Cut that shit out next session.',
+      'Mày đã mất cả thời gian dành riêng để tập trung. Có đáng không? Phiên tới đóng mẹ chỗ gây xao nhãng trước khi bắt đầu.',
     ],
     [
-      'You set aside time to focus, then blew part of it. Take the next damn step.',
-      'Đã dành giờ tập trung mà mày vẫn đốt mất một phần. Làm mẹ bước tiếp theo đi.',
+      'Look at what ate into Focus. A running timer won’t do a damn thing for you. Clear that distraction before you start.',
+      'Nhìn xem cái gì đã cắt ngang phiên tập trung. Đồng hồ đéo làm hộ mày đâu. Dẹp nó trước khi vào phiên tới.',
     ],
   ],
   focus: [
     [
-      'The focus clock is running. Stop pissing this session away. Get back to it.',
-      'Đồng hồ Focus đang chạy. Đừng đốt mẹ cả phiên. Quay lại làm đi.',
+      'Your Focus timer is running. Is this what you set it for? Close the damn tab and do the work.',
+      'Đồng hồ tập trung vẫn chạy. Mày bật nó để làm mấy việc chó rách này à? Đóng tab, làm việc chính ngay.',
     ],
     [
-      'A timer won’t do the fucking work. Get back to your task.',
-      'Đồng hồ đéo làm hộ mày đâu. Quay lại việc chính đi.',
+      'The clock keeps moving. Is your work moving too? Get the fuck back to your task.',
+      'Đồng hồ cứ chạy. Việc của mày có chạy theo không? Dẹp mẹ cái tab này. Quay lại làm ngay.',
     ],
   ],
   review: [
     [
-      'That’s time you can’t get the fuck back. Protect the next ten minutes.',
-      'Chỗ thời gian đấy mày đéo lấy lại được đâu. Giữ lấy mười phút tới.',
+      'That part of your life is gone. What the hell will you do with the next ten minutes? Give them to your priority.',
+      'Từng ấy thời gian cuộc đời mất hẳn rồi. Mày định làm cái quái gì với mười phút tới? Dành hết cho việc chính.',
     ],
     [
-      'You can’t unspend it. Give the next ten damn minutes to your priority.',
-      'Mày đéo lấy lại được đâu. Dành ngay mười phút tới cho việc chính.',
+      'You can’t get a second of it back. What deserves your next hour? Pick it and fucking start.',
+      'Ngần ấy thời gian, mày đéo lấy lại được một giây. Giờ tiếp theo đáng dành cho việc gì? Chọn ngay rồi bắt đầu.',
     ],
   ],
   improved: [
     [
-      'Less time down the fucking drain. Keep it up. Start with your priority.',
-      'Đỡ đốt thời gian rồi đấy. Giữ mẹ cái đà này. Làm việc chính trước.',
+      'You wasted less time. That’s a real win. Don’t hand it straight back to the damn feed. Start with your goal.',
+      'Mày đã bớt lãng phí thời gian. Làm tốt đấy. Đừng đem phần vừa giành lại ném mẹ vào bảng tin. Làm mục tiêu trước.',
     ],
     [
-      'That’s real fucking progress. Protect the next block too.',
-      'Tiến bộ thật đấy. Giữ mẹ lấy cả phiên tiếp theo đi mày.',
+      'You got time back. What will you do with it? Put it toward the one thing you give a damn about.',
+      'Mày giành lại được thời gian rồi. Dùng nó làm gì đây? Dành ngay cho việc mày thật sự muốn làm cho xong.',
     ],
   ],
   after: [
     [
-      'You’ve already had a warning. Don’t burn another fucking minute. Leave.',
-      'Tao đã nhắc mày rồi. Đừng đốt mẹ thêm phút nào nữa. Thoát đi.',
+      'A warning came up. You’re still losing time. How much more will you give this crap? Get back to work.',
+      'Đã có cảnh báo mà mày vẫn mất thêm thời gian. Còn định ném bao nhiêu vào cái đống này? Dừng mẹ lại.',
     ],
     [
-      'The warning didn’t stop the clock. Close the damn tab.',
-      'Cảnh báo đéo làm thời gian dừng lại. Đóng mẹ tab đi mày.',
+      'The first warning didn’t stop the clock. What will? Close the fucking tab and get to work.',
+      'Cảnh báo lần trước đéo dừng được đồng hồ. Mày còn chờ gì? Đóng tab. Bắt tay vào việc chính ngay.',
     ],
   ],
 } as const
@@ -179,7 +182,7 @@ export function feedback(kind: Context, language: Language, tone: Tone, variant 
         'Quay lại mục tiêu của bạn.',
         'Dừng lại. Làm bước tiếp theo.',
         'Đủ rồi. Quay lại làm việc ngay.',
-        'Hết viện cớ. Dừng ngay. Làm việc chính.',
+        'Đừng mất thêm một phút. Quay lại việc chính ngay.',
       ]
     : [
         '',
@@ -187,7 +190,7 @@ export function feedback(kind: Context, language: Language, tone: Tone, variant 
         'Return to your goal.',
         'Stop here. Take the next step.',
         'Enough. Get back to work now.',
-        'No more excuses. Stop now. Do the work.',
+        'Don’t lose another minute. Get back to your priority now.',
       ]
   return clean[tone.intensity]
 }

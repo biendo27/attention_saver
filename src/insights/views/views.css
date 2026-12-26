@@ -153,6 +153,12 @@
 .ai-receipt > div {
   margin-top: var(--ui-space);
 }
+.ai .ai-comment h3 {
+  margin-top: var(--ui-space);
+  text-wrap: pretty;
+  max-width: 62ch;
+  line-height: 1.4;
+}
 .ai .ai-saved,
 .ai .ai-kicker {
   color: var(--ui-accent);

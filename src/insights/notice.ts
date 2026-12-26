@@ -31,14 +31,25 @@ export function showNotice(
   const style = document.createElement('style')
   style.textContent = `
  :host{all:initial!important;position:fixed!important;inset:auto 16px 16px auto!important;z-index:2147483647!important;max-width:calc(100vw - 32px)!important}
- aside{width:326px;max-width:100%;max-height:min(85vh,520px);overflow:auto;box-sizing:border-box;
+ aside{width:368px;max-width:100%;max-height:min(85vh,520px);overflow:auto;box-sizing:border-box;
     border-radius:19px;background:#172e28;color:#fff;box-shadow:0 10px 50px #0006;
-    font:500 14px/1.5 system-ui,sans-serif;padding:18px;overflow-wrap:anywhere;text-align:left}
+    font:500 14px/1.5 system-ui,sans-serif;padding:16px 18px 18px;overflow-wrap:anywhere;text-align:left;color-scheme:dark}
  header,footer{display:flex;gap:8px;align-items:center;justify-content:space-between}
- header{font-size:12px;color:#c1e1d7}header span{flex:1}
- strong{font-size:21px;letter-spacing:-.5px;line-height:1.3;display:block;margin-top:10px}
- p{margin:12px 0;font-variant-numeric:tabular-nums;color:#ffdb92;font-size:16px}
- footer{flex-wrap:wrap}
+ header{font-size:13px;color:#c1e1d7;margin:-8px -9px 4px 0}header span{flex:1}
+ strong{font-size:21px;letter-spacing:-.45px;line-height:1.26;display:block;text-wrap:balance}
+ strong:empty{display:none}
+ div{margin-top:8px;color:#ecf4f0;font-size:15px;line-height:1.45;text-wrap:pretty}
+ div:empty{display:none}
+ p{margin:10px 0 14px;font-variant-numeric:tabular-nums;color:#ffdb92;font-size:15px;font-weight:650}
+ footer{flex-wrap:wrap;position:sticky;bottom:-18px;background:#172e28;box-shadow:0 0 0 6px #172e28}
+ @media (max-width:390px),(max-height:400px){
+   aside{padding:12px 14px 14px;max-height:calc(100dvh - 32px)}
+   header{margin-bottom:0;font-size:12px}
+   strong{font-size:19px}
+   div{margin-top:6px;font-size:14px;line-height:1.42}
+   p{margin:8px 0 10px;font-size:14px}
+   footer{bottom:-14px}
+ }
  small,:host([data-native-player]) button,:host([data-native-player]) footer{display:none}
  :host([data-native-player]) small{display:block}
  button{border:0;color:inherit;background:transparent;padding:10px 8px;min-height:44px;cursor:pointer;font:600 13px/1.35 system-ui;border-radius:10px}
@@ -90,6 +101,8 @@ export function showNotice(
   header.append(label, close)
   const headline = document.createElement('strong')
   headline.textContent = view.headline
+  const detail = document.createElement('div')
+  detail.textContent = view.detail ?? ''
   const fact = document.createElement('p')
   fact.setAttribute('role', 'status')
   fact.textContent = view.fact
@@ -102,7 +115,7 @@ export function showNotice(
   )
   const hint = document.createElement('small')
   hint.textContent = vi ? 'Thoát toàn màn hình để chọn hành động.' : 'Exit fullscreen for actions.'
-  aside.append(header, headline, fact, footer, hint)
+  aside.append(header, headline, detail, fact, footer, hint)
   root.append(style, aside)
   placeNotice(host)
   if (host.isConnected)
