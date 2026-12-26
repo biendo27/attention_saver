@@ -46,6 +46,31 @@ export class InsightsWorker extends Recorder {
         await this.capture(this.state, at, false, stop)
       })
     }
+    let toolbarTimer: ReturnType<typeof setTimeout> | undefined
+    chrome.runtime.onConnect.addListener((port) => {
+      const sender = port.sender
+      if (
+        port.name !== 'attention-toolbar' ||
+        !sender ||
+        sender.tab ||
+        sender.id !== chrome.runtime.id ||
+        sender.url !== chrome.runtime.getURL('popup.html')
+      )
+        return
+      clearTimeout(toolbarTimer)
+      port.onDisconnect.addListener(() => {
+        // Chrome may still report WINDOW_ID_NONE while focus settles. Start
+        // at a fresh foreground observation, never backfill time in the popup.
+        if (!this.settings.enabled && !this.first) return
+        clearTimeout(toolbarTimer)
+        toolbarTimer = setTimeout(() => {
+          sample()
+          toolbarTimer = setTimeout(() => {
+            if (!this.checkpoint.cursor) sample()
+          }, 450)
+        }, 100)
+      })
+    })
     chrome.tabs.onActivated.addListener(() => sample())
     chrome.tabs.onUpdated.addListener((id, info, tab) => {
       if (info.url || info.discarded || info.status === 'loading') sample(false, tab.active ? undefined : id)

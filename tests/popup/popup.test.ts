@@ -29,13 +29,15 @@ it('changes language, retries a denied grant and opens feed settings', async () 
     }
     return { ok: true, data: structuredClone(data) }
   })
+  const disconnect = vi.fn()
+  const connect = vi.fn(() => ({ disconnect, onDisconnect: { addListener: vi.fn() } }))
   const create = vi.fn()
   const request = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('chrome', {
     tabs: { create },
     storage: { onChanged: { addListener: vi.fn(), removeListener: vi.fn() } },
-    runtime: { sendMessage, getURL: (path: string) => 'chrome-extension://test/' + path },
+    runtime: { connect, sendMessage, getURL: (path: string) => 'chrome-extension://test/' + path },
   })
   await act(async () => {
     await import('../../src/entrypoints/popup/main')
@@ -62,4 +64,7 @@ it('changes language, retries a denied grant and opens feed settings', async () 
   expect(document.querySelector('[role=alert]')).toBeNull()
   await click('button.settings')
   expect(create).toHaveBeenCalledWith({ url: 'chrome-extension://test/newtab.html#feeds' })
+  expect(connect).toHaveBeenCalledWith({ name: 'attention-toolbar' })
+  window.dispatchEvent(new Event('pagehide'))
+  expect(disconnect).toHaveBeenCalledOnce()
 })

@@ -28,12 +28,14 @@ function browser(cursor?: Cursor) {
   vi.useFakeTimers()
   vi.setSystemTime(now)
   const event = () => ({ addListener: vi.fn(), hasListener: () => false })
-  const focus = event(),
+  const connect = event(),
+    focus = event(),
     remove = event(),
     idle = event()
   const probe = vi.fn(async () => ({ ...sample, visible: true }))
   const queryState = vi.fn(async () => 'active')
   vi.stubGlobal('chrome', {
+    runtime: { onConnect: connect, id: 'test', getURL: (file: string) => 'chrome-extension://test/' + file },
     tabs: {
       query: async () => [{ id: 2, url }],
       get: async () => ({ active: true, url, windowId: 1 }),
@@ -89,6 +91,7 @@ function browser(cursor?: Cursor) {
     queryState,
     probe,
     flush,
+    connect: connect.addListener.mock.calls[0][0],
     focus: focus.addListener.mock.calls[0][0],
     remove: remove.addListener.mock.calls[0][0],
     idle: idle.addListener.mock.calls[0][0],
@@ -98,6 +101,55 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.useRealTimers()
+})
+
+function toolbar(app: ReturnType<typeof browser>, sender = {}) {
+  const addListener = vi.fn()
+  app.connect({
+    name: 'attention-toolbar',
+    sender: { id: 'test', url: 'chrome-extension://test/popup.html', ...sender },
+    onDisconnect: { addListener },
+  })
+  return addListener.mock.calls[0]?.[0]
+}
+
+it('only the native toolbar triggers a bounded recheck after delayed focus', async () => {
+  const app = browser()
+  await app.flush()
+  expect(toolbar(app, { tab: { id: 2 } })).toBeUndefined()
+  expect(toolbar(app, { url })).toBeUndefined()
+  expect(toolbar(app, { id: 'other' })).toBeUndefined()
+  app.focus(-1)
+  await app.flush()
+  app.probe.mockClear()
+  app.probe.mockResolvedValueOnce({ ...sample, visible: false })
+  toolbar(app)()
+  await vi.advanceTimersByTimeAsync(200)
+  await app.flush()
+  expect(app.worker.checkpoint.cursor).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(1000)
+  await app.flush()
+  expect(app.worker.checkpoint.cursor?.tail.start).toBe(now + 550)
+  expect(app.probe).toHaveBeenCalledTimes(2)
+})
+
+it('reopening the toolbar or turning off tracking cancels pending observations', async () => {
+  const app = browser()
+  await app.flush()
+  app.focus(-1)
+  await app.flush()
+  app.probe.mockClear()
+  toolbar(app)()
+  const close = toolbar(app)
+  await vi.advanceTimersByTimeAsync(1000)
+  await app.flush()
+  expect(app.probe).not.toHaveBeenCalled()
+  close()
+  app.worker.settings = { ...settings, enabled: false }
+  await vi.advanceTimersByTimeAsync(1000)
+  await app.flush()
+  expect(app.probe).not.toHaveBeenCalled()
+  expect(app.worker.checkpoint.cursor).toBeUndefined()
 })
 
 it('a transient blur before foreground verification cannot create a phantom visit', async () => {

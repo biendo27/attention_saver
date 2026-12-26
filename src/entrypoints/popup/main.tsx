@@ -224,4 +224,19 @@ function Popup() {
   )
 }
 
+// A native action popup can disappear without a matching tab or window
+// focus event. A port gives the worker a close signal without polling.
+function watchToolbar(retry = true) {
+  const port = chrome.runtime.connect({ name: 'attention-toolbar' })
+  const close = () => port.disconnect()
+  window.addEventListener('pagehide', close, { once: true })
+  port.onDisconnect.addListener(() => {
+    // If the worker stopped while the popup was open, reconnect once.
+    // Never keep a missing or disabled worker awake with a retry loop.
+    void chrome.runtime.lastError
+    window.removeEventListener('pagehide', close)
+    if (retry && chrome.runtime.id && !document.hidden) watchToolbar(false)
+  })
+}
+watchToolbar()
 createRoot(document.getElementById('root')!).render(<Popup />)

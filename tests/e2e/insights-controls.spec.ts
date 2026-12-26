@@ -335,6 +335,58 @@ test('a verified source in the real popup can change filtering without pinning a
   await tab.keyboard.press('i')
   await expect(tab.getByText('Where did your time go?')).toBeVisible()
 })
+for (const stopWorker of [false, true]) {
+  test(
+    'toolbar closes without losing the next short visit, worker restart = ' + stopWorker,
+    async ({ app }) => {
+      const { tab, context, open, url } = app
+      await enable(tab, true)
+      const site = 'news.example'
+      await context.route('https://' + site + '/**', (r) =>
+        r.fulfill({ contentType: 'text/html', body: '<main>Sample</main>' }),
+      )
+      const page = await open('https://' + site + '/news')
+      await tab.evaluate(() => chrome.action.openPopup())
+      await expect
+        .poll(() =>
+          tab.evaluate(
+            () =>
+              !!chrome.extension
+                .getViews({ type: 'popup' })[0]
+                ?.document.querySelector('.quick-rule .rule-actions button:first-of-type:enabled'),
+          ),
+        )
+        .toBe(true)
+      await tab.evaluate(() =>
+        chrome.extension
+          .getViews({ type: 'popup' })[0]
+          .document.querySelector<HTMLButtonElement>('.quick-rule .rule-actions button:first-of-type')!
+          .click(),
+      )
+      await expect
+        .poll(async () => (await status(tab)).settings.rules.find((r) => r.site === site)?.category)
+        .toBe('valuable')
+      if (stopWorker) {
+        await restart(tab, url)
+        // Let the initial page pulses finish while the toolbar owns focus.
+        await tab.waitForTimeout(4100)
+      }
+      await tab.evaluate(() => chrome.extension.getViews({ type: 'popup' })[0].close())
+      await page.bringToFront()
+      // Switch away before the next regular ten-second pulse.
+      await page.waitForTimeout(1900)
+      await tab.bringToFront()
+      await expect
+        .poll(async () =>
+          (await ledger(tab)).segments
+            .filter((s) => s.page.site === site && s.decision.group === 'valuable')
+            .reduce((total, s) => total + s.end - s.start, 0),
+        )
+        .toBeGreaterThan(1000)
+    },
+  )
+}
+
 test('only one window counts and excluded hosts interrupt the observed chain', async ({ app }) => {
   const { tab, context, open } = app
   const { settings } = await enable(tab, true)
