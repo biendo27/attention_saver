@@ -1,4 +1,4 @@
-# Print a family only if removing one exact version substitution makes the
+# Print a family only if removing allowed version substitutions makes the
 # entire dependency graph identical (including peer edges and settings).
 require 'json'
 require 'yaml'
@@ -13,7 +13,8 @@ def read_pair(root)
 end
 
 before, old_lock = read_pair(ARGV.fetch(0))
-after, new_lock = read_pair('.')
+after, new_lock = read_pair(ARGV[1] || '.')
+changes = []
 eligible(old_lock.length == 2 && new_lock.length == 2 && old_lock.shift == new_lock.shift)
 old_lock, = old_lock
 new_lock, = new_lock
@@ -30,7 +31,7 @@ families.each do |name, family|
   eligible([old, fresh].all? { |v| v.to_s.match?(/\A\d+\.\d+\.\d+\z/) })
   eligible(old.split('.').first == fresh.split('.').first && Gem::Version.new(fresh) > Gem::Version.new(old))
   after[group][name] = old
-  eligible(before == after)
+  eligible(!old_lock.key?("compared_#{name}") && !new_lock.key?("compared_#{name}"))
   [old_lock, new_lock].zip([old, fresh]).each do |lock, version|
     entry = lock.fetch('importers').fetch('.').fetch(group).delete(name)
     eligible(entry.delete('specifier') == version)
@@ -38,14 +39,23 @@ families.each do |name, family|
     eligible(entry.empty? && resolved.split('(').first == version)
     snapshot = lock.fetch('snapshots').delete("#{name}@#{resolved}")
     eligible(snapshot)
-    lock['compared_snapshot'] = [resolved.delete_prefix(version), snapshot]
+    suffix = resolved.delete_prefix(version)
     package = lock.fetch('packages').delete("#{name}@#{version}")
     eligible(package)
     resolution = package.delete('resolution')
     eligible(resolution.keys == ['integrity'] && resolution['integrity'].match?(/\Asha512-[A-Za-z0-9+\/=]+\z/))
-    lock['compared_package'] = package
+    lock["compared_#{name}"] = [suffix, snapshot, package]
+    changes << [name, fresh, resolution['integrity'], family] if version == fresh
   end
-  eligible(old_lock == new_lock)
+end
+eligible(before == after && old_lock == new_lock && !changes.empty?)
+eligible(changes.map(&:last).uniq.length == 1)
+if ARGV[1]
+  # Trusted merge policy compares registry metadata without installing PR code.
+  puts JSON.generate(changes)
+else
+  eligible(changes.length == 1)
+  name, fresh, _, family = changes.first
   installed = JSON.parse(File.read(File.join('node_modules', name, 'package.json')))
   eligible(installed['version'] == fresh)
   eligible((installed.fetch('scripts', {}).keys & %w[preinstall install postinstall prepare]).empty?)
