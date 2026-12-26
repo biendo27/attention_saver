@@ -1,4 +1,4 @@
-import { test, expect, button, capture, accessible } from './browser'
+import { chooseVietnamese, test, expect, button, capture, accessible } from './browser'
 import { command, enable, ledger, restart, rule, save, seed, site, status, today } from './insights-support'
 import { dayKey, midnight, minute, shift } from '../../src/insights/dates'
 import type { Delivery, History, Segment } from '../../src/insights/types'
@@ -383,7 +383,7 @@ test('compares the same two weeks in Vietnamese and English with only the wasted
     const vi = language === 'vi'
     if (vi) {
       const popup = await open('popup.html')
-      await popup.getByLabel('Language').selectOption('vi')
+      await chooseVietnamese(popup)
       await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
       await popup.close()
     }
@@ -493,7 +493,7 @@ test('shows the real daily balance, bounds alert evidence, and clears a supersed
   await period.selectOption('today')
   await expect(dialog.locator('.ai-number')).toHaveText('35m')
   const popup = await open('popup.html')
-  await popup.getByLabel('Language').selectOption('vi')
+  await chooseVietnamese(popup)
   await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
   await popup.close()
   const localized = await open('newtab.html#insights')
@@ -521,7 +521,7 @@ test('Vietnamese budget alert keeps the time and both actions visible in a short
   const { tab, context, open } = app
   await enable(tab)
   const popup = await open('popup.html')
-  await popup.getByLabel('Language').selectOption('vi')
+  await chooseVietnamese(popup)
   await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
   await popup.close()
   const visit = entry(today, 'near-warning', 'reel/9', 0, 24)

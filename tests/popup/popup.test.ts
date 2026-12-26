@@ -40,18 +40,16 @@ it('changes language, retries a denied grant and opens feed settings', async () 
   await act(async () => {
     await import('../../src/entrypoints/popup/main')
   })
-  const language = document.querySelector('select')!
+  const language = document.querySelector('[role=radiogroup]')!
+  const selected = () => language.querySelector<HTMLInputElement>('input:checked')?.value
   const click = async (selector: string) =>
     act(async () => {
       document.querySelector<HTMLElement>(selector)!.click()
     })
-  expect(language.value).toBe('en')
+  expect(selected()).toBe('en')
   expect(request).not.toHaveBeenCalled()
-  await act(async () => {
-    language.value = 'vi'
-    language.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-  expect(language.value).toBe('vi')
+  await click('input[value="vi"]')
+  expect(selected()).toBe('vi')
   expect(document.documentElement.lang).toBe('vi')
   expect(language.getAttribute('aria-label')).toBe('Ngôn ngữ')
   await click('button.summary')

@@ -411,9 +411,7 @@ test('a retained real popup draft cannot replace a newer rule after its context 
   await save(tab, { ...settings, rules: [...settings.rules, rule] })
   await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0]
-    const picker = popup.document.querySelector<HTMLSelectElement>('.language select')!
-    picker.value = 'vi'
-    picker.dispatchEvent(new (popup as typeof window).Event('change', { bubbles: true }))
+    popup.document.querySelector<HTMLInputElement>('.language input[value="vi"]')!.click()
   })
   await expect
     .poll(() =>

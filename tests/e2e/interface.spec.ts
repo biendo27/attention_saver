@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import {
+  chooseVietnamese,
   test,
   expect,
   button,
@@ -126,7 +127,7 @@ test('filters, popup and video controls stay usable at narrow widths in Vietname
   await protect(app)
   const popup = await open('popup.html')
   await popup.setViewportSize({ width: 312, height: 320 })
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await expect(popup.getByRole('status')).toContainText('Đang lọc 1 trang')
   await fits(popup)
   await popup.getByRole('button', { name: 'Đang lọc 1 trang' }).click()

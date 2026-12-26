@@ -1,4 +1,4 @@
-import { openSettings, button, expect, setGoal, state, test } from './browser'
+import { chooseVietnamese, openSettings, button, expect, setGoal, state, test } from './browser'
 import type { Page } from '@playwright/test'
 
 async function arcTime(tab: Page) {
@@ -103,7 +103,7 @@ test('the open arc frames the remaining time, priority and pause control across 
   const popup = await open('popup.html')
   for (const vi of [false, true]) {
     if (vi) {
-      await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+      await chooseVietnamese(popup)
       await tab.bringToFront()
       await expect(button(tab, 'Tạm dừng')).toBeVisible()
     }

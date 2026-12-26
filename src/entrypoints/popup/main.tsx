@@ -80,7 +80,7 @@ function Popup() {
   }
 
   function changeLanguage(value: 'en' | 'vi') {
-    if (value !== language) void run(() => dispatch({ type: 'language', value }))
+    if (!busy && value !== language) void run(() => dispatch({ type: 'language', value }))
   }
 
   function openPanel(panel: 'feeds' | 'quotes' | 'insights') {
@@ -102,30 +102,21 @@ function Popup() {
           Attention
         </h1>
         {state && !unavailable && (
-          <label className="language">
-            <select
-              aria-label={t.language}
-              value={language}
-              disabled={busy}
-              onChange={(event) => changeLanguage(event.target.value === 'vi' ? 'vi' : 'en')}
-              onKeyDown={(event) => {
-                // Keep single-key switching when base-select would open the picker instead.
-                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-                if (!CSS.supports('appearance: base-select') || event.currentTarget.matches(':open')) return
-                event.preventDefault()
-                changeLanguage(event.key === 'ArrowDown' ? 'vi' : 'en')
-              }}
-            >
-              <option value="en" lang="en">
-                English
-              </option>
-              <option value="vi" lang="vi">
-                Tiếng Việt
-              </option>
-            </select>
-            <ChevronDown aria-hidden />
-          </label>
+          <div className="language" role="radiogroup" aria-label={t.language} aria-busy={busy}>
+            {(['en', 'vi'] as const).map((value) => (
+              <label key={value} lang={value}>
+                <input
+                  type="radio"
+                  name="language"
+                  value={value}
+                  checked={language === value}
+                  aria-disabled={busy}
+                  onChange={() => changeLanguage(value)}
+                />
+                <span>{value === 'en' ? 'English' : 'Tiếng Việt'}</span>
+              </label>
+            ))}
+          </div>
         )}
       </header>
       {reload ? (

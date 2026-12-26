@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { photoTone } from '../../src/browser/photos'
-import { bundle, button, expect, setGoal, test } from './browser'
+import { chooseVietnamese, bundle, button, expect, setGoal, test } from './browser'
 
 // Sample the composited photo and gradients behind the actual text boxes. Hiding
 // the foreground preserves layout and avoids counting white glyphs as background.
@@ -179,7 +179,7 @@ test('a bright or unavailable photo leaves a readable goal and a clear route int
 }) => {
   await setGoal(tab, 'Đọc kỹ đề cương trình bày')
   const popup = await open('popup.html')
-  await popup.getByRole('combobox').selectOption('vi')
+  await chooseVietnamese(popup)
   await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
   await popup.close()
   await expect(tab.locator('html')).toHaveAttribute('lang', 'vi')

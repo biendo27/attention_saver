@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { test, expect, button, capture } from './browser'
+import { chooseVietnamese, test, expect, button, capture } from './browser'
 import { enable, ledger, save, status } from './insights-support'
 
 async function checkPicker(control: Locator, name: string) {
@@ -150,7 +150,7 @@ test('reminders preview the selected tone and daily budget without saving or sen
   await button(dialog, 'Save reminders').click()
   await expect.poll(async () => (await status(tab)).settings.intensity).toBe(0)
   const popup = await open('popup.html')
-  await popup.locator('.language select').selectOption('vi')
+  await chooseVietnamese(popup)
   await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
   await popup.close()
   await tab.setViewportSize({ width: 360, height: 740 })

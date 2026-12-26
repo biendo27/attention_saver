@@ -1,4 +1,5 @@
 import {
+  chooseVietnamese,
   openSettings,
   test,
   expect,
@@ -42,7 +43,7 @@ test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows 
   await expect(page.getByRole('link', { name: 'Reels' })).toHaveCount(2)
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
@@ -160,7 +161,7 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   await setGoal(tab, goal, 'https://work.example/target')
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()

@@ -24,7 +24,7 @@ The Store’s **Mature** rating reflects strong language in feed reminders and F
 
 ### First launch
 
-Pin Attention from Chrome’s Extensions menu. Open the [toolbar popup](./images/1.4.0/popup.png) to choose English or Vietnamese. Switching languages preserves the text you entered. Open a new tab and keep Attention’s page if Chrome asks. If another extension controls new tabs, disable that extension first. [Insights](#review-time-in-chrome) stays off until you enable tracking.
+Pin Attention from Chrome’s Extensions menu. Open the toolbar popup and select **English** or **Tiếng Việt** next to the Attention logo. Switching languages preserves the text you entered. Open a new tab and keep Attention’s page if Chrome asks. If another extension controls new tabs, disable that extension first. [Insights](#review-time-in-chrome) stays off until you enable tracking.
 
 Feed filters and weather start off. You can use goals and the timer without granting access to any website. **Built-in feed reminders and Facebook video warnings contain profanity.** Your goal can appear on sites you choose to filter, so pick wording you are comfortable showing on screen. Read the [privacy policy](https://biendo27.github.io/attention_saver/) or its [offline copy](./privacy.md).
 

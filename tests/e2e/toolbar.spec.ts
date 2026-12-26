@@ -1,11 +1,11 @@
-import { test, expect, nativeKeys, button, state, permission, capture } from './browser'
+import { chooseVietnamese, test, expect, nativeKeys, button, state, permission, capture } from './browser'
 
 test('the native toolbar popup can change language and grant Facebook access', async ({ app: { tab } }) => {
   await tab.bringToFront()
   const popupState = () =>
     tab.evaluate(() => {
       const view = chrome.extension.getViews({ type: 'popup' })[0]
-      if (!view?.document.querySelector('select')) return null
+      if (!view?.document.querySelector('[role=radiogroup]')) return null
       const active = view.document.activeElement
       return {
         tag: active?.tagName,
@@ -17,7 +17,7 @@ test('the native toolbar popup can change language and grant Facebook access', a
   await tab.evaluate(() => chrome.action.openPopup())
   await expect.poll(popupState).not.toBeNull()
   nativeKeys('Tab')
-  await expect.poll(async () => (await popupState())?.tag).toBe('SELECT')
+  await expect.poll(async () => (await popupState())?.tag).toBe('INPUT')
   nativeKeys('Down')
   await expect(tab.getByRole('textbox', { name: 'Hôm nay, điều gì quan trọng nhất?' })).toBeVisible()
   nativeKeys('Tab')
@@ -121,38 +121,64 @@ test('dashboard discloses filtering before a site grant and supports refusal and
   await expect.poll(async () => (await state(page)).sites.facebook.enabled).toBe(false)
 })
 
-test('language picker fits the popup and dismisses without changing the current choice', async ({
+test('both languages fit the toolbar and remain keyboard accessible at high contrast', async ({
   app: { open },
 }) => {
   const popup = await open('popup.html')
+  const group = popup.getByRole('radiogroup')
+  const english = group.getByRole('radio', { name: 'English' })
+  const vietnamese = group.getByRole('radio', { name: 'Tiếng Việt' })
   await popup.setViewportSize({ width: 312, height: 224 })
-  const picker = popup.getByRole('combobox')
-  const english = popup.getByRole('option', { name: 'English' })
-  const vietnamese = popup.getByRole('option', { name: 'Tiếng Việt' })
-  await picker.click()
-  await expect(english).toBeInViewport({ ratio: 1 })
-  await expect(vietnamese).toBeInViewport({ ratio: 1 })
+  await expect(group).toHaveAccessibleName('Language')
+  await expect(english).toBeChecked()
+  for (const choice of [english, vietnamese]) {
+    await expect(choice).toBeInViewport({ ratio: 1 })
+    const hit = (await choice.boundingBox())!
+    expect(Math.min(hit.width, hit.height)).toBeGreaterThanOrEqual(44)
+  }
+  const checkHeader = async () => {
+    const brand = (await popup.getByRole('heading').boundingBox())!
+    const controls = (await group.boundingBox())!
+    expect(controls.y).toBeLessThan(brand.y + brand.height)
+    expect(controls.x).toBeGreaterThan(brand.x + brand.width)
+  }
+  await checkHeader()
   await capture(popup, 'popup-language')
-  await popup.keyboard.press('Escape')
-  await expect(popup.locator('select:open')).toHaveCount(0)
-  await expect(picker).toHaveValue('en')
-  await picker.click()
-  await vietnamese.click()
-  await expect(picker).toHaveAccessibleName('Ngôn ngữ')
-  await expect(picker).toHaveValue('vi')
-  await picker.click()
-  await popup.getByRole('heading').click()
-  await expect(popup.locator('select:open')).toHaveCount(0)
-  await expect(picker).toHaveValue('vi')
-  await picker.click()
+  await english.press('ArrowRight')
+  await expect(vietnamese).toBeChecked()
+  await expect(vietnamese).toBeFocused()
+  await expect(group).toHaveAccessibleName('Ngôn ngữ')
+  await checkHeader()
+  await vietnamese.press('Escape')
+  await expect(vietnamese).toBeChecked()
+  await expect(vietnamese).toBeFocused()
   await english.click()
-  await expect(picker).toHaveAccessibleName('Language')
+  await expect(english).toBeChecked()
+  await popup.emulateMedia({ forcedColors: 'active' })
+  await popup.setViewportSize({ width: 156, height: 230 })
+  await english.press('ArrowDown')
+  await expect(vietnamese).toBeChecked()
+  await expect(vietnamese).toBeFocused()
+  await expect(group.getByText('Tiếng Việt')).toHaveCSS('text-decoration-line', 'underline')
+  expect(
+    await popup.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBe(0)
+  await capture(popup, 'popup-high-contrast')
+  await button(popup, 'Chọn trang cần lọc').click()
+  const last = popup.getByRole('switch').last()
+  await last.focus()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await last.press('Escape')
+  await expect(button(popup, 'Chọn trang cần lọc')).toBeFocused()
+  await vietnamese.press('ArrowUp')
+  await expect(english).toBeChecked()
+  await expect(english).toBeFocused()
 })
 
 test('all site controls fit together in Vietnamese without nested scrolling', async ({ app: { open } }) => {
   const page = await open('popup.html')
   await page.setViewportSize({ width: 312, height: 600 })
-  await page.getByRole('combobox').selectOption('vi')
+  await chooseVietnamese(page)
   await button(page, 'Chọn trang cần lọc').click()
   const controls = page.getByRole('switch')
   await expect(controls).toHaveCount(12)

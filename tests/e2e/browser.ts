@@ -82,6 +82,12 @@ export function button(page: Page | Locator, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
+export async function chooseVietnamese(popup: Page) {
+  const vietnamese = popup.getByRole('radio', { name: 'Tiếng Việt' })
+  await vietnamese.click()
+  await expect(vietnamese).toBeChecked()
+}
+
 export async function openSettings(page: Page) {
   await button(page, 'Settings').click()
   await button(page.getByRole('dialog'), 'Settings').click()

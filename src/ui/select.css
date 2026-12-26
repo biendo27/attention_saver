@@ -125,8 +125,7 @@ select option {
   }
 }
 @media (forced-colors: active) {
-  :is(.ad-dialog, .quick-rule) select,
-  .language select {
+  :is(.ad-dialog, .quick-rule) select {
     appearance: auto;
     background-image: none;
     border: 1px solid ButtonText;
@@ -134,8 +133,5 @@ select option {
   }
   select::picker(select) {
     appearance: auto;
-  }
-  .language svg {
-    display: none;
   }
 }

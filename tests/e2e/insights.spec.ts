@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test, protect, state, button, permission, capture } from './browser'
+import { chooseVietnamese, expect, test, protect, state, button, permission, capture } from './browser'
 import { command, enable, ledger, restart, save, site, status, team } from './insights-support'
 
 test('measures an opt-in group and Reels without enabling filtering, and never resurrects erased evidence', async ({
@@ -156,7 +156,7 @@ test('onboarding saves a custom limit and handles denial, then relabels, exports
 test('keeps controls accessible at phone width in Vietnamese and dark mode', async ({ app }) => {
   const { tab, open } = app
   const popup = await open('popup.html')
-  await popup.getByLabel('Language').selectOption('vi')
+  await chooseVietnamese(popup)
   await expect.poll(async () => (await state(tab)).language).toBe('vi')
   await popup.close()
   const reply = await tab.evaluate(() =>
