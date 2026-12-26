@@ -1,24 +1,24 @@
 // Stable pattern order. @ is a site activity. Other fields are inserted as plain text.
 export const returnLines: [string, string][] = [
   [
-    '10 phút mở bảng tin {n} lần. Định @ à? Bẫy đéo cần mồi, chuột tự mang cơm đến.',
-    'You’ve opened this feed {n} times in 10 minutes. Back to @? The rat brought its own fucking bait.',
+    '10 phút mày mở bảng tin {n} lần. Bộ @ gấp đến thế cơ à? Gấp cái đéo gì?',
+    '{n} visits in 10 minutes. Is @ really that fucking urgent?',
   ],
   [
-    'Mở bảng tin {n} lần trong 10 phút để làm đéo gì? Đến ca @ thì có còi hú à?',
-    '{n} visits in 10 minutes. Is @ a full-time job now? Who the hell hired you?',
+    '10 phút mở bảng tin {n} lần. Ai trả tiền cho mày @ mà chăm thế đéo biết?',
+    '{n} times in 10 minutes. Is @ your fucking job? Who’s paying you?',
   ],
   [
-    '10 phút mở bảng tin {n} lần. Nô lệ tâm trí mà còn phải tự mua máy để @. Cay không?',
-    '{n} visits in 10 minutes. A slave to @, and you had to buy your own damn equipment.',
+    'Lại bảng tin này. {n} lần trong 10 phút. Có cái đéo gì hay mà mày muốn @ đến thế?',
+    'This feed again. {n} visits in 10 minutes. What the fuck is so good about @?',
   ],
   [
-    '10 phút, {n} lượt mở bảng tin. Mày tính @ hay kiểm kê xem còn đủ cứt trong hố không?',
-    'Ten minutes. {n} trips to the same feed. Did you lose your fucking spine somewhere in the middle of @?',
+    '10 phút mở bảng tin {n} lần. Cứ thế cả năm thì nát mẹ. Dẹp vụ @. Làm xong một việc đi.',
+    '{n} visits in 10 minutes. Imagine doing this all fucking year. Skip @. Go finish one thing.',
   ],
   [
-    'Định @ hả? 10 phút mở bảng tin {n} lần, đéo biết ai mới là con bot.',
-    '{n} visits in 10 minutes. Back to @ again? Remind me which one of us is the bot.',
+    '10 phút vào {n} lần. Chăm làm việc chính như chăm mò vào @ thì sao? Thử mẹ đi.',
+    '{n} visits in 10 minutes. What if you put that much effort into your goal instead of @? Go fucking try.',
   ],
   [
     'Bảng tin mở {n} lần trong 10 phút. Tay đòi @, não có được mời họp đéo đâu.',

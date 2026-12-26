@@ -5,8 +5,8 @@ export const siteLines: Record<string, [string, string][]> = {
   facebook: facebookPrompts.map(({ vi, en }) => [vi, en]),
   instagram: [
     [
-      'Vòng xanh Close Friends thôi mà mày soi như đèn báo trúng số. Đéo có tiền đâu.',
-      'That green ring means you’re on Close Friends. Quit checking it like you hit the Powerball.',
+      'Một năm xem thiên hạ khoe thành quả, còn kế hoạch của mày thối mẹ trong ngăn kéo. Muốn thế à? Tắt Instagram đi làm.',
+      'Imagine a year of watching other people’s highlights while your own plans rot. Fuck that. Go make something.',
     ],
     [
       'Crush xem story rồi. Mày mở danh sách thêm lần nữa nó cũng đéo thành thiệp cưới.',
@@ -39,8 +39,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   youtube: [
     [
-      'Mày bật tốc độ 2x để xem gấp đôi số video. Tiết kiệm thời gian cái đéo gì?',
-      'You watch twice as many videos at 2x. Show me where the fuck you saved time.',
+      'Thuộc mẹ câu chào đầu video mà chưa tự làm được à? Đóng YouTube. Làm thử ngay cho tao.',
+      'One more tutorial? If you can recite the intro but can’t do the damn thing, close YouTube and try it now.',
     ],
     [
       'Nút Bỏ qua quảng cáo vừa sáng là mày bấm. Ba tiếng Shorts thì đéo bỏ nổi.',
@@ -73,8 +73,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   reddit: [
     [
-      'Mày chấm YTA cho sáu nhà trên AITA rồi. Sao đéo xử luôn đứa vừa trễ hạn là mày?',
-      'Six YTA verdicts on Reddit today. Now do the asshole who blew your deadline.',
+      'Cãi thắng cả Reddit thì sáng mai deadline có lùi cho mày phút đéo nào không? Quay lại làm đi.',
+      'You could spend tonight winning a Reddit argument and still wake up with the same goddamn deadline. Get to work.',
     ],
     [
       'Karma mày đủ trả tiền nhà chưa? Đéo à? Thế đăng thêm ảnh mèo đi.',
@@ -107,8 +107,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   twitter: [
     [
-      'Mày bảo vào xem tí. Community Notes bổ sung ngữ cảnh là đã hai tiếng mẹ rồi.',
-      '‘Just checking X real quick.’ Readers added context. It’s been two fucking hours.',
+      'Thử tưởng tượng trễ hạn vì ngồi xem người lạ chửi nhau trên X. Phí vãi lồn. Đóng tab đi mày.',
+      'Imagine missing your deadline to watch strangers call each other idiots on X. Close the fucking tab.',
     ],
     [
       'Mày cắt tweet còn 280 ký tự mà giữ nguyên được hết chỗ nhảm nhí. Tài vãi.',
@@ -141,8 +141,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   linkedin: [
     [
-      'Khung xanh Open to Work to tổ bố. Việc mở sẵn trước mặt thì mày đéo động vào.',
-      'Open to Work, huh? The work’s open in the next tab. Go introduce yourself.',
+      'Năm sau mày muốn thả tim bài người ta lên chức hay có sản phẩm của mình? Đóng mẹ LinkedIn rồi làm tiếp.',
+      'A year from now, do you want another promotion post to like or a finished project of your own? Go finish the damn thing.',
     ],
     [
       'Ai vừa xem hồ sơ mày à? Chắc cái hạn chót vào xem mày còn sống nhăn không.',
@@ -175,8 +175,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   threads: [
     [
-      'Mày lội 38 câu trả lời tìm phần hai. Phần một việc của mày còn đéo có chữ nào.',
-      'You dug through 38 replies for Part 2. How’s Part 1 of your own shit coming along?',
+      'Mai mày còn nhớ đéo gì vụ cãi nhau trên Threads? Làm cái việc sang năm mày vẫn còn quan tâm đi.',
+      'Will you give a shit about this Threads argument tomorrow? Go work on the thing you’ll still care about in a year.',
     ],
     [
       'Bài ma tự biến mất sau 24 giờ. Mày làm bay mẹ buổi sáng chỉ trong mấy cú vuốt.',
@@ -209,8 +209,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   bluesky: [
     [
-      'Mày bấm theo dõi cả Starter Pack trong một nốt nhạc. Riêng chữ Start thì đéo hiểu.',
-      'You hit Follow All on a Starter Pack. Which part of ‘start’ is giving you trouble?',
+      'Kệ mẹ Bluesky 10 phút. Dành đúng 10 phút ấy cho việc quan trọng nhất của mày đi.',
+      'Let Bluesky go ten minutes without your take. Give those ten fucking minutes to your top priority.',
     ],
     [
       'Bỏ đuôi bsky.social làm gì mày? Đổi hẳn tên miền thành deolamgi.example cho đúng nghề.',
@@ -243,8 +243,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   substack: [
     [
-      'Mày trả tiền đọc bản tin dạy viết đều. Đều nhất vẫn là khoản trừ mẹ nó vào thẻ mỗi tháng.',
-      'You pay for a newsletter on writing consistently. So far the only thing on schedule is the charge.',
+      'Lưu cả trăm bản tin mà bản nháp vẫn trắng thì được cái đéo gì? Đóng Substack. Viết câu đầu, dở cũng được.',
+      'Picture a hundred saved newsletters and a blank draft. Fuck that. Close Substack and write the first ugly sentence.',
     ],
     [
       'Mày Restack bài ‘Cứ viết đi’ ba lần trên Notes. Tự viết được cái đéo gì chưa?',
@@ -277,8 +277,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   github: [
     [
-      'Kho người ta mày bấm sao cái rẹt, kho mình đéo có commit. Ngắm thiên văn à?',
-      'All those stars on other people’s repos. Zero commits on yours. You in tech or astronomy?',
+      'Một năm gắn sao repo thiên hạ mà đồ của mày vẫn đéo ra mắt thì sao? Mở dự án lên. Sửa một thứ đi.',
+      'Imagine a year of starring other people’s repos and never shipping your own shit. Open your project. Fix one thing.',
     ],
     [
       'Mày tô xanh lịch contribution bằng commit sửa dấu chấm. Cỏ đẹp mà repo như cứt.',
@@ -311,8 +311,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   hackernews: [
     [
-      'Màu cam trên HN là cảnh báo đấy. Mày đọc tiếp là bay mẹ cả buổi sáng.',
-      'That orange bar on Hacker News is a warning. Scroll past it and kiss your damn morning goodbye.',
+      'Đọc Show HN cả năm mà đéo có gì để show thì cay không? Làm cho chạy một phần nhỏ nhất đi mày.',
+      'Imagine reading every Show HN for a year and still having fuck all to show. Go build the smallest piece that works.',
     ],
     [
       'Mày lội hết Ask HN tìm lời khuyên khởi nghiệp. Việc duy nhất cần làm thì đéo hỏi tới.',
@@ -345,8 +345,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   'abc-news-au': [
     [
-      'ABC đang tường thuật từng bóng cricket. Việc của mày thì cả hiệp vẫn tỷ số không.',
-      'ABC’s covering cricket ball by ball. You’ve been at your desk all day and you’re still at zero.',
+      'Tỷ số trận này có đổi được việc mày phải làm tiếp không? Đéo thì đóng ABC, quay lại làm.',
+      'Unless the damn score changes what you need to do next, close ABC and get back to it.',
     ],
     [
       'Mày thuộc từng vùng giá nhà Sydney trên ABC. Cái bàn kiếm tiền của mày thì đéo động.',

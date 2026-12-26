@@ -2,40 +2,40 @@
 // The index is a saved quote identity. Keep shipped rows in place.
 export const roastLines: [string, string][] = [
   [
-    'Cài cả cái chốt cửa rồi tự chui cửa sổ vào @. Mày lì vãi.',
-    'You installed the lock. You climbed through the window. Now you’re @. Hell of a security audit.',
+    'Mày bảo tao chặn bảng tin này. Nếu vào để @ thì hiểu ý tao rồi đấy. Đóng mẹ đi.',
+    'You asked me to block this feed. If you’re here for @, take the fucking hint.',
   ],
   [
-    'Mày bảo vào có việc. Việc của mày tên là ‘@’ từ bao giờ thế? Bốc phét vãi.',
-    'You said you had business here. Who the fuck put you in charge of @?',
+    'Vào vì công việc à? Khâu đéo nào cần mày @? Nói rõ tao nghe.',
+    'Here for work? Which part of the job involves @? Be fucking specific.',
   ],
   [
-    'Chưa kịp @ mà mồm đã thủ sẵn câu ‘tao tìm tài liệu’. Xạo lồn có chuẩn bị.',
-    'You had ‘research’ ready before you even started @. Premeditated bullshit.',
+    'Nếu @ là nghiên cứu thì mày đang nghiên cứu cái đéo gì?',
+    'If @ counts as research, what’s the fucking research question?',
   ],
   [
-    'Nếu mày phải giấu chuyện @ thì mày biết thừa cái tab chó chết nào phải đóng.',
-    'If you’d hide the fact that you’re @, you know damn well which tab to close.',
+    'Mày có ghi mục @ vào danh sách việc hôm nay không? Không thì dành giờ cho nó làm đéo gì?',
+    'Would you put @ on today’s to-do list? Then why the fuck give it your time?',
   ],
   [
-    'Cái đéo gì đây? Mày vừa hứa xong việc mới @ cơ mà.',
-    'What happened to ‘work first’? Did @ get a fucking court order?',
+    'Mày @ thì việc gì phải chờ? Đổi thế có đáng đéo đâu?',
+    'What has to wait while you’re @? Is that trade worth a damn?',
   ],
   [
-    'Tao nghe đây. Bịa thử một lý do để @ mà chính mày nghe cũng đỡ thấy ngu xem nào.',
-    'Give me one good reason for @. Take your time. I’d love to hear you try it out loud.',
+    'Mỗi ngày @ một tiếng, 30 ngày mất mẹ 30 tiếng. Mày muốn làm xong việc gì hơn? Làm luôn đi.',
+    'An hour a day spent @ for 30 days is 30 fucking hours. What would you rather finish? Start there.',
   ],
   [
-    'Mày @ thì cứ nhận. Đừng bôi son lên cục cứt rồi gọi là nghiên cứu.',
-    'You’re @. Calling it research just puts a little lab coat on the turd.',
+    'Nếu đây là giờ rảnh cuối ngày, mày vẫn muốn @ à? Đéo đáng thì đóng tab, làm việc chính đi.',
+    'Imagine spending your last free hour today @. Still worth it? If not, close the fucking tab.',
   ],
   [
-    '‘Lần cuối.’ Đây là lần cuối thứ mấy mày @ rồi, đếm mẹ hộ tao cái?',
-    'How many farewell tours does @ get? Even the band looks fucking tired.',
+    'Một năm nữa, mày tiếc vì bỏ lỡ dịp @ hay vì chưa làm cái đéo gì cho mình? Bắt đầu đi.',
+    'A year from now, what’ll hurt more, missing out on @ or never starting your own shit? Start today.',
   ],
   [
-    'Hẹn @ thì đúng giờ vãi. Hẹn với chính mình thì mày cho leo cây.',
-    'Right on time for @. You only ever stand yourself up.',
+    'Thêm 5 năm trong cái máng lợn cũ. Mày @ thì thoát được đéo à? Làm việc kéo mày ra khỏi đấy đi.',
+    'Picture another five years in the same shithole. Will @ get you out? Go do the thing that will.',
   ],
   [
     'Kỷ luật của mày hết hạn đúng lúc muốn @ à? Bảo hành như cứt thế.',

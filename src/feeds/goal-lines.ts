@@ -1,40 +1,40 @@
 // Stable pattern order. @ is a site activity. Other fields are inserted as plain text.
 export const goalLines: [string, string][] = [
   [
-    'Mày đặt {goal} làm ưu tiên số một. Thế @ là ưu tiên số mấy, âm mẹ một à?',
-    'You ranked {goal} first. Is @ priority fucking zero?',
+    'Mục tiêu của mày là {goal}. Thế @ nằm ở cái khúc đéo nào?',
+    'Your goal is {goal}. Where the fuck does @ fit in?',
   ],
   [
-    'Bẫy hệ thống đéo cần giấu. Mày đọc biển cảnh báo, bỏ {goal} rồi chui vào @.',
-    'You read the warning on the trap, ditched {goal}, and went right back to @. Fucking incredible.',
+    'Mày chưa đánh dấu xong {goal}. Định @ cho xong à? Đéo giúp gì thì thoát đi.',
+    '{goal} is still open. Will @ get it done? If not, get the fuck out.',
   ],
   [
-    'Mày bảo hết giờ cho {goal}. Thế giờ để @ đào ở đéo đâu ra?',
-    'No time for {goal}? Where the fuck did you find all this time for @?',
+    'Bận quá đéo làm được {goal} mà lại rảnh để @ à? Giải thích tao nghe.',
+    'Too busy for {goal} but free for @? How the fuck does that work?',
   ],
   [
-    'Nô lệ tâm trí thì cần đéo gì xiềng. Nghĩ đến @ một cái là mày bỏ {goal}.',
-    'One little itch to get back to @ and you drop {goal} on command. Who the fuck needs chains?',
+    'Làm {goal} hay @? Chọn đi. Mày thừa biết mình đã ghi cái đéo gì.',
+    '{goal} or @? Pick one. You know damn well which one you wrote down.',
   ],
   [
-    'Vẽ sơ đồ bẫy hệ thống hay vãi. Mũi tên từ {goal} sang @ là đường mày tự đào đấy.',
-    'Nice diagram. Who drew that big fucking arrow from {goal} straight to @?',
+    'Nếu @ giúp mày làm {goal} thì giúp kiểu đéo gì? Nói thẳng tao nghe.',
+    'If @ helps with {goal}, how? Give me one straight fucking answer.',
   ],
   [
-    'Mày đòi thoát rat race. Bỏ {goal} đi @ là đổi mẹ bánh xe chứ thoát đéo đâu.',
-    'You want out of the rat race? Trading {goal} for @ just gets you a different fucking wheel.',
+    'Sang năm {goal} vẫn nằm chình ình ở đây à? Dẹp mẹ vụ @. Làm ngay.',
+    'A year from now, will {goal} still be on this damn list? Skip @. Start now.',
   ],
   [
-    'Cửa lồng mở toang. Mày thò tay ra kéo mẹ nó lại để yên tâm @ thay vì lo {goal}.',
-    'The cage was open. You locked yourself back in so you could ditch {goal} and go back to @ in peace.',
+    'Thử nghĩ nửa đêm, {goal} vẫn chưa đụng tới. @ có đáng đéo không? Làm ngay đi.',
+    'Picture midnight. {goal} untouched. Was @ worth it? Get the fuck back to it.',
   ],
   [
-    'Mày @, nó thu tiền. Mày làm {goal}, mày hưởng. Mày làm cho thằng đéo nào?',
-    'They get paid when you’re @. You get closer to {goal} when you leave. Who the fuck do you work for?',
+    'Nếu @ ngốn giờ tỉnh nhất của mày thì {goal} ăn cặn à? Giữ mẹ giờ đó mà làm.',
+    'If @ eats your best hour today, what’s left for {goal}? Protect that damn hour.',
   ],
   [
-    'Đi làm còn biết đòi lương. Bỏ {goal} đi @ thì mày biếu mẹ cả ca.',
-    'You’d never work a shift for free. Unless it’s @, apparently. How’s {goal} going?',
+    'Mày @ thì {goal} tự xong được đéo à? Quay lại làm bước tiếp theo đi.',
+    '{goal} won’t finish itself while you’re @. Go do the next fucking step.',
   ],
   [
     'Tự do cái đéo gì mà {goal} do mày chọn, còn @ do cơn ngứa tay quyết hộ?',

@@ -1,36 +1,36 @@
 // Stable pattern order. @ is a site activity. Other fields are inserted as plain text.
 export const focusLines: [string, string][] = [
   [
-    'Focus chạy {time}. Bẫy hệ thống ở kia. Mày định chui vào @ để minh họa à?',
-    '{time} on the focus timer. You read the warning on the trap and went right back to @. Fucking textbook.',
+    'Focus được {time}. Từ bao giờ @ cũng được tính là tập trung vậy? Đóng mẹ tab đi.',
+    '{time} on the clock. Does @ count as focus now? Since fucking when?',
   ],
   [
-    'Bật Focus được {time} lại đòi @. Cá đéo gì tự mang cả chanh ớt đến gặp đầu bếp?',
-    '{time} in. You took the bait. Now you’re @. Did you bring your own fucking tartar sauce too?',
+    'Focus chạy {time} rồi. Nếu mày định @ thì bật Focus làm cái đéo gì?',
+    '{time} in. If @ is the plan, why the fuck is the focus timer running?',
   ],
   [
-    'Học về bẫy hệ thống xong mày bật Focus {time} rồi @. Thi lý thuyết thôi nhé.',
-    'You’re {time} in. If the goal was to catch yourself @, congrats. Case fucking closed.',
+    'Focus được {time}. Đồng hồ đéo cản được mày @. Tự đóng tab đi.',
+    '{time} into Focus. The timer can’t stop you from @. Close the fucking tab.',
   ],
   [
-    'Focus được {time}. Mày @ cho thuật toán ăn, nó có nhớ gãi bụng mày đéo đâu.',
-    '{time} into a focus session and you’re feeding the algorithm by @. Does it ever feed you back?',
+    'Focus được {time}. Mày tính đốt bao nhiêu phút của phiên này để @?',
+    'Focus timer at {time}. How much of this session are you willing to piss away @?',
   ],
   [
-    'Focus được {time}. Đéo cần phá khóa, nô lệ tâm trí tự mở cửa chạy đi @.',
-    '{time} into a focus session. The part of you that loves @ is running the fucking meeting.',
+    'Đồng hồ Focus chỉ {time}. Nếu mày vào để @ thì quay mẹ lại làm việc đi.',
+    '{time} on the timer. If you’re here for @, get the fuck back to work.',
   ],
   [
-    'Được {time} Focus rồi. Mày @ thì nhớ xuất hóa đơn cho thằng đang bán mắt mày nhé.',
-    'Your timer says {time}. If you’re gonna spend it @, at least bill the bastard selling the ads.',
+    'Focus chạy {time}. Mày định @ hết phiên rồi nhìn hai tay trắng à? Quay mẹ lại làm đi.',
+    '{time} into Focus. Want to spend the rest @ and end up with fuck all to show? Get back to work.',
   ],
   [
-    'Focus bật {time}. Mày định @ à? Lò mổ đéo cần lùa, lợn tự đặt xe tới.',
-    '{time} into a focus session and you’re back to @. The trap works. Your system’s the one that’s fucked.',
+    'Focus được {time}. Nếu mày @ hết phiên thì việc gì phải dồn sang mai? Làm mẹ việc đó ngay.',
+    '{time} on the timer. If @ costs you this session, what gets pushed to tomorrow? Go do that shit now.',
   ],
   [
-    'Ai làm chủ đời mày? Focus chạy {time}, nhìn mày @ thì chắc đéo phải mày.',
-    '{time} in. You can tell a computer what to do. Can you tell your own damn hand to quit @?',
+    'Focus chạy {time}. Mày có @ thì đồng hồ vẫn chạy. Dành phút tới cho việc chính đi, đừng đốt mẹ nó.',
+    '{time} into Focus. The clock keeps running while you’re @. Make the next damn minute count.',
   ],
   [
     'Mồm đòi tự do, tay đòi @. Focus được {time} mà tay có mẹ nó quyền phủ quyết.',

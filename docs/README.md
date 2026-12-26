@@ -14,7 +14,7 @@ Use one copy at a time in desktop Chrome 120 or newer. If you already use a loca
 
 [View in Chrome Web Store](https://chromewebstore.google.com/detail/attention/daoccffdkcpoiofdcknpkjcefjgofgpn) and select **Add to Chrome**. Review the permissions and confirm. Open a new tab to get started.
 
-The Store’s **Mature** rating reflects strong language in feed reminders and Facebook video warnings. If the listing is unavailable, try signing in with an adult Google account.
+The Store’s **Mature** rating reflects strong language in new-tab reminders, feed reminders and Facebook video warnings. If the listing is unavailable, try signing in with an adult Google account.
 
 ### With a local build
 
@@ -26,7 +26,7 @@ The Store’s **Mature** rating reflects strong language in feed reminders and F
 
 Pin Attention from Chrome’s Extensions menu. Open the [toolbar popup](./images/1.4.0/popup.png) to choose English or Vietnamese. Switching languages preserves the text you entered. Open a new tab and keep Attention’s page if Chrome asks. If another extension controls new tabs, disable that extension first.
 
-Feed filters and weather start off. You can use goals and the timer without granting access to any website. **Built-in feed reminders and Facebook video warnings contain profanity.** Your goal can appear on sites you choose to filter, so pick wording you are comfortable showing on screen. Read the [privacy policy](https://biendo27.github.io/attention_saver/) or its [offline copy](./privacy.md).
+Feed filters and weather start off. You can use goals and the timer without granting access to any website. **Built-in reminders on new tabs and feeds contain profanity, as do Facebook video warnings.** Your goal can appear on sites you choose to filter, so pick wording you are comfortable showing on screen. Read the [privacy policy](https://biendo27.github.io/attention_saver/) or its [offline copy](./privacy.md).
 
 ## Change the background by time of day
 
