@@ -37,6 +37,8 @@ HEAD_SHA=$(commit)
 check full false
 DRAFT=true check quick false
 FORCE_FULL=true DRAFT=true check full true
+SERIAL=true DRAFT=true check full false
+MERGE_SHA=HEAD HEAD_SHA=HEAD~3 check full false
 GITHUB_BASE_REF=main check full true
 GITHUB_BASE_REF=release/2.0.0 check full true
 HEAD_SHA=$BASE_SHA check full false

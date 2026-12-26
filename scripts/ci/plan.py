@@ -25,7 +25,8 @@ def digest(inventory, files):
     proof = [impact.git('rev-parse', 'HEAD^{tree}'), inventory, files,
              impact.inventory(Path('.')), ENV.get('ImageOS'), ENV.get('ImageVersion'),
              subprocess.check_output(['node', '-v'], text=True).strip(),
-             subprocess.check_output(['pnpm', '-v'], text=True).strip()]
+             subprocess.check_output(['pnpm', '-v'], text=True).strip(),
+             subprocess.check_output(['pnpm', 'exec', 'playwright', '--version'], text=True).strip()]
     return hashlib.sha256(json.dumps(proof, sort_keys=True).encode()).hexdigest()
 
 
@@ -39,7 +40,7 @@ def main():
     selected, reason = None, 'full verification'
     develop = ENV['GITHUB_EVENT_NAME'] == 'push' and ENV['GITHUB_REF'] == 'refs/heads/develop'
     adaptive = ENV.get('CANDIDATE') == 'false' and ENV.get('SERIAL') != 'true'
-    if ENV.get('GH_TOKEN'):
+    if evidence.TOKEN and 'GITHUB_ACTIONS' in ENV:
         try:
             audit = health.previous()
             if audit and audit['conclusion'] != 'success':
@@ -74,8 +75,9 @@ def main():
         except (ValueError, OSError, KeyError, TypeError, IndexError, subprocess.SubprocessError) as error:
             print('No equivalent previous run:', type(error).__name__)
     plan = dict(inventory=inventory, weights=weights, files=files)
-    Path('browser-plan.json').write_text(json.dumps(plan))
     count = sum(len(inventory[n]['ids']) for n in files)
+    plan.update(reason=reason, lanes=lanes, proof=proof)
+    Path('browser-plan.json').write_text(json.dumps(plan))
     message = f'{reason}. Selected {count} of {sum(len(f["ids"]) for f in inventory.values())} tests, {len(lanes)} runners.'
     with open(ENV['GITHUB_STEP_SUMMARY'], 'a') as summary:
         print(message, file=summary)

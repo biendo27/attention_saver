@@ -50,6 +50,7 @@ ci-rules: ## Check shell scripts and offline release safeguards
 	bash tests/release/gitflow.sh
 	bash tests/release/ci-scope.sh
 	bash tests/release/sync.sh
+	bash tests/release/dependencies.sh
 ci-policy: ci-rules ## Test branch policy and browser coverage with installed dependencies
 	python3 -B tests/release/coverage.py
 ci-quick: community ci-policy check test package ## Verify installed tooling and ZIP without starting Chrome

@@ -31,6 +31,9 @@ class Coverage(unittest.TestCase):
         with self.assertRaises(ValueError):
             browser.verify({'file': {'ids': ['one']}}, {'file': {'ids': ['two']}})
         self.assertTrue(impact.UI | impact.VIDEO | impact.FEEDS <= files.keys())
+        for spec in Path('tests/e2e').glob('*.spec.ts'):
+            if any(page in spec.read_text() for page in ('popup.html', 'newtab.html')):
+                self.assertIn(spec.name.removesuffix('.spec.ts'), impact.UI)
 
     def test_scope(self):
         self.assertEqual(impact.family({'src/dashboard/style.css'}), 'ui')

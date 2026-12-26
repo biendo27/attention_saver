@@ -11,9 +11,9 @@ current=$(version "$GITHUB_SHA")
 previous=$(version "$BEFORE")
 [[ "$current" != "$previous" ]] || exit 0
 gh api --paginate "$repo/pulls?state=open&base=develop&per_page=100" |
-  jq -r --arg repo "$GITHUB_REPOSITORY" --arg base "$GITHUB_SHA" '
+  jq -r --arg repo "$GITHUB_REPOSITORY" '
     .[] | select(.user.login=="dependabot[bot]" and .head.repo.full_name==$repo and
-      .base.sha==$base and (.head.ref|startswith("dependabot/")) and .draft==false) |
+      .base.ref=="develop" and (.head.ref|startswith("dependabot/")) and .draft==false) |
     [.number,.head.sha] | @tsv' |
   while IFS=$'\t' read -r number sha; do
     [[ $number =~ ^[0-9]+$ && $sha =~ ^[a-f0-9]{40}$ ]]

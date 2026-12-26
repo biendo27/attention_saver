@@ -11,8 +11,16 @@ from impact import git, changed
 REPO = os.getenv('GITHUB_REPOSITORY', '')
 
 
+TOKEN = os.environ.pop('GH_TOKEN', '')
+
+
+def download(endpoint):
+    env = dict(os.environ, GH_TOKEN=TOKEN) if TOKEN else os.environ
+    return subprocess.check_output(['gh', 'api', f'repos/{REPO}/{endpoint}'], timeout=15, env=env)
+
+
 def api(endpoint):
-    return json.loads(subprocess.check_output(['gh', 'api', f'repos/{REPO}/{endpoint}'], timeout=15))
+    return json.loads(download(endpoint))
 
 
 def validated(run, jobs, pr, proof, head, repo):

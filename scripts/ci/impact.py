@@ -6,7 +6,8 @@ import tempfile
 from pathlib import Path
 
 UI = {'daily-goal', 'dashboard', 'welcome', 'toolbar', 'interface', 'panel-ux',
-      'tools', 'theme', 'readability', 'focus-arc', 'focus-motion', 'period-photos', 'quotes'}
+      'tools', 'theme', 'readability', 'focus-arc', 'focus-motion', 'period-photos', 'quotes',
+      'navigation', 'protection', 'lifecycle'}
 FEEDS = {'site-cards', 'sites', 'feed-placement', 'quotes', 'toolbar', 'interface', 'navigation',
          'protection', 'dashboard', 'daily-goal', 'readability'}
 VIDEO = {'video-time', 'media-source', 'video-preload', 'protection', 'lifecycle', 'navigation'}
@@ -38,9 +39,26 @@ def family(paths):
     return None
 
 
-def inventory(root):
+def package(root):
     version = json.loads((root/'package.json').read_text())['version']
-    return json.loads((root/'release'/('store-'+version)/'installed-files.json').read_text())
+    return root/'release'/('store-'+version)
+
+
+def inventory(root):
+    return json.loads((package(root)/'installed-files.json').read_text())
+
+
+def ui_assets(root):
+    # Only reduce coverage for assets that the two extension pages actually load.
+    bundle = package(root)/'attention'
+    reachable = {'popup.html', 'newtab.html'}
+    for page in list(reachable):
+        html = (bundle/page).read_text()
+        reachable.update(re.findall(r'(?:src|href)="/([^"]+)"', html))
+    for path in list(reachable):
+        if path.endswith('.css') and UI_OUTPUT.fullmatch(path):
+            reachable.update(re.findall(r'url\(/([^)]+)\)', (bundle/path).read_text()))
+    return reachable
 
 
 def affected(kind, outputs):
@@ -50,10 +68,7 @@ def affected(kind, outputs):
         return UI
     if kind == 'video' and outputs == {'attention.js'}:
         return VIDEO | FEEDS
-    if kind == 'quotes' and all(p in {'attention.js', 'background.js'} or UI_OUTPUT.fullmatch(p) for p in outputs):
-        # A changed worker or content script also controls video permissions.
-        if 'background.js' in outputs or 'attention.js' in outputs:
-            return None
+    if kind == 'quotes' and all(UI_OUTPUT.fullmatch(p) for p in outputs):
         return UI | FEEDS
     return None
 
@@ -75,4 +90,8 @@ def select(base):
         subprocess.run(['make', 'setup', 'package'], cwd=folder, check=True, timeout=180)
         old, new = inventory(root), inventory(Path('.'))
         outputs = {p for p in old.keys() | new.keys() if old.get(p) != new.get(p)}
+        if kind in {'ui', 'quotes'}:
+            for source, paths in [(root, old), (Path('.'), new)]:
+                if not (outputs & paths.keys()) <= ui_assets(source):
+                    return None, 'changed output outside the page dependency graph'
         return affected(kind, outputs), f'{kind}, {len(outputs)} changed archive paths'

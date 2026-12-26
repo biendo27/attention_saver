@@ -60,6 +60,10 @@ export -f gh
 bash "${policy%/*}/check-pull-requests.sh"
 test "$(wc -l <statuses)" = 1
 grep -q 'state=failure' statuses
+POLICY_HEAD=$dev bash "${policy%/*}/check-pull-requests.sh"
+test "$(wc -l <statuses)" = 1
+POLICY_HEAD=$feature bash "${policy%/*}/check-pull-requests.sh"
+test "$(wc -l <statuses)" = 2
 
 git update-ref refs/remotes/origin/main "$hotfix"
 check deny develop "$dev" feature/editor "$feature"

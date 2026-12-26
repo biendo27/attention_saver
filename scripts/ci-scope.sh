@@ -32,6 +32,9 @@ elif [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_BASE_REF == develop ]]; th
   candidate=false
   if base=$(git merge-base "$BASE_SHA" "$HEAD_SHA"); then
     mode=$(classify "$base" "$HEAD_SHA")
+    if [[ -n ${MERGE_SHA:-} && $mode != full && $(classify "$BASE_SHA" "$MERGE_SHA") != "$mode" ]]; then
+      mode=full
+    fi
   fi
   if [[ $mode == full && $DRAFT == true ]]; then mode=quick; fi
 elif [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/develop ]]; then
@@ -39,5 +42,6 @@ elif [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/develop ]]; then
   mode=$(classify "${BEFORE:?}" "$GITHUB_SHA")
 fi
 
+if [[ ${SERIAL:-false} == true ]]; then mode=full; fi
 echo "mode=$mode"
 echo "candidate=$candidate"

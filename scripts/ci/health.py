@@ -4,11 +4,10 @@ import json
 import math
 import os
 import statistics
-import subprocess
+import sys
 import zipfile
 from collections import defaultdict
 from datetime import datetime
-from pathlib import Path
 
 import evidence
 
@@ -42,7 +41,7 @@ def report():
         retries = sum(r['run_attempt'] > 1 for r in runs)
         print(f'| {" ".join(key)} | {len(runs)} | {failures} | {retries} | {median} | {p95} |')
         if len(runs) >= 10 and p95 > 1200:
-            print('::warning::CI p95 exceeds 20 minutes')
+            print('::warning::CI p95 exceeds 20 minutes', file=sys.stderr)
     print('\n| Run | Queue sec | Runner sec | Browser sec (max) |')
     print('|---|---:|---:|---:|')
     for run in [r for r in records if r['conclusion'] == 'success'][:10]:
@@ -75,7 +74,7 @@ def timings():
         for item in artifacts:
             if not item['name'].startswith('timing-') or item['expired'] or item['size_in_bytes'] > 32768:
                 continue
-            raw = subprocess.check_output(['gh', 'api', f"repos/{evidence.REPO}/actions/artifacts/{item['id']}/zip"], timeout=10)
+            raw = evidence.download(f"actions/artifacts/{item['id']}/zip")
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
                 entry = z.getinfo('browser-times.json')
                 if entry.file_size > 32768:
