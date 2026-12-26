@@ -1,0 +1,51 @@
+name: PR labels
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  pull-requests: write
+concurrency:
+  group: labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  labels:
+    # Dependabot applies its own labels. Never check out a PR in this job.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Synchronize managed labels from GitHub metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          pr="$repo/pulls/$NUMBER"
+          issue="$repo/issues/$NUMBER"
+          data=$(gh api "$pr")
+          paths=$(mktemp)
+          gh api --paginate "$pr/files?per_page=100" |
+            jq -s '[.[][] | .filename, .previous_filename // empty]' > "$paths"
+          desired=$(jq -c --slurpfile paths "$paths" '
+            [
+              (if (.title | startswith("feat")) then "type: feature"
+               elif (.title | startswith("fix")) then "type: fix"
+               else "type: maintenance" end),
+              ($paths[0][] |
+                if test("^(src/|public/|wxt\\.config\\.)") then "area: extension"
+                elif test("^(docs/|README\\.md$|LICENSE$)") then "area: docs"
+                elif test("^(tests/|playwright|vitest)") then "area: tests"
+                elif test("^(\\.github/|scripts/|Makefile$|package\\.json$|pnpm-)") then "area: automation"
+                else empty end)
+            ] | unique' <<< "$data")
+          current=$(jq -c '[.labels[].name]' <<< "$data")
+          managed='["type: feature","type: fix","type: maintenance","area: extension","area: docs","area: tests","area: automation"]'
+          stale=$(jq -r --argjson old "$current" --argjson new "$desired" \
+            '. - (. - $old) - $new | .[] | @uri' <<< "$managed")
+          while read -r label; do
+            if [[ -n "$label" ]]; then
+              gh api --silent -X DELETE "$issue/labels/$label"
+            fi
+          done <<< "$stale"
+          jq '{labels: .}' <<< "$desired" | gh api --silent -X POST "$issue/labels" --input -
