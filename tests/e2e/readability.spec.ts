@@ -9,12 +9,18 @@ import { bundle, button, expect, setGoal, test } from './browser'
 async function contrast(tab: Page, photo: string) {
   await tab.evaluate(
     async ({ name, tone }) => {
-      const image = new Image()
-      image.src = chrome.runtime.getURL('photos/' + name)
-      await image.decode()
       const root = document.querySelector<HTMLElement>('.attention-dashboard')!
       root.dataset.tone = tone
-      root.style.backgroundImage = 'url("' + image.src + '")'
+      if (name === 'white') root.style.backgroundImage = 'linear-gradient(white,white)'
+      else if (name === 'pattern')
+        root.style.backgroundImage = 'repeating-conic-gradient(white 0 25%, #153427 25% 50%)'
+      else if (name === 'unavailable') root.style.backgroundImage = 'none'
+      else {
+        const image = new Image()
+        image.src = chrome.runtime.getURL('photos/' + name)
+        await image.decode()
+        root.style.backgroundImage = 'url("' + image.src + '")'
+      }
       // Decoding the source does not paint the inherited, blurred photo layer.
       // Give the compositor a frame before hiding the foreground for sampling.
       await new Promise<void>((resolve) =>
@@ -165,5 +171,40 @@ test('Focus keeps the numbers, action and task legible over all eight blurred ph
       }
     }
     console.log('Minimum Focus contrast', width, lowest.toFixed(2))
+  }
+})
+
+test('a bright or unavailable photo leaves a readable goal and a clear route into Focus', async ({
+  app: { tab, open },
+}) => {
+  await setGoal(tab, 'Đọc kỹ đề cương trình bày')
+  const popup = await open('popup.html')
+  await popup.getByRole('combobox').selectOption('vi')
+  await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
+  await popup.close()
+  await expect(tab.locator('html')).toHaveAttribute('lang', 'vi')
+  await tab.evaluate(() => document.fonts.ready)
+  for (const width of [360, 768, 1440]) {
+    await tab.setViewportSize({ width, height: 800 })
+    for (const photo of ['white', 'pattern', 'unavailable']) {
+      const readings = await contrast(tab, photo)
+      for (const { selector, ratio, minimum } of readings)
+        expect(ratio, [photo, width, selector].join(' ')).toBeGreaterThanOrEqual(minimum)
+    }
+  }
+  await tab.setViewportSize({ width: 360, height: 800 })
+  await tab.locator('main .ad-mini').click()
+  await expect(tab.getByRole('timer')).toBeVisible()
+  await expect
+    .poll(() =>
+      tab.locator('.attention-dashboard').evaluate((root) => getComputedStyle(root, '::after').opacity),
+    )
+    .toBe('1')
+  for (const photo of ['white', 'pattern', 'unavailable']) {
+    const readings = await contrast(tab, photo)
+    for (const { selector, ratio, minimum } of readings.filter((r) =>
+      /arc|phase|ad-focus|ad-controls/.test(r.selector),
+    ))
+      expect(ratio, [photo, selector].join(' ')).toBeGreaterThanOrEqual(minimum)
   }
 })

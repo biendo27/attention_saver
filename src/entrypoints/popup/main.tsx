@@ -9,7 +9,7 @@ import {
   Quote,
   SlidersHorizontal,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { usePopup } from '../../browser/client'
 import { FilterNotice } from '../../feeds/filter-notice'
@@ -54,6 +54,7 @@ function Popup() {
   const { state, unavailable, reload, read, dispatch, toggleSite } = usePopup()
   const [busy, setBusy] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const chooser = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState<'failed' | 'denied' | 'tabFailed' | null>(null)
   const language = state?.language ?? 'en'
   const t = copy[language]
@@ -87,7 +88,14 @@ function Popup() {
   }
 
   return (
-    <main>
+    <main
+      onKeyDown={(e) => {
+        if (!expanded || e.key !== 'Escape' || e.target instanceof HTMLSelectElement) return
+        e.preventDefault()
+        setExpanded(false)
+        chooser.current?.focus()
+      }}
+    >
       <header>
         <h1>
           <img src="/icon/mark.svg" width="26" height="26" alt="" />
@@ -132,6 +140,7 @@ function Popup() {
       ) : (
         <>
           <button
+            ref={chooser}
             className="summary"
             aria-labelledby="site-summary"
             aria-expanded={expanded}

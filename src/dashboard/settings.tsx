@@ -46,6 +46,7 @@ function PreferenceField({ field, prefs, t, run }: Omit<Props, 'findCities'> & {
         ref={input}
         name={field}
         type={number ? 'number' : 'text'}
+        placeholder={number ? undefined : t('optional')}
         maxLength={number ? undefined : 60}
         min={number ? 1 : undefined}
         max={number ? max : undefined}

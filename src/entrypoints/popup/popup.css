@@ -6,7 +6,7 @@
   --ui-accent: #85e2bf;
 }
 :root {
-  --ui-radius: 7px;
+  --ui-radius: 10px;
   background: var(--ui-surface);
   color: var(--ui-text);
   font: 470 var(--ui-body)/1.45 var(--ui-font);
@@ -58,12 +58,8 @@ h1 {
   transform: translateY(-50%);
   width: 15px;
 }
-option {
-  background: var(--ui-surface);
-  color: var(--ui-text);
-}
 button:hover:enabled,
-select:hover:enabled {
+.language select:hover:enabled {
   background: var(--ui-hover);
   color: var(--ui-text);
 }
@@ -84,6 +80,7 @@ svg {
 }
 .summary {
   background: var(--ui-hover);
+  font-weight: 590;
   min-height: 48px;
 }
 .summary:hover:enabled,
@@ -102,15 +99,47 @@ small {
   font-size: var(--ui-small);
   font-weight: 430;
 }
-#site-list {
-  margin-top: 4px;
-  max-height: 132px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+/* Give site selection its own pane. Keep any in-progress rule edit mounted. */
+.summary[aria-expanded='true'] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.summary[aria-expanded='true'] ~ :is(.quick-rule, .destinations) {
+  display: none;
+}
+#site-list:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: var(--ui-space);
+}
+#af-notice a {
+  display: inline-block;
 }
 #site-list button {
+  scroll-margin-block-start: 72px;
+}
+#site-list button {
+  gap: 5px;
+  padding: 6px 8px;
   justify-content: space-between;
+  font-size: var(--ui-small);
+  line-height: 1.35;
+}
+#site-list button > :first-child {
+  overflow-wrap: anywhere;
+}
+#site-list [aria-checked='true'] {
+  background: var(--ui-hover);
+  color: var(--ui-accent);
+  font-weight: 610;
+}
+#site-list button:hover:enabled {
+  background: var(--ui-active);
+}
+#site-list button:has(small) {
+  grid-column: 1 / -1;
 }
 .toggle {
   display: flex;
@@ -165,11 +194,8 @@ p {
 
 /* Keep the native picker on Chrome versions without customizable selects. */
 @supports (appearance: base-select) and selector(::picker(select)) {
-  .language select,
-  .language select::picker(select) {
-    appearance: base-select;
-  }
   .language select {
+    appearance: base-select;
     align-items: center;
     justify-content: flex-end;
     transition:
@@ -194,61 +220,8 @@ p {
   .language select::picker(select) {
     inset: anchor(bottom) anchor(right) auto auto;
     margin: 4px 0 0;
-    width: 148px;
-    padding: 4px;
-    border: 1px solid var(--ui-line);
-    border-radius: 13px;
-    background: var(--ui-surface);
-    color: var(--ui-text);
-    box-shadow:
-      0 8px 24px #03151126,
-      0 2px 6px #03151112;
-    font: 490 var(--ui-body)/1.4 var(--ui-font);
-    transform-origin: top right;
-  }
-  .language option {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: var(--ui-touch);
-    padding: 0 12px;
-    border-radius: 9px;
-    cursor: pointer;
-    outline-offset: -2px;
-  }
-  .language option:checked {
-    background: var(--ui-hover);
-    color: var(--ui-accent);
-    font-weight: 600;
-  }
-  .language option::checkmark {
-    order: 1;
-    content: '';
-    width: 13px;
-    height: 7px;
-    border: solid currentColor;
-    border-width: 0 0 2px 2px;
-    transform: translateY(-2px) rotate(-45deg);
-  }
-  header:has(select:open) ~ * {
-    opacity: 0.42;
-  }
-  .language option:focus-visible {
-    outline: 2px solid var(--ui-ring);
-  }
-  .language option:hover {
-    background: var(--ui-active);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .language select:open::picker(select) {
-    animation: language-open 140ms ease-out;
-  }
-}
-@keyframes language-open {
-  from {
-    opacity: 0;
-    transform: translateY(-3px) scale(0.98);
+    width: 152px;
+    min-width: 0;
   }
 }
 .destinations .settings {
@@ -256,35 +229,70 @@ p {
   line-height: 1.3;
 }
 .quick-rule {
-  padding: var(--ui-space) 12px 0;
+  margin-top: var(--ui-space);
+  padding: 12px;
   overflow-wrap: anywhere;
+  border-radius: 12px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-field);
+}
+.quick-rule strong {
+  display: block;
+  font-size: 16px;
+  margin: 2px 0 var(--ui-space);
+  letter-spacing: -0.02em;
 }
 .quick-rule div {
   display: flex;
   align-items: center;
+  gap: var(--ui-space);
 }
 .quick-rule button {
-  padding: var(--ui-space);
+  padding: var(--ui-space) 10px;
   width: auto;
+  justify-content: center;
+  gap: var(--ui-space);
 }
 .quick-rule button:first-child {
   flex: 1;
   color: var(--ui-accent);
+  background: var(--ui-active);
+  font-weight: 610;
+}
+.quick-rule button:first-child:hover:enabled {
+  background: var(--ui-hover);
+}
+.quick-rule form button[type='submit'] {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.quick-rule form button[type='submit']:hover:enabled {
+  background: color-mix(in srgb, var(--ui-accent) 88%, var(--ui-on-accent));
+}
+.quick-rule button svg {
+  color: inherit;
 }
 .quick-rule button svg:last-child {
   margin: auto;
 }
 .quick-rule label {
   display: grid;
-  grid-template-columns: 1fr minmax(0, 1.25fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: center;
-  margin-top: 4px;
+  gap: var(--ui-space);
+  margin-top: 6px;
   font-size: var(--ui-small);
 }
-.quick-rule select {
-  min-height: var(--ui-touch);
-  background: var(--ui-subtle);
-  border: 0;
-  border-radius: var(--ui-radius);
-  padding-inline: 8px;
+.quick-rule label:first-child {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.quick-rule form small {
+  margin-block: 10px;
+}
+
+@media (forced-colors: active) {
+  .language select {
+    appearance: auto;
+  }
 }

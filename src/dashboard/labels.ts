@@ -67,6 +67,7 @@ const labels = {
   filters: ['Feed filters', 'Bộ lọc'],
   quotes: ['Quotes', 'Trích dẫn'],
   name: ['Your name', 'Tên của bạn'],
+  optional: ['Optional', 'Không bắt buộc'],
   theme: ['Theme', 'Giao diện'],
   system: ['System', 'Theo hệ thống'],
   sun: ['Sunrise & sunset', 'Theo mặt trời'],
