@@ -94,13 +94,15 @@ h1 {
   }
   .language {
     width: 100%;
+    flex-wrap: wrap;
   }
   .language label {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
   }
   .language span {
     padding-inline: 3px;
     text-align: center;
+    overflow-wrap: normal;
   }
 }
 button:hover:enabled {

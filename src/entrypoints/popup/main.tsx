@@ -14,6 +14,7 @@ import { createRoot } from 'react-dom/client'
 import { usePopup } from '../../browser/client'
 import { FilterNotice } from '../../feeds/filter-notice'
 import { sites } from '../../feeds/catalog'
+import type { Language } from '../../core/contracts'
 
 const copy = {
   en: {
@@ -52,11 +53,14 @@ const copy = {
 
 function Popup() {
   const { state, unavailable, reload, read, dispatch, toggleSite } = usePopup()
-  const [busy, setBusy] = useState(false)
+  const [working, setWorking] = useState(false)
+  const [choice, setChoice] = useState<Language>()
+  const latestChoice = useRef(0)
+  const busy = working || choice !== undefined
   const [expanded, setExpanded] = useState(false)
   const chooser = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState<'failed' | 'denied' | 'tabFailed' | null>(null)
-  const language = state?.language ?? 'en'
+  const language = choice ?? state?.language ?? 'en'
   const t = copy[language]
   const now = Date.now()
   const enabled = Object.values(state?.sites ?? {}).filter((site) => site.enabled)
@@ -68,19 +72,31 @@ function Popup() {
   }, [language])
 
   async function run(action: () => Promise<unknown>, failure: 'failed' | 'tabFailed' = 'failed') {
-    setBusy(true)
+    setWorking(true)
     setError(null)
     try {
       await action()
     } catch (reason) {
       setError(reason instanceof Error && reason.message === 'Permission denied' ? 'denied' : failure)
     } finally {
-      setBusy(false)
+      setWorking(false)
     }
   }
 
-  function changeLanguage(value: 'en' | 'vi') {
-    if (!busy && value !== language) void run(() => dispatch({ type: 'language', value }))
+  async function changeLanguage(value: Language) {
+    if (working || value === language) return
+    // Send each choice immediately, even if the popup closes before a reply.
+    // The worker serializes writes and the client accepts increasing revisions.
+    const id = ++latestChoice.current
+    setChoice(value)
+    setError(null)
+    try {
+      await dispatch({ type: 'language', value })
+    } catch {
+      if (id === latestChoice.current) setError('failed')
+    } finally {
+      if (id === latestChoice.current) setChoice(undefined)
+    }
   }
 
   function openPanel(panel: 'feeds' | 'quotes' | 'insights') {
@@ -110,8 +126,8 @@ function Popup() {
                   name="language"
                   value={value}
                   checked={language === value}
-                  aria-disabled={busy}
-                  onChange={() => changeLanguage(value)}
+                  aria-disabled={working}
+                  onChange={() => void changeLanguage(value)}
                 />
                 <span>{value === 'en' ? 'English' : 'Tiếng Việt'}</span>
               </label>

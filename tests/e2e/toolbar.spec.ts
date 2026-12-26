@@ -213,3 +213,53 @@ test('all site controls fit together in Vietnamese without nested scrolling', as
   await expect(button(page, 'Chọn trang cần lọc')).toBeFocused()
   await expect(button(page, 'Thống kê')).toBeVisible()
 })
+
+test('a late language reply cannot replace a newer choice and failed changes remain retryable', async ({
+  app: { open, tab },
+}) => {
+  const popup = await open('popup.html')
+  const english = popup.getByRole('radio', { name: 'English' })
+  const vietnamese = popup.getByRole('radio', { name: 'Tiếng Việt' })
+  await expect(english).toBeChecked()
+  await popup.evaluate(() => {
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime)
+    let attempts = 0
+    Object.defineProperty(chrome.runtime, 'sendMessage', {
+      value: async (message: { action?: { type: string } }) => {
+        if (message.action?.type !== 'language') return send(message)
+        const number = ++attempts
+        if (number === 3) return { ok: false, error: 'Unavailable' }
+        const reply = await send(message)
+        if (number === 1) {
+          document.body.dataset.held = 'true'
+          await new Promise<void>((release) => {
+            window.addEventListener('deliver', () => release(), { once: true })
+          })
+        }
+        return reply
+      },
+    })
+  })
+  await vietnamese.click()
+  await expect(popup.locator('body')).toHaveAttribute('data-held', 'true')
+  await expect(vietnamese).toBeChecked()
+  // Use physical coordinates. Locator clicks can silently wait for a
+  // pending save, hiding the lost second click this test guards against.
+  const box = (await english.boundingBox())!
+  await popup.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect.poll(async () => (await state(tab)).language).toBe('en')
+  await popup.evaluate(() => window.dispatchEvent(new Event('deliver')))
+  await expect(english).toBeChecked()
+  await expect(english).toBeFocused()
+  await expect(popup.locator('html')).toHaveAttribute('lang', 'en')
+  await english.press('ArrowRight')
+  await expect(popup.getByRole('alert')).toHaveText('Couldn’t save. Try again.')
+  await expect(english).toBeChecked()
+  await expect(vietnamese).toBeFocused()
+  await vietnamese.press('Space')
+  await expect(popup.getByRole('alert')).toHaveCount(0)
+  await expect.poll(async () => (await state(tab)).language).toBe('vi')
+  await popup.reload()
+  await expect(popup.getByRole('radiogroup')).toHaveAccessibleName('Ngôn ngữ')
+  await expect(vietnamese).toBeChecked()
+})
