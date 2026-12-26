@@ -21,14 +21,18 @@ function shortcut(data: PopupContext): Rule {
 }
 export function QuickRule({ language, revision }: { language: Language; revision: number }) {
   const [data, setData] = useState<PopupContext | null>(null)
-  const [draft, setDraft] = useState<Rule>()
+  // Keep the original revision and page with the draft, even if language or
+  // site access changes refresh the rest of the popup in the meantime.
+  const [draft, setDraft] = useState<{ base: PopupContext; rule: Rule }>()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<'conflict' | 'failed'>()
   useEffect(() => {
     let live = true
     void insights({ op: 'popup' })
       .then((info) => {
-        if (live) setData(info)
+        if (!live) return
+        setData(info)
+        if (!info) cancel()
       })
       .catch(() => {})
     return () => {
@@ -39,19 +43,28 @@ export function QuickRule({ language, revision }: { language: Language; revision
   const copy = labels(language, data)
   const { t } = copy
   const rule = shortcut(data)
-  const info = data
+  const info = draft?.base ?? data
+  const stale = !!draft && (info.revision !== data.revision || error === 'conflict')
+  function cancel() {
+    setDraft(undefined)
+    setError(undefined)
+  }
   async function save(value: Rule) {
+    if (stale || busy) return
     setBusy(true)
-    setError(false)
+    setError(undefined)
     try {
       await insights({ op: 'quick', page: info.page, revision: info.revision, rule: value })
       const update = new BroadcastChannel('insights-changed')
       update.postMessage(true)
       update.close()
-      setData(await insights({ op: 'popup' }))
       setDraft(undefined)
-    } catch {
-      setError(true)
+      setData(await insights({ op: 'popup' }).catch(() => null))
+    } catch (e) {
+      if (e instanceof Error && e.message === 'Conflict') {
+        setError(draft ? 'conflict' : 'failed')
+        setData(await insights({ op: 'popup' }).catch(() => null))
+      } else setError('failed')
     } finally {
       setBusy(false)
     }
@@ -71,7 +84,14 @@ export function QuickRule({ language, revision }: { language: Language; revision
               {t('Mark valuable', 'Đánh dấu hữu ích')}
             </button>
           )}
-          <button disabled={busy} aria-label={t('Edit rule', 'Sửa quy tắc')} onClick={() => setDraft(rule)}>
+          <button
+            disabled={busy}
+            aria-label={t('Edit rule', 'Sửa quy tắc')}
+            onClick={() => {
+              setError(undefined)
+              setDraft({ base: data, rule })
+            }}
+          >
             <Pencil aria-hidden />
             {explicit && t('Edit rule', 'Sửa quy tắc')}
           </button>
@@ -80,10 +100,15 @@ export function QuickRule({ language, revision }: { language: Language; revision
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            void save(draft)
+            void save(draft.rule)
           }}
         >
-          <RuleFields rule={draft} copy={copy} settings={data} onChange={setDraft} />
+          <RuleFields
+            rule={draft.rule}
+            copy={labels(language, info)}
+            settings={info}
+            onChange={(value) => setDraft({ ...draft, rule: value })}
+          />
           <small>
             {t(
               'Future visits only. Filters need site access.',
@@ -94,22 +119,35 @@ export function QuickRule({ language, revision }: { language: Language; revision
             <button
               disabled={
                 busy ||
-                (!data.rule && !draft.category && draft.feed === 'inherit' && draft.guard === 'inherit')
+                stale ||
+                (!info.rule &&
+                  !draft.rule.category &&
+                  draft.rule.feed === 'inherit' &&
+                  draft.rule.guard === 'inherit')
               }
               type="submit"
             >
               {t('Save', 'Lưu')}
             </button>
-            <button disabled={busy} type="button" onClick={() => setDraft(undefined)}>
+            <button disabled={busy} type="button" onClick={cancel}>
               {t('Cancel', 'Hủy')}
             </button>
           </div>
         </form>
       )}
-      {error && (
+      {stale ? (
         <p role="alert">
-          {t('Check the rule or reopen this popup.', 'Kiểm tra quy tắc hoặc mở lại cửa sổ này.')}
+          {t(
+            'Settings changed. Cancel to load the latest rule.',
+            'Cài đặt đã thay đổi. Nhấn Hủy để tải quy tắc mới nhất.',
+          )}
         </p>
+      ) : (
+        error && (
+          <p role="alert">
+            {t('Check the rule or reopen this popup.', 'Kiểm tra quy tắc hoặc mở lại cửa sổ này.')}
+          </p>
+        )
       )}
     </section>
   )

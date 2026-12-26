@@ -191,6 +191,8 @@ test('a verified source in the real popup can change filtering without pinning a
 }) => {
   const { tab, context, open } = app
   await protect(app)
+  const { settings } = await status(tab)
+  await save(tab, { ...settings, names: { neutral: 'N'.repeat(48) } })
   await context.route(site + '/**', (r) => r.fulfill({ contentType: 'text/html', body: team }))
   const page = await open(site + '/groups/team')
   // The real toolbar popup keeps the underlying tab active.
@@ -215,6 +217,40 @@ test('a verified source in the real popup can change filtering without pinning a
     return selections
   })
   expect(initial).toEqual(['', 'inherit', 'inherit'])
+  const layout = await tab.evaluate(async () => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    const doc = popup.document
+    const summary = doc.querySelector<HTMLButtonElement>('.summary')!
+    const [category, feed] = doc.querySelectorAll<HTMLSelectElement>('.quick-rule select')
+    const frame = () => new Promise(popup.requestAnimationFrame.bind(popup))
+    const select = (value: string) => {
+      category.value = value
+      category.dispatchEvent(new (popup as typeof window).Event('change', { bubbles: true }))
+    }
+    select('neutral')
+    await frame()
+    const overflow = doc.documentElement.scrollWidth - doc.documentElement.clientWidth
+    const bounds = category.getBoundingClientRect()
+    summary.click()
+    await frame()
+    const hidden = !category.getClientRects().length
+    summary.click()
+    await frame()
+    const result = {
+      overflow,
+      width: bounds.width,
+      height: bounds.height,
+      hidden,
+      category: category.value,
+      feed: feed.value,
+    }
+    select('')
+    return result
+  })
+  expect(layout).toMatchObject({ hidden: true, category: 'neutral', feed: 'off', overflow: 0 })
+  expect(layout.width).toBeGreaterThan(220)
+  expect(layout.height).toBeGreaterThanOrEqual(44)
+  expect(layout.height).toBeLessThanOrEqual(96)
   await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0].document
     popup.querySelector<HTMLButtonElement>('.quick-rule [type="submit"]')!.click()
@@ -320,4 +356,79 @@ test('a real Settings click preserves existing protection across a broad grant d
   expect(access.origins).toContain('https://web.facebook.com/*')
   expect(access.origins).not.toContain('https://*/*')
   expect((await state(tab)).sites.facebook.enabled).toBe(true)
+})
+
+test('a retained real popup draft cannot replace a newer rule after its context refreshes', async ({
+  app,
+}) => {
+  const { tab, context, open } = app
+  await protect(app)
+  await context.route(site + '/**', (route) => route.fulfill({ contentType: 'text/html', body: team }))
+  await open(site + '/groups/team')
+  await tab.evaluate(() => chrome.action.openPopup())
+  const text = () =>
+    tab.evaluate(
+      () =>
+        chrome.extension.getViews({ type: 'popup' })[0]?.document.querySelector('.quick-rule')?.textContent,
+    )
+  await expect.poll(text).toContain('team')
+  await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    popup.document.querySelector<HTMLButtonElement>('[aria-label="Edit rule"]')!.click()
+  })
+  await expect.poll(text).toContain('Future visits only')
+  await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    const feed = popup.document.querySelectorAll<HTMLSelectElement>('.quick-rule select')[1]
+    feed.value = 'off'
+    feed.dispatchEvent(new (popup as typeof window).Event('change', { bubbles: true }))
+    popup.document.querySelector<HTMLButtonElement>('.summary')!.click()
+  })
+  const { settings } = await status(tab)
+  await save(tab, { ...settings, rules: [...settings.rules, rule] })
+  await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    const picker = popup.document.querySelector<HTMLSelectElement>('.language select')!
+    picker.value = 'vi'
+    picker.dispatchEvent(new (popup as typeof window).Event('change', { bubbles: true }))
+  })
+  await expect
+    .poll(() =>
+      tab.evaluate(
+        () =>
+          chrome.extension.getViews({ type: 'popup' })[0].document.querySelector('.quick-rule strong')
+            ?.textContent,
+      ),
+    )
+    .toBe('Hữu ích')
+  await tab.evaluate(() =>
+    chrome.extension
+      .getViews({ type: 'popup' })[0]
+      .document.querySelector<HTMLButtonElement>('.summary')!
+      .click(),
+  )
+  await tab.evaluate(() =>
+    chrome.extension
+      .getViews({ type: 'popup' })[0]
+      .document.querySelector<HTMLButtonElement>('.quick-rule [type=submit]')!
+      .click(),
+  )
+  await expect.poll(text).toContain('đã thay đổi')
+  const draft = await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    return [...popup.document.querySelectorAll<HTMLSelectElement>('.quick-rule select')].map((el) => el.value)
+  })
+  expect(draft).toEqual(['', 'off', 'inherit'])
+  const disabled = await tab.evaluate(() => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0].document
+    const locked = popup.querySelector<HTMLButtonElement>('.quick-rule [type=submit]')!.disabled
+    popup.querySelector<HTMLButtonElement>('.quick-rule form [type=button]')!.click()
+    return locked
+  })
+  expect(disabled).toBe(true)
+  await expect.poll(text).not.toContain('đã thay đổi')
+  expect((await status(tab)).settings.rules.find((r) => r.kind === 'scope')).toMatchObject({
+    category: 'valuable',
+    feed: 'inherit',
+  })
 })
