@@ -82,6 +82,16 @@ Set repository variable `CI_SERIAL=true` to force full serial checks. Limit para
 
 The default back-merge uses the workflow token. Check the run summary for approvals. To trigger downstream runs automatically, install a GitHub App limited to this repository with Contents and Pull requests read/write. Set the Actions variable `CI_APP_CLIENT_ID` and secret `CI_APP_PRIVATE_KEY` for the installation token action. Keep ruleset bypass disabled. With the App configured, a develop version change can update stale Dependabot branches at their observed head SHA. The [refresh script](../scripts/ci/refresh-dependencies.sh) skips forks, drafts, unsigned commits and branches edited by people. Without the App it only warns. Review the resulting PR and its checks as usual.
 
+### Merge low-risk Dependabot updates
+
+Set the Actions repository variable `DEPENDABOT_AUTO_MERGE=true` to enable [automatic dependency merges](../.github/workflows/dependabot-merge.yml). Set it to `false` or remove it to stop new operations. Cancel an already running job separately. Add the label `hold` or `do-not-merge` to keep a PR open for review.
+
+After successful Dependabot PR CI, and every six hours for missed events, the trusted develop workflow inspects signed bot commits and the actual diff without executing PR code. It handles one eligible PR per run. Stale branches receive an update at the inspected SHA and must pass CI again. Only clean PRs with resolved discussions, green checks and the expected head are merged by the App using a merge commit. Existing branch rules still apply. Check the develop CI run after merging.
+
+- Eligible npm changes are stable minor or patch upgrades within one [allowed family](../scripts/ci/dependency.rb). The [policy](../scripts/ci/upgrades.py) compares the complete remaining lock graph and verifies registry integrity and install hooks.
+- Eligible Actions changes only replace full SHA pins with matching stable releases of known upstream actions in the same major. Unverifiable tags, major versions, core framework changes, mixed diffs, manual commits and conflicts require review. If GitHub refuses a workflow change, review it manually without bypassing protection.
+- Use `make dependabot-check` from a current develop checkout for read-only inspection. The Actions dispatch defaults to a dry run. Use `make dependabot-scan` to request one live operation when enabled.
+
 ### Cut a release or hotfix
 
 1. Wait for production back-merges and green develop CI. Cut `release/X.Y.Z` from that develop commit. On this branch set the matching, higher stable version in `package.json`, commit and push together. Freeze features. Use separate stabilization PRs for corrections. For an urgent production patch, instead branch `hotfix/X.Y.Z` from main, keep the major and minor version and include only the fix and patch bump.

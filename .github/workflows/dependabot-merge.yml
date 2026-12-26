@@ -1,0 +1,98 @@
+name: Merge trusted dependencies
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['dependabot/**']
+  schedule:
+    - cron: '37 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Inspect eligible PRs without updating or merging
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  statuses: read
+  pull-requests: read
+concurrency:
+  group: dependabot-merge
+  queue: max
+jobs:
+  inspect:
+    if: >-
+      github.repository == 'biendo27/attention_saver' && github.ref == 'refs/heads/develop' &&
+      (vars.DEPENDABOT_AUTO_MERGE == 'true' || inputs.dry_run) &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      operation: ${{ steps.policy.outputs.operation }}
+      number: ${{ steps.policy.outputs.number }}
+      head: ${{ steps.policy.outputs.head }}
+      base: ${{ steps.policy.outputs.base }}
+    steps:
+      # Only run policy from the trusted default branch. Treat PR objects as data.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+          fetch-depth: 0
+      - id: policy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: make --silent dependabot-check | tee -a "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    needs: inspect
+    if: >-
+      vars.DEPENDABOT_AUTO_MERGE == 'true' && !inputs.dry_run &&
+      (needs.inspect.outputs.operation == 'merge' || needs.inspect.outputs.operation == 'update')
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 3
+    steps:
+      - name: Create a short-lived token for this repository
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Recheck the PR and update or merge at its inspected SHA
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          NUMBER: ${{ needs.inspect.outputs.number }}
+          HEAD_SHA: ${{ needs.inspect.outputs.head }}
+          BASE_SHA: ${{ needs.inspect.outputs.base }}
+          OPERATION: ${{ needs.inspect.outputs.operation }}
+        run: |
+          [[ $NUMBER =~ ^[0-9]+$ && $HEAD_SHA =~ ^[a-f0-9]{40}$ && $BASE_SHA =~ ^[a-f0-9]{40}$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          pr="$repo/pulls/$NUMBER"
+          gh api "$pr" | jq -e '
+            .state == "open" and .draft == false and .mergeable_state == "clean" and
+            .user.id == 49699333 and .head.repo.full_name == env.GITHUB_REPOSITORY and
+            (.head.ref | startswith("dependabot/")) and .base.ref == "develop" and
+            .base.sha == env.BASE_SHA and .head.sha == env.HEAD_SHA and .auto_merge == null and
+            all(.labels[]; (.name | ascii_downcase) as $l | $l != "hold" and $l != "do-not-merge")'
+          test "$(gh api "$repo/commits/develop" --jq .sha)" = "$BASE_SHA"
+          case "$OPERATION" in
+            update)
+              gh api -X PUT "$pr/update-branch" -f expected_head_sha="$HEAD_SHA"
+              echo "Updated #$NUMBER. Awaiting new CI." >> "$GITHUB_STEP_SUMMARY" ;;
+            merge)
+              gh api -X PUT "$pr/merge" -f sha="$HEAD_SHA" -f merge_method=merge | jq -e '.merged == true'
+              echo "Merged #$NUMBER at $HEAD_SHA." >> "$GITHUB_STEP_SUMMARY" ;;
+            *) exit 1 ;;
+          esac
