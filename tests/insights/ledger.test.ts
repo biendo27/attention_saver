@@ -14,6 +14,7 @@ import { aggregate } from '../../src/insights/store'
 import { exportRows, serialize } from '../../src/insights/export'
 import { identify } from '../../src/insights/context'
 import { prepareAlerts, spent, thresholds } from '../../src/insights/budgets'
+import { labels } from '../../src/insights/labels'
 import { feedback, formatTime, projection } from '../../src/insights/feedback'
 import type { Delivery, History, Rule, Sample, Segment, Settings } from '../../src/insights/types'
 
@@ -317,4 +318,21 @@ it('distinguishes the last completed week from seven full days across year bound
   expect(periodRange('lastSeven', monday)).toEqual(week)
   expect(periodRange('lastWeek', '2026-01-10')).toEqual(week)
   expect(periodRange('lastSeven', '2026-01-10')).toEqual({ from: '2026-01-03', to: '2026-01-09' })
+})
+
+it('keeps Vietnamese date ranges unambiguous and reads balances in the right order', () => {
+  const vi = labels('vi', initialSettings)
+  const en = labels('en', initialSettings)
+  const date = (from: string, to: string) => vi.dates({ from, to })
+  expect(date('2026-12-01', '2026-12-01')).toBe('01/12/2026')
+  expect(date('2026-12-01', '2026-12-07')).toBe('01–07/12/2026')
+  expect(date('2026-11-30', '2026-12-06')).toBe('30/11 – 06/12/2026')
+  expect(date('2026-12-28', '2027-01-03')).toBe('28/12/2026 – 03/01/2027')
+  expect(vi.balance(25 * minute, 30 * minute)).toBe('Còn 5 phút hôm nay')
+  expect(vi.balance(30 * minute, 30 * minute)).toBe('Đã đạt hạn mức')
+  expect(vi.balance(35 * minute, 30 * minute)).toBe('Vượt hạn mức 5 phút')
+  expect(en.balance(30 * minute, 30 * minute)).toBe('Budget reached')
+  expect(vi.change(5 * minute)).toBe('Lãng phí nhiều hơn 5 phút')
+  expect(vi.change(-5 * minute)).toBe('Lãng phí ít hơn 5 phút')
+  expect(vi.change(0)).toBe('Không đổi')
 })

@@ -392,7 +392,7 @@ test('compares the same two weeks in Vietnamese and English with only the wasted
       .getByRole('combobox', { name: vi ? 'Khoảng thời gian' : 'Period', exact: true })
       .selectOption('lastSeven')
     await expect(page.locator('.ai-number')).toHaveText(vi ? '35 phút' : '35m')
-    await expect(page.getByText(vi ? /28 phút lãng phí ít hơn/ : /28m less wasted/)).toBeVisible()
+    await expect(page.getByText(vi ? /Lãng phí ít hơn 28 phút/ : /28m less wasted/)).toBeVisible()
     await expect(page.getByText(vi ? /lặp lại 52 lần/ : /repeated 52 times/)).toContainText(
       vi ? '30 giờ 20 phút' : '30h 20m',
     )
@@ -498,6 +498,7 @@ test('shows the real daily balance, bounds alert evidence, and clears a supersed
   const localized = await open('newtab.html#insights')
   await localized.setViewportSize({ width: 360, height: 740 })
   await expect(localized.locator('.ai-balance')).toBeInViewport({ ratio: 1 })
+  await expect(localized.locator('.ai-balance')).toContainText('Vượt hạn mức 5 phút')
   await capture(localized, 'insights-today-vi')
   await button(localized, 'Hoạt động').click()
   const find = localized.getByRole('searchbox', { name: 'Tìm lượt' })

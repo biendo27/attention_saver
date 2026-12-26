@@ -56,7 +56,7 @@ function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
             {row.page.site}
             {row.page.page} · {report.area(row.page.area)}
             {media && ' · ' + media}
-            {row.focusId && ' · Focus'}
+            {row.focusId && ' · ' + t('Focus', 'Tập trung')}
           </dd>
           <dt>{t('Previous visit', 'Lượt trước')}</dt>
           <dd>
@@ -280,7 +280,7 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
               changePage(0)
             }}
           />
-          {t('During Focus', 'Trong Focus')}
+          {t('During Focus', 'Trong phiên tập trung')}
         </label>
       </div>
       <p>

@@ -69,7 +69,7 @@ export function Privacy({ eraseOnly = false }: { eraseOnly?: boolean }) {
           <p>
             {t(
               'Only the selected dates. Includes domains, sections, times, groups, Focus and video state. No notes, motives, IDs, URLs or titles. Downloads are outside the extension and will not be deleted automatically.',
-              'Chỉ xuất các ngày đã chọn. Gồm tên miền, khu vực, giờ, nhóm, Focus và trạng thái video. Bỏ ghi chú, lý do, ID, URL và tiêu đề. Tệp tải xuống nằm ngoài tiện ích và không tự xóa.',
+              'Chỉ xuất các ngày đã chọn. Gồm tên miền, khu vực, giờ, nhóm, trạng thái tập trung và phát video. Bỏ ghi chú, lý do, ID, URL và tiêu đề. Tệp tải xuống nằm ngoài tiện ích và không tự xóa.',
             )}
           </p>
           <div className="ai-row">

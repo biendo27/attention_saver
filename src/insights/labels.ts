@@ -47,6 +47,20 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
   const vi = language === 'vi'
   const t = (en: string, viText: string) => (vi ? viText : en)
   const time = (ms: number) => formatTime(ms, vi)
+  function balance(used: number, limit: number) {
+    if (used === limit) return t('Budget reached', 'Đã đạt hạn mức')
+    const amount = time(Math.abs(used - limit))
+    return used > limit
+      ? t(amount + ' over budget', 'Vượt hạn mức ' + amount)
+      : t(amount + ' left today', 'Còn ' + amount + ' hôm nay')
+  }
+  function change(difference: number) {
+    if (!difference) return t('Unchanged', 'Không đổi')
+    const amount = time(Math.abs(difference))
+    return difference > 0
+      ? t(amount + ' more wasted', 'Lãng phí nhiều hơn ' + amount)
+      : t(amount + ' less wasted', 'Lãng phí ít hơn ' + amount)
+  }
   const percent = (part: number, total: number) =>
     total ? (part / total).toLocaleString(language, { style: 'percent', maximumFractionDigits: 1 }) : '—'
   const group = (g: Group) => settings.names[g] || t(...groupNames[g])
@@ -55,8 +69,15 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
   let format: Intl.DateTimeFormat | undefined
   function dates({ from, to }: Range) {
     // Day keys are calendar dates. Do not shift them when the time zone changes.
-    if (vi && from === to) return from.split('-').reverse().join('/')
-    format ??= new Intl.DateTimeFormat(vi ? 'vi-VN' : 'en-GB', {
+    if (vi) {
+      const end = to.split('-').reverse().join('/')
+      if (from === to) return end
+      const [y, m, d] = from.split('-')
+      if (from.slice(0, 7) === to.slice(0, 7)) return d + '–' + end
+      const start = from.slice(0, 4) === to.slice(0, 4) ? [d, m] : [d, m, y]
+      return start.join('/') + ' – ' + end
+    }
+    format ??= new Intl.DateTimeFormat('en-GB', {
       timeZone: 'UTC',
       day: 'numeric',
       month: 'short',
@@ -83,6 +104,22 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
   function page(p: PageContext) {
     return p.site + ' · ' + area(p.area) + (p.scope ? ' · ' + p.scope.split(':')[1] : '')
   }
-  return { language, vi, t, time, percent, dates, group, category, area, motive, kind, selector, page }
+  return {
+    language,
+    vi,
+    t,
+    time,
+    balance,
+    change,
+    percent,
+    dates,
+    group,
+    category,
+    area,
+    motive,
+    kind,
+    selector,
+    page,
+  }
 }
 export type Labels = ReturnType<typeof labels>

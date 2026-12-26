@@ -145,7 +145,7 @@ function Channels() {
       <p>
         {t(
           'Once at the warning and once at 100% per budget and channel. Reaching a limit never blocks a site.',
-          'Mỗi hạn mức và kênh nhắc một lần ở mốc sớm và một lần ở 100%. Đạt hạn mức không chặn trang.',
+          'Với mỗi hạn mức, từng kênh chỉ nhắc một lần ở mốc cảnh báo sớm và một lần khi đạt 100%. Bạn vẫn có thể dùng trang đó.',
         )}
       </p>
       <div className="ai-cols">
@@ -189,7 +189,8 @@ function Channels() {
   )
 }
 export function Budgets() {
-  const { settings, t, time, percent, data, category, inspect, group, dates, range, status } = useReport()
+  const { settings, t, time, balance, percent, data, category, inspect, group, dates, range, status } =
+    useReport()
   const [editing, set] = useState<Budget | 'new'>()
   return (
     <div className="ai-stack">
@@ -239,9 +240,7 @@ export function Budgets() {
               >
                 {time(ms)} / {time(max)} · {percent(ms, max)}
               </button>
-              <strong className="ai-end">
-                {time(Math.abs(max - ms))} {ms > max ? t('over', 'vượt mức') : t('left', 'còn lại')}
-              </strong>
+              <strong className="ai-end">{balance(ms, max)}</strong>
             </div>
             <div className="ai-track" aria-hidden>
               <i

@@ -12,8 +12,8 @@ export function Empty({ details = false }: { details?: boolean }) {
       <Compass aria-hidden />
       <h3>
         {details
-          ? t('No detailed visits in this range', 'Không có lượt chi tiết trong khoảng này')
-          : t('No measured time yet', 'Chưa có thời gian đo')}
+          ? t('No detailed visits in this range', 'Không có chi tiết từng lượt trong khoảng này')
+          : t('No measured time yet', 'Chưa ghi nhận hoạt động')}
       </h3>
       <p>
         {details
@@ -33,7 +33,7 @@ export function Empty({ details = false }: { details?: boolean }) {
   )
 }
 export function Comparison() {
-  const { comparison, time, range, t, stats, status, today, dates } = useReport()
+  const { comparison, change, time, range, t, stats, status, today, dates } = useReport()
   const prior = previous(range)
   return (
     <p className="ai-comparison">
@@ -52,12 +52,7 @@ export function Comparison() {
       ) : (
         <>
           <strong data-change={comparison === 0 ? undefined : comparison > 0 ? 'up' : 'down'}>
-            {comparison === 0
-              ? t('Unchanged', 'Không đổi')
-              : time(Math.abs(comparison)) +
-                (comparison > 0
-                  ? t(' more wasted', ' lãng phí nhiều hơn')
-                  : t(' less wasted', ' lãng phí ít hơn'))}
+            {change(comparison)}
           </strong>{' '}
           {t('vs.', 'so với')} {dates(prior)} · {time(stats.byGroup.wasted - comparison)}
         </>
@@ -192,7 +187,7 @@ function Ranking() {
 }
 
 function TodayBudget() {
-  const { stats, settings, t, time, go } = useReport()
+  const { stats, settings, t, time, balance, go } = useReport()
   const limit = settings.budgets.find((b) => b.kind === 'all')!.minutes * minute
   const used = stats.byGroup.wasted
   const ratio = Math.min(used / limit, 1)
@@ -218,13 +213,7 @@ function TodayBudget() {
         <small>
           {t('Daily budget', 'Hạn mức ngày')} · {time(limit)}
         </small>
-        <strong>
-          {used === limit
-            ? t('Budget reached', 'Đã chạm hạn mức')
-            : time(Math.abs(limit - used)) +
-              ' ' +
-              (used > limit ? t('over budget', 'vượt hạn mức') : t('left today', 'còn lại hôm nay'))}
-        </strong>
+        <strong>{balance(used, limit)}</strong>
       </span>
       <ChevronRight aria-hidden />
     </button>
@@ -308,12 +297,12 @@ export function Overview() {
             </button>
             <button
               disabled={!s.focusMs}
-              onClick={() => inspect(t('During Focus', 'Trong Focus'), s.interruptions)}
+              onClick={() => inspect(t('During Focus', 'Trong phiên tập trung'), s.interruptions)}
             >
               <strong>
                 {s.focusCount} · {time(s.focusMs)}
               </strong>
-              {t('Focus interruptions', 'Gián đoạn Focus')}
+              {t('Focus interruptions', 'Gián đoạn khi tập trung')}
             </button>
           </section>
           <p>

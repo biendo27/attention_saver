@@ -149,6 +149,7 @@ export function Review() {
   const targetAlert = target?.type === 'alert' ? data.deliveries.find((d) => d.id === target.id) : undefined
   const wastedRows = rows.filter(wasted)
   const ms = stats.byGroup.wasted
+  const share = percent(ms, stats.tracked)
   const primary = summaries.sites.find((r) => r.byGroup.wasted > 0)
   const limit = settings.budgets.find((b) => b.kind === 'all')!.minutes * minute
   const over = new Set(days.filter((d) => d.waste > limit).map((d) => d.day))
@@ -171,7 +172,7 @@ export function Review() {
       : repeated.length
         ? t('Repeat visits', 'Lượt mở lại')
         : stats.focusMs
-          ? t('During Focus', 'Trong Focus')
+          ? t('During Focus', 'Trong phiên tập trung')
           : t('Wasted', 'Lãng phí')
   const tone = feedback(
     improved
@@ -214,7 +215,7 @@ export function Review() {
             {week
               ? t('Weekly Reality Check', 'Nhìn thẳng vào tuần qua')
               : one
-                ? t('Daily Review', 'Nhìn lại ngày')
+                ? t('Daily Review', 'Nhìn lại một ngày')
                 : t('Period review', 'Nhìn lại giai đoạn')}
           </h3>
           <button
@@ -224,22 +225,20 @@ export function Review() {
           >
             {time(ms)}
           </button>
-          <p>
-            {percent(ms, stats.tracked)} {t('of tracked time was wasted.', 'thời gian đã đo là lãng phí.')}
-          </p>
+          <p>{t(share + ' of tracked time was wasted.', 'Lãng phí ' + share + ' thời gian đã đo.')}</p>
         </div>
         <Comparison />
       </section>
       <div className="ai-list">
         {primary &&
           link(
-            t('Top source', 'Nguồn lớn nhất') + ' · ' + primary.name,
+            t('Top source', 'Trang gây lãng phí nhất') + ' · ' + primary.name,
             time(primary.byGroup.wasted),
             primary.visits === null ? [] : primary.rows.filter(wasted),
           )}
         {!!rows.length &&
           link(
-            t('Focus interruptions', 'Gián đoạn Focus'),
+            t('Focus interruptions', 'Gián đoạn khi tập trung'),
             stats.focusCount + ' · ' + time(stats.focusMs),
             stats.interruptions,
           )}
@@ -247,7 +246,7 @@ export function Review() {
           link(
             t(
               'Wasted after the first confirmed page alert each day',
-              'Thời gian lãng phí sau cảnh báo đầu tiên đã hiện trên trang mỗi ngày',
+              'Lãng phí sau lần đầu trang hiện cảnh báo trong ngày',
             ),
             shown.length ? time(after) : '—',
             extra,
@@ -258,7 +257,7 @@ export function Review() {
           data.totals.length ? [] : wastedRows.filter((s) => over.has(s.day)),
         )}
         {!!rows.length &&
-          link(t('Visits awaiting a reason', 'Lượt chờ ghi lý do'), String(awaiting), unanswered)}
+          link(t('Visits awaiting a reason', 'Lượt chưa ghi lý do'), String(awaiting), unanswered)}
       </div>
       <p>
         {t(
