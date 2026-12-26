@@ -28,6 +28,21 @@ export const proofAttributes = [
 ]
 export function proofChanged(records: MutationRecord[]) {
   return records.some((r) => {
+    // Counters in a feed can replace a text node every frame. Identity uses
+    // elements and attributes, never the contents of a nonempty text node.
+    // Preserve structural edits, :empty transitions and stylesheet changes.
+    if (
+      r.type === 'childList' &&
+      r.addedNodes.length === 1 &&
+      r.removedNodes.length === 1 &&
+      r.addedNodes[0] instanceof Text &&
+      r.addedNodes[0].length &&
+      r.removedNodes[0] instanceof Text &&
+      r.removedNodes[0].length &&
+      r.target instanceof Element &&
+      r.target.localName !== 'style'
+    )
+      return false
     if (r.attributeName !== 'style' && r.attributeName !== 'class') return true
     const el = r.target as Element
     const evidence = 'a[href],h1,[role="dialog"],[role="main"],ytd-watch-flexy,ytd-browse'

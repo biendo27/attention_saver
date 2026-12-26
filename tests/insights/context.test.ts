@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest'
 import { allowed, domain, eligible, identify, reopen } from '../../src/insights/context'
-import { pageProof } from '../../src/insights/proof'
+import { pageProof, proofChanged } from '../../src/insights/proof'
 
 function read(path: string, html: string, origin = 'https://web.facebook.com') {
   const doc = new DOMParser().parseFromString(html, 'text/html')
@@ -176,4 +176,26 @@ it('allows a reused owner only when independent metadata confirms the new video 
   document.querySelector('link')!.setAttribute('href', '/@builder')
   expect(pageProof(url, document)).toBe('channel:@builder')
   document.body.innerHTML = ''
+})
+
+it('ignores counter text churn but rechecks structural, visibility and mixed changes', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<span>1</span><style>h1 { opacity: 1 }</style><h1>A</h1>'
+  const count = root.querySelector('span')!
+  const watch = new MutationObserver(() => {})
+  watch.observe(root, { childList: true, attributes: true, subtree: true })
+  count.textContent = '2'
+  expect(proofChanged(watch.takeRecords())).toBe(false)
+  count.textContent = '3'
+  root.querySelector('h1')!.hidden = true
+  expect(proofChanged(watch.takeRecords())).toBe(true)
+  root.querySelector('style')!.textContent = 'h1 { opacity: 0 }'
+  expect(proofChanged(watch.takeRecords())).toBe(true)
+  count.textContent = ''
+  expect(proofChanged(watch.takeRecords())).toBe(true)
+  count.textContent = '4'
+  expect(proofChanged(watch.takeRecords())).toBe(true)
+  count.replaceChildren(document.createElement('a'))
+  expect(proofChanged(watch.takeRecords())).toBe(true)
+  watch.disconnect()
 })
