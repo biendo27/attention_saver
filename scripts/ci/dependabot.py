@@ -123,6 +123,8 @@ def main():
         # Rotate the first slot even if the App cannot apply one particular PR.
         offset = int(time.time() // (6 * 3600)) % len(pulls)
         pulls = pulls[offset:] + pulls[:offset]
+    if os.getenv('PR_NUMBER'):
+        pulls = [p for p in pulls if str(p['number']) == os.environ['PR_NUMBER']]
     failed = False
     for pr in pulls:
         if os.getenv('TRIGGER_SHA') and pr['head']['sha'] != os.environ['TRIGGER_SHA']:

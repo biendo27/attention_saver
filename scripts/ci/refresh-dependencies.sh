@@ -14,7 +14,8 @@ failed=0
 rows=$(gh api --paginate "$repo/pulls?state=open&base=develop&per_page=100" |
   jq -r --arg repo "$GITHUB_REPOSITORY" '
     .[] | select(.user.login=="dependabot[bot]" and .head.repo.full_name==$repo and
-      .base.ref=="develop" and (.head.ref|startswith("dependabot/")) and .draft==false) |
+      .base.ref=="develop" and (.head.ref|startswith("dependabot/")) and .draft==false and
+      all(.labels[]?; (.name | ascii_downcase) as $l | $l != "hold" and $l != "do-not-merge")) |
     [.number,.head.sha] | @tsv')
 [[ -n $rows ]] || exit 0
 while IFS=$'\t' read -r number sha; do

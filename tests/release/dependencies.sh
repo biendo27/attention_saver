@@ -15,7 +15,7 @@ gh() {
       jq -n '[{number:12,user:{login:"dependabot[bot]"},head:{sha:env.head,ref:"dependabot/npm/pkg",repo:{full_name:"owner/repo"}},
           base:{sha:env.BEFORE,ref:"develop"},draft:false}] |
         if env.MULTIPLE then . + [.[0] | .number=14] else . end |
-        . + [.[0] | .number=13 | .head.repo.full_name="other/repo"]' ;;
+        . + [.[0] | .number=15 | .labels=[{name:"hold"}]] + [.[0] | .number=13 | .head.repo.full_name="other/repo"]' ;;
     *pulls/12/commits*|*pulls/14/commits*)
       jq -n '[{sha:env.head,author:{login:(env.AUTHOR // "dependabot[bot]")},committer:{login:"web-flow"},
         commit:{verification:{verified:true}},parents:[{}]}]' ;;

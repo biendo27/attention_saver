@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 import tempfile
+from urllib.parse import quote
 from pathlib import Path
 
 ACTIONS = {'actions/checkout', 'actions/setup-node', 'actions/upload-artifact',
@@ -57,7 +58,7 @@ def eligible(base, head, api):
         changes = npm_changes(base, head)
         for name, version, integrity, _ in changes:
             info = json.loads(subprocess.check_output([
-                'curl', '-fsS', '--max-time', '15', f'https://registry.npmjs.org/{name}/{version}']))
+                'curl', '-fsS', '--max-time', '15', f'https://registry.npmjs.org/{quote(name, safe="@")}/{version}']))
             if (info['name'] != name or info['version'] != version or info['dist']['integrity'] != integrity
                     or info.get('deprecated') or info.get('hasInstallScript')
                     or {'preinstall', 'install', 'postinstall', 'prepare'} & info.get('scripts', {}).keys()):

@@ -37,11 +37,12 @@ live: ## Check the existing package against public sites
 	ATTENTION_BUNDLE="$(BUNDLE)" pnpm test:live
 screenshots: ## Capture Store images from the existing package
 	ATTENTION_BUNDLE="$(BUNDLE)" node scripts/store-screenshots.mjs
+export PR_NUMBER
 .PHONY: dependabot-check dependabot-scan
 dependabot-check: ## Inspect open Dependabot PRs from a current develop checkout (read only)
 	@python3 -B scripts/ci/dependabot.py
-dependabot-scan: ## Ask the trusted develop workflow to handle one eligible update
-	gh workflow run dependabot-merge.yml --repo $(REPO) --ref develop -f dry_run=false
+dependabot-scan: ## Ask the trusted develop workflow to handle one eligible update (optional PR_NUMBER)
+	gh workflow run dependabot-merge.yml --repo $(REPO) --ref develop -f dry_run=false -f number="$$PR_NUMBER"
 .PHONY: community pages ci-lint ci-rules ci-policy ci-quick ci-scope ci-plan ci-shard ci-browser ci-times ci-health benchmark benchmark-history benchmark-report
 community: ## Check local Markdown links and GitHub templates
 	ruby scripts/check-community.rb

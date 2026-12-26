@@ -90,7 +90,7 @@ After successful Dependabot PR CI, and every six hours for missed events, the tr
 
 - Eligible npm changes are stable minor or patch upgrades within one [allowed family](../scripts/ci/dependency.rb). The [policy](../scripts/ci/upgrades.py) compares the complete remaining lock graph and verifies registry integrity and install hooks.
 - Eligible Actions changes only replace full SHA pins with matching stable releases of known upstream actions in the same major. Unverifiable tags, major versions, core framework changes, mixed diffs, manual commits and conflicts require review. If GitHub refuses a workflow change, review it manually without bypassing protection.
-- Use `make dependabot-check` from a current develop checkout for read-only inspection. The Actions dispatch defaults to a dry run. Use `make dependabot-scan` to request one live operation when enabled.
+- Use `make dependabot-check` from a current develop checkout for read-only inspection. The Actions dispatch defaults to a dry run. Use `make dependabot-scan` to request one live operation when enabled. Append `PR_NUMBER=28` to either command to inspect only that PR.
 
 ### Cut a release or hotfix
 

@@ -55,7 +55,10 @@ class DependencyPolicy(unittest.TestCase):
             def compare(fresh, extra=''):
                 manifest['dependencies']['lucide-react'] = fresh
                 (root/'package.json').write_text(json.dumps(manifest))
-                (root/'pnpm-lock.yaml').write_text(lock.replace(version, fresh)+extra)
+                importer = f'lucide-react:\n        specifier: {version}\n        version: {version}'
+                updated = lock.replace(importer, importer.replace(version, fresh), 1)
+                updated = updated.replace(f'  lucide-react@{version}', f'  lucide-react@{fresh}')
+                (root/'pnpm-lock.yaml').write_text(updated+extra)
                 return subprocess.check_output(['ruby', 'scripts/ci/dependency.rb', '.', folder])
 
             fresh = f'{major}.{minor}.{patch+1}'

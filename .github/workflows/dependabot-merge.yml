@@ -8,6 +8,10 @@ on:
     - cron: '37 */6 * * *'
   workflow_dispatch:
     inputs:
+      number:
+        description: Optional Dependabot PR number
+        type: string
+        default: ''
       dry_run:
         description: Inspect eligible PRs without updating or merging
         type: boolean
@@ -48,6 +52,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.number }}
           TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
         run: make --silent dependabot-check | tee -a "$GITHUB_STEP_SUMMARY"
 
