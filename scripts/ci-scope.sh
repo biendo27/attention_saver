@@ -11,7 +11,7 @@ classify() {
     while IFS= read -r -d '' path; do
       case "$path" in
         docs/focus/*|docs/images/*|docs/privacy-page.html|docs/privacy.md|docs/sitemap.xml) mode=pages ;;
-        README.md|AGENTS.md|docs/*.md|.github/ISSUE_TEMPLATE/*.yml|.github/CODEOWNERS|.github/release.yml|.github/dependabot.yml) ;;
+        README.md|AGENTS.md|.gitignore|docs/*.md|.github/ISSUE_TEMPLATE/*.yml|.github/CODEOWNERS|.github/release.yml|.github/dependabot.yml) ;;
         *) mode=full; break ;;
       esac
     done < "$paths"
@@ -22,7 +22,9 @@ classify() {
 
 mode=full
 candidate=true
-if [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_BASE_REF == develop && $FORCE_FULL != true ]]; then
+if [[ ${FORCE_FULL:-false} == true ]]; then
+  mode=full
+elif [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_BASE_REF == develop ]]; then
   candidate=false
   if base=$(git merge-base "$BASE_SHA" "$HEAD_SHA"); then
     mode=$(classify "$base" "$HEAD_SHA")
