@@ -155,19 +155,10 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
   const bounds = useMemo(() => selection && new Map(selection.rows.map((s) => [s.id, s])), [selection])
   const query = searchText(search.trim())
   const searching = !!query
-  // A site or section often repeats across visits. Normalize each displayed label once.
-  const text = useMemo(() => {
-    if (!searching) return
-    const labels = new Map<string, string>()
-    return data.segments.map((s) => {
-      const label = page(s.page)
-      const match = labels.get(label)
-      if (match !== undefined) return match
-      const normalized = searchText(label)
-      labels.set(label, normalized)
-      return normalized
-    })
-  }, [data, page, searching])
+  const text = useMemo(
+    () => (searching ? data.segments.map((s) => page(s.page, 'search')) : undefined),
+    [data, page, searching],
+  )
   const { rows, totals, value } = useMemo(() => {
     if (!focus && !filter && !bounds && !target && !query) {
       return { rows: data.segments.slice().reverse(), totals: data.totals, value: stats }

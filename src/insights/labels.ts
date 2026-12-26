@@ -1,3 +1,4 @@
+import { searchText } from '../ui/search'
 import type { Language } from '../core/contracts'
 import type { Area, Group, Motive, PageContext, Rule, Settings, Range } from './types'
 import { formatTime } from './feedback'
@@ -101,8 +102,16 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
         : ' · ' + (rule.kind === 'scope' ? scope(rule.value) : area(rule.value as Area)))
     )
   }
-  function page(p: PageContext) {
-    return p.site + ' · ' + area(p.area) + (p.scope ? ' · ' + p.scope.split(':')[1] : '')
+  // Hosts are already canonical. Fold each localized section once, even
+  // when thousands of visits have different verified source names.
+  const sections: Partial<Record<Area, string>> = {}
+  function page(p: PageContext, mode?: 'search') {
+    const search = mode === 'search'
+    const section = search ? (sections[p.area] ??= searchText(area(p.area))) : area(p.area)
+    const label = p.site + ' · ' + section
+    if (!p.scope) return label
+    const name = p.scope.slice(p.scope.indexOf(':') + 1)
+    return label + ' · ' + (search && /[^a-z0-9.-]/.test(name) ? searchText(name) : name)
   }
   return {
     language,

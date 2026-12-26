@@ -14,6 +14,8 @@ import { aggregate } from '../../src/insights/store'
 import { exportRows, serialize } from '../../src/insights/export'
 import { identify } from '../../src/insights/context'
 import { prepareAlerts, spent, thresholds } from '../../src/insights/budgets'
+import { searchText } from '../../src/ui/search'
+import { areas } from '../../src/insights/types'
 import { labels } from '../../src/insights/labels'
 import { feedback, formatTime, projection } from '../../src/insights/feedback'
 import type { Delivery, History, Rule, Sample, Segment, Settings } from '../../src/insights/types'
@@ -335,4 +337,20 @@ it('keeps Vietnamese date ranges unambiguous and reads balances in the right ord
   expect(vi.change(5 * minute)).toBe('Lãng phí nhiều hơn 5 phút')
   expect(vi.change(-5 * minute)).toBe('Lãng phí ít hơn 5 phút')
   expect(vi.change(0)).toBe('Không đổi')
+})
+
+it('searches exactly the displayed activity labels in either language, including verified handles', () => {
+  const channel = 'UC' + 'aB'.repeat(11)
+  const handle = identify(new URL('https://youtube.com/@Đức.Trần'), 'channel:@đức.trần')
+  const mixed = identify(new URL('https://youtube.com/channel/' + channel), 'channel:' + channel)
+  expect(handle.verified && mixed.verified).toBe(true)
+  for (const language of ['vi', 'en'] as const) {
+    const copy = labels(language, initialSettings)
+    const pages = areas.map((area) => ({ area, site: 'example.org', verified: false }))
+    for (const page of [...pages, group, handle, mixed]) {
+      expect(copy.page(page, 'search')).toBe(searchText(copy.page(page)))
+    }
+    expect(copy.page(handle, 'search')).toContain('@duc.tran')
+    expect(copy.page(mixed)).toContain(channel)
+  }
 })
