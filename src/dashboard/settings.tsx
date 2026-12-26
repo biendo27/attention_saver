@@ -87,7 +87,6 @@ function WeatherSwitch({ prefs, t, run, close }: Omit<Props, 'findCities'> & { c
   const [denied, setDenied] = useState(false)
   return (
     <div className="ad-location">
-      <p id={notice}>{t('forecastNotice')}</p>
       <label className="ad-switch">
         <input
           type="checkbox"
@@ -106,6 +105,7 @@ function WeatherSwitch({ prefs, t, run, close }: Omit<Props, 'findCities'> & { c
         />
         {t(close ? 'showOnTab' : 'showWeather')}
       </label>
+      <p id={notice}>{t('forecastNotice')}</p>
       {denied && !prefs.showWeather && <p role="alert">{t('forecastDenied')}</p>}
     </div>
   )

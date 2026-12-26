@@ -9,38 +9,42 @@ import { useReport } from './report'
 // The example uses just the configured daily limit, never the browsing diary.
 export function ReminderPreview({ values }: { values: Settings }) {
   const { language, t } = useReport()
-  const [choice, setChoice] = useState(0)
-  const system = choice === 2
+  const [limit, setLimit] = useState(false)
+  const [system, setSystem] = useState(false)
   const budget = values.budgets.find((item) => item.kind === 'all')!
-  const threshold = choice === 1 ? 100 : values.warning
+  const threshold = limit ? 100 : values.warning
   const hit = { budget, threshold, used: thresholdMs(budget, threshold) }
-  const example = pageWarning(
-    hit,
-    choice === 1 ? 'limit' : 'warning',
-    language,
-    values,
-    choice === 1 ? 1 : 0,
-    false,
-  )
+  const example = pageWarning(hit, limit ? 'limit' : 'warning', language, values, limit ? 1 : 0, false)
   const title = t('Reminder preview', 'Xem trước lời nhắc')
   return (
     <section className="ai-preview" aria-label={title}>
       <div className="ai-preview-bar">
         <strong>{title}</strong>
-        <div role="group" aria-label={t('Example', 'Tình huống')}>
-          {[values.warning + '%', '100%', t('System', 'Hệ thống')].map((label, i) => (
-            <button key={label} type="button" aria-pressed={choice === i} onClick={() => setChoice(i)}>
-              {label}
+        <section className="ai-preview-choices">
+          <div role="group" aria-label={t('Channel', 'Kênh')}>
+            <button type="button" aria-pressed={!system} onClick={() => setSystem(false)}>
+              {t('On page', 'Trên trang')}
             </button>
-          ))}
-        </div>
+            <button type="button" aria-pressed={system} onClick={() => setSystem(true)}>
+              {t('System', 'Hệ thống')}
+            </button>
+          </div>
+          <div role="group" aria-label={t('Threshold', 'Mốc cảnh báo')}>
+            <button type="button" aria-pressed={!limit} onClick={() => setLimit(false)}>
+              {values.warning}%
+            </button>
+            <button type="button" aria-pressed={limit} onClick={() => setLimit(true)}>
+              100%
+            </button>
+          </div>
+        </section>
       </div>
       <div className="ai-sample" role="status" aria-atomic="true">
         <span>
           <Bell aria-hidden /> Attention{!system && t(' · Daily budget', ' · Hạn mức hôm nay')}
         </span>
         {system ? (
-          <p>{systemWarning('warning', language, values, 0)}</p>
+          <p>{systemWarning(limit ? 'limit' : 'warning', language, values, limit ? 1 : 0)}</p>
         ) : (
           <>
             {example.headline && <strong>{example.headline}</strong>}

@@ -41,28 +41,36 @@ test('alerts on a measured unfiltered site, survives a restart and opens matchin
   expect(page.url()).toBe(site + '/reel/42')
 })
 
-test('Back to work opens a new tab without changing the current visit or requiring notifications', async ({
-  app,
-}) => {
-  const { tab, context, open } = app
-  const work = 'https://work.example/priority'
-  await setGoal(tab, 'Write a sketch', work)
-  const { settings } = await enable(tab, true, false)
-  await save(tab, { ...settings, warning: 4, budgets: [{ kind: 'all', id: 'daily', value: '', minutes: 1 }] })
-  await context.route(site + '/**', (r) =>
-    r.fulfill({ contentType: 'text/html', body: '<textarea>Unsaved</textarea>' }),
-  )
-  await context.route(work, (r) => r.fulfill({ contentType: 'text/html', body: '<main>Editor</main>' }))
-  const page = await open(site + '/reel/12')
-  await expect(page.locator('attention-insight')).toBeVisible({ timeout: 13000 })
-  const ax = await accessible(page)
-  const [destination] = await Promise.all([context.waitForEvent('page'), ax.click('Back to work')])
-  await expect(destination).toHaveURL(work)
-  await expect(page.locator('textarea')).toHaveValue('Unsaved')
-  await expect.poll(async () => (await ledger(tab)).deliveries[0]?.returned).toBeGreaterThan(0)
-  expect((await ledger(tab)).deliveries).toHaveLength(1)
-  expect((await status(tab)).system).toBe(false)
-})
+for (const trigger of ['button', 'text'])
+  test(`Back to work via ${trigger} preserves the visit without system notifications`, async ({ app }) => {
+    const { tab, context, open } = app
+    const work = 'https://work.example/priority'
+    await setGoal(tab, 'Write a sketch', work)
+    const { settings } = await enable(tab, true, false)
+    await save(tab, {
+      ...settings,
+      warning: 4,
+      budgets: [{ kind: 'all', id: 'daily', value: '', minutes: 1 }],
+    })
+    await context.route(site + '/**', (r) =>
+      r.fulfill({ contentType: 'text/html', body: '<textarea>Unsaved</textarea>' }),
+    )
+    await context.route(work, (r) => r.fulfill({ contentType: 'text/html', body: '<main>Editor</main>' }))
+    const page = await open(site + '/reel/12')
+    await expect(page.locator('attention-insight')).toBeVisible({ timeout: 13000 })
+    const ax = await accessible(page)
+    const box = await page.locator('attention-insight').boundingBox()
+    expect(box).toBeTruthy()
+    const [destination] = await Promise.all([
+      context.waitForEvent('page'),
+      trigger === 'button' ? ax.click('Back to work') : page.mouse.click(box!.x + 70, box!.y + 65),
+    ])
+    await expect(destination).toHaveURL(work)
+    await expect(page.locator('textarea')).toHaveValue('Unsaved')
+    await expect.poll(async () => (await ledger(tab)).deliveries[0]?.returned).toBeGreaterThan(0)
+    expect((await ledger(tab)).deliveries).toHaveLength(1)
+    expect((await status(tab)).system).toBe(false)
+  })
 test('an exception never follows a verified group into a member page, a shared post or Reels', async ({
   app,
 }) => {

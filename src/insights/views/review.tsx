@@ -249,16 +249,16 @@ export function Review() {
         {!!rows.length &&
           link(
             t('Focus interruptions', 'Gián đoạn khi tập trung'),
-            stats.focusCount + ' · ' + time(stats.focusMs),
+            stats.focusCount ? stats.focusCount + ' · ' + time(stats.focusMs) : t('None', 'Không có'),
             stats.interruptions,
           )}
         {!!rows.length &&
           link(
             t(
-              'Wasted after the first confirmed page alert each day',
-              'Lãng phí sau lần đầu trang hiện cảnh báo trong ngày',
+              'Time wasted after each day’s first on-page alert',
+              'Lãng phí sau cảnh báo đầu ngày trên trang',
             ),
-            shown.length ? time(after) : '—',
+            shown.length ? time(after) : t('No page alerts', 'Chưa có cảnh báo trên trang'),
             extra,
           )}
         {link(
@@ -333,7 +333,7 @@ export function Review() {
             )}
           </p>
           <p>
-            {t('Clicked Back to work', 'Bấm Quay lại làm việc')} · {clicked.length} / {shown.length} ·{' '}
+            {t('Return clicks', 'Lượt chọn quay lại')} · {clicked.length} / {shown.length} ·{' '}
             {percent(clicked.length, shown.length)}
           </p>
           <p>

@@ -37,6 +37,7 @@ export function showNotice(
  header,footer{display:flex;gap:8px;align-items:center;justify-content:space-between}
  header{font-size:13px;color:#c1e1d7;margin:-8px -9px 4px 0}header span{flex:1}
  strong{font-size:21px;letter-spacing:-.45px;line-height:1.26;display:block;text-wrap:balance}
+ :host(:not([data-native-player])) :is(strong,div,p){cursor:pointer}
  strong:empty{display:none}
  div{margin-top:8px;color:#ecf4f0;font-size:15px;line-height:1.45;text-wrap:pretty}
  div:empty{display:none}
@@ -70,8 +71,8 @@ export function showNotice(
     const el = document.createElement('button')
     el.type = 'button'
     el.textContent = text
-    el.addEventListener('click', async (event) => {
-      if (!event.isTrusted) return
+    const activate = async (event: MouseEvent) => {
+      if (!event.isTrusted || el.disabled || host.hasAttribute('data-native-player')) return
       event.stopPropagation()
       if (action === 'dismiss') {
         // Hide immediately, but keep the document proof until the worker
@@ -97,7 +98,11 @@ export function showNotice(
         el.disabled = false
         el.textContent = vi ? 'Thử lại' : 'Retry'
       }
-    })
+    }
+    el.addEventListener('click', activate)
+    if (action === 'work') {
+      for (const part of [headline, detail, fact]) part.addEventListener('click', activate)
+    }
     return el
   }
   const close = button('×', 'dismiss')

@@ -66,7 +66,15 @@ it('keeps lock screen copy independent of amounts and offers a factual fallback'
       for (const variant of [0, 1]) {
         const message = systemWarning(kind, language, { intensity: 5, profanity: true }, variant)
         expect(message).not.toMatch(/\d|https?:|facebook|youtube|\{.+\}/i)
+        expect(message).not.toMatch(/click|tap to|bấm|nhấn|chạm để/i)
         expect(message.length).toBeLessThanOrEqual(155)
+      }
+    }
+    for (const intensity of [0, 1, 2, 3, 4, 5]) {
+      for (const profanity of [true, false]) {
+        const message = systemWarning('warning', language, { intensity, profanity }, 0)
+        expect(message).not.toMatch(/click|tap to|bấm|nhấn|chạm để/i)
+        if (intensity < 5 || !profanity) expect(message).not.toMatch(/fuck|shit|mày|loser|chó/i)
       }
     }
     const facts = systemWarning('warning', language, { intensity: 0, profanity: true }, 0)

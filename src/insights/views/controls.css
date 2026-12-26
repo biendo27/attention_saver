@@ -279,6 +279,20 @@
   gap: var(--ui-space);
   margin-bottom: var(--ui-space);
 }
+.ai .ai-preview-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.ai .ai-preview-choices div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ai .ai-preview-choices button {
+  flex: 1 1 auto;
+  padding-inline: 6px;
+}
 .ai .ai-preview-bar div {
   background: var(--ai-shade);
   border-radius: var(--ai-radius);

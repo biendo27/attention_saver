@@ -100,10 +100,12 @@ export function pageWarning(
     return {
       headline,
       detail: vi
-        ? 'Vượt ' + over + ' rồi. Mày còn định phá hạn mức đến bao giờ? Đóng mẹ tab này. Quay lại làm ngay.'
+        ? 'Vượt ' +
+          over +
+          ' rồi. Mày đặt giới hạn để tự phá à, thằng chó rách? Dẹp mẹ nó. Làm việc chính ngay!'
         : 'You’re ' +
           over +
-          ' over budget. How much more will you throw away? Close the fucking tab. Get to work.',
+          ' over budget. Set a limit just to break it, you fucking loser? Shut this down. Get to work.',
     }
   }
   return { headline, detail: fallback }
@@ -113,8 +115,5 @@ export function pageWarning(
 export function systemWarning(kind: Situation, language: Language, tone: Tone, variant: number) {
   const vi = language === 'vi'
   const line = feedback(kind, language, tone, variant)
-  return (
-    (line || (vi ? 'Đến mốc cảnh báo.' : 'Budget threshold reached.')) +
-    (vi ? ' Bấm để quay lại.' : ' Click to return to work.')
-  )
+  return line || (vi ? 'Đến mốc cảnh báo.' : 'Budget threshold reached.')
 }

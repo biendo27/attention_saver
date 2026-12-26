@@ -34,32 +34,32 @@ export type Context =
 const prompts = {
   warning: [
     [
-      'How much of your life are you prepared to piss away? Get back to work now.',
-      'Mày còn định ném bao nhiêu thời gian cuộc đời vào đống rác này? Quay lại việc chính ngay.',
+      "You're trading your life for this shit. How much more, you fucking loser? Get back to work.",
+      'Mày đang bán rẻ đời mình cho đống rác này đấy, thằng chó rách. Dẹp mẹ nó. Làm việc chính ngay!',
     ],
     [
-      'You’re close to the limit. Is this shit worth the rest? Shut it down.',
-      'Sắp chạm hạn mức rồi. Cái đống này đáng để mày đốt nốt thời gian còn lại à? Dẹp mẹ nó đi.',
+      "One more scroll? That's your fucking life you're burning. Get back to work, you dumbass.",
+      'Lướt thêm tí nữa à? Thứ mày đang đốt là đời mày đấy, thằng ngu. Dẹp mẹ nó. Làm việc chính ngay!',
     ],
   ],
   limit: [
     [
-      'You set a fucking limit. Are you going to break it yourself? Get back to work.',
-      'Hết hạn mức. Mày đặt ra để chính tay mày phá à? Đóng cái tab chó chết này. Làm việc chính ngay.',
+      "Time's up. You set the fucking limit. Keep your damn word, you loser. Get to work.",
+      'Hết hạn mức. Chính mày đặt ra đấy. Giữ lấy lời mình đi, thằng chó rách. Quay lại làm ngay!',
     ],
     [
-      'That’s your limit. How far past it will you go for this shit? Stop now.',
-      'Hết hạn mức rồi. Mày định vượt bao nhiêu nữa vì cái thứ chó rách này? Dừng ngay.',
+      'Limit hit. Gonna waste more of your life on this bullshit, you fucking loser? Get to work.',
+      'Hết hạn mức rồi. Mày định cúng nốt cả ngày cho đống rác này à, thằng loser chó rách? Làm ngay!',
     ],
   ],
   return: [
     [
-      'Back again. What the hell will another visit finish for you? Close this tab and finish one thing.',
-      'Lại mở đúng chỗ này. Thêm một lần nữa thì xong được cái đéo gì? Đóng tab. Làm xong một việc.',
+      'Back here again? What the fuck did you expect to finish here? Break the loop and get to work.',
+      'Lại mò về đây. Mày định làm xong cái đéo gì ở đây hả thằng chó rách? Dứt ra. Quay lại việc chính!',
     ],
     [
-      'Same place, more time gone. What makes this visit worth it? Break the damn loop. Get to work.',
-      'Lại chỗ cũ, lại mất giờ. Lần này có cái đéo gì đáng để quay lại? Dứt ra. Làm việc chính ngay.',
+      'Same place. More time gone. How many laps around this shit do you need, you loser? Get to work.',
+      'Lại chỗ cũ, lại phí giờ. Mày định chạy lòng vòng đến bao giờ hả thằng ngu? Làm việc chính ngay!',
     ],
   ],
   afterReview: [
@@ -84,12 +84,12 @@ const prompts = {
   ],
   goal: [
     [
-      'You picked a goal. Is this shit more important? Get back to your goal and finish the next step.',
-      'Mày chọn mục tiêu hôm nay rồi. Cái đống này quan trọng hơn à? Quay lại làm cho xong bước tiếp theo.',
+      "You picked a goal. Now you're ditching it for this shit? Finish the next step, you fucking loser.",
+      'Mục tiêu tự tay mày chọn mà mày bỏ đấy vì mấy việc chó rách này à? Làm cho xong bước tiếp theo ngay!',
     ],
     [
-      'What gets your next ten minutes, your goal or this crap? Open the work. Start now.',
-      'Mười phút tới dành cho mục tiêu hay cho mấy việc chó rách này? Mở việc chính ra. Làm ngay.',
+      'Your goal or another hit of this garbage? Make up your fucking mind and start working.',
+      'Mục tiêu của mày hay đống rác này? Đừng hứa suông nữa, thằng chó rách. Bắt tay vào làm ngay!',
     ],
   ],
   focusReview: [
@@ -104,12 +104,12 @@ const prompts = {
   ],
   focus: [
     [
-      'Your Focus timer is running. Is this what you set it for? Close the damn tab and do the work.',
-      'Đồng hồ tập trung vẫn chạy. Mày bật nó để làm mấy việc chó rách này à? Đóng tab, làm việc chính ngay.',
+      'Your Focus timer is running. Is the clock doing all the fucking work? Get back to it, you loser.',
+      'Đồng hồ tập trung đang chạy. Mày tính để nó làm hộ luôn à, thằng chó rách? Quay lại làm ngay!',
     ],
     [
-      'The clock keeps moving. Is your work moving too? Get the fuck back to your task.',
-      'Đồng hồ cứ chạy. Việc của mày có chạy theo không? Dẹp mẹ cái tab này. Quay lại làm ngay.',
+      "You set aside time to focus and you're spending it on this shit? Get back to the damn task.",
+      'Mày dành riêng giờ tập trung để làm mấy việc chó rách này à? Tắt mẹ nó. Làm tiếp việc đang dở!',
     ],
   ],
   review: [
@@ -134,12 +134,12 @@ const prompts = {
   ],
   after: [
     [
-      'A warning came up. You’re still losing time. How much more will you give this crap? Get back to work.',
-      'Đã có cảnh báo mà mày vẫn mất thêm thời gian. Còn định ném bao nhiêu vào cái đống này? Dừng mẹ lại.',
+      'Already warned. Still burning your life on this shit? Get back to work, you fucking loser.',
+      'Cảnh báo rồi mà mày vẫn ném thời gian vào đống rác này à, thằng chó rách? Quay lại làm ngay!',
     ],
     [
-      'The first warning didn’t stop the clock. What will? Close the fucking tab and get to work.',
-      'Cảnh báo lần trước đéo dừng được đồng hồ. Mày còn chờ gì? Đóng tab. Bắt tay vào việc chính ngay.',
+      "How many fucking warnings will it take? You're still losing time. Shut this down and work.",
+      'Cần bao nhiêu lần nhắc nữa hả thằng loser? Mày vẫn đang đốt đời mình đấy. Dẹp mẹ nó. Làm ngay!',
     ],
   ],
 } as const
