@@ -1,4 +1,4 @@
-import { memo, useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { memo, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { Search, X } from 'lucide-react'
 import type { Language, Quote } from '../core/contracts'
 import { PageControls } from '../ui/page-controls'
@@ -87,32 +87,40 @@ export function QuoteRows({
     setOffset(start)
     if (list.current) list.current.scrollTop = 0
   }
+  // Move focus as the rows are committed. Waiting for the next paint can
+  // steal a keystroke from a search that started just after a deletion.
+  const [target, setTarget] = useState<{ index: number } | { slot: number }>()
+  useLayoutEffect(() => {
+    if (!target || !list.current) return
+    if ('index' in target) {
+      list.current
+        .querySelector<HTMLTextAreaElement>('[data-quote-index="' + target.index + '"] textarea')
+        ?.focus()
+      return
+    }
+    const rows = list.current.querySelectorAll('textarea')
+    const next =
+      rows[Math.min(target.slot, rows.length - 1)] ??
+      search.current ??
+      list.current.parentElement?.querySelector<HTMLButtonElement>('.af-add button')
+    next?.focus()
+  }, [target])
   function reveal(index: number) {
     setMatches(undefined)
     setQuery('')
     page(index - (index % size))
-    requestAnimationFrame(() =>
-      list.current
-        ?.querySelector<HTMLTextAreaElement>('[data-quote-index="' + index + '"] textarea')
-        ?.focus(),
-    )
+    setTarget({ index })
   }
   useImperativeHandle(ref, () => ({ reveal }))
   const change = useCallback<Update>(
     (index, q) => {
+      if (!q && list.current) {
+        const slot = [...list.current.children].findIndex(
+          (item) => item.getAttribute('data-quote-index') === String(index),
+        )
+        setTarget({ slot })
+      }
       update(index, q)
-      if (q || !list.current) return
-      const position = [...list.current.children].findIndex(
-        (item) => item.getAttribute('data-quote-index') === String(index),
-      )
-      requestAnimationFrame(() => {
-        const rows = list.current?.querySelectorAll('textarea')
-        if (rows?.length) rows[Math.min(position, rows.length - 1)]?.focus()
-        else
-          (
-            search.current ?? list.current?.parentElement?.querySelector<HTMLButtonElement>('.af-add button')
-          )?.focus()
-      })
     },
     [update],
   )

@@ -84,3 +84,28 @@ test('a full quote collection stays editable across pages, searches and imports'
   await expect(fresh.getByText('Reading (1998)')).toBeVisible()
   expect((await state(fresh)).quotes.lists[0].quotes).toEqual(expected)
 })
+test('removing a quote never takes back focus from a new search before the next paint', async ({ app }) => {
+  const page = await app.open('newtab.html#quotes')
+  await button(page, 'New list').click()
+  const csv = Array.from({ length: 24 }, (_, i) => 'Line ' + (i + 1) + ',Author')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'lines.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv.join('\n')),
+  })
+  const search = page.getByRole('searchbox', { name: 'Find a quote or author' })
+  await search.fill('Line 2')
+  await button(page, 'Remove 2').evaluate(async (node: HTMLButtonElement) => {
+    const field = node.closest('dialog')!.querySelector<HTMLInputElement>('input[type=search]')!
+    // Move back to search in the same frame, as on a busy device.
+    node.click()
+    await Promise.resolve()
+    field.focus()
+    await new Promise(requestAnimationFrame)
+  })
+  await expect(search).toBeFocused()
+  await page.keyboard.press('End')
+  await page.keyboard.type('4')
+  await expect(page.getByLabel('Quote 23', { exact: true })).toHaveValue('Line 24')
+  await expect(page.locator('dialog textarea')).toHaveCount(1)
+})
