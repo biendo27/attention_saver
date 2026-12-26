@@ -1,5 +1,5 @@
 import { resolve } from 'node:path'
-import { test, expect, accessible, capture, protect, setGoal, state } from './browser'
+import { test, expect, accessible, capture, nativeKeys, protect, setGoal, state } from './browser'
 import { expectLocked, player } from './facebook'
 import { enable, ledger, restart, rule, save, site, status, team } from './insights-support'
 
@@ -234,6 +234,27 @@ test('a verified source in the real popup can change filtering without pinning a
     return selections
   })
   expect(initial).toEqual(['', 'inherit', 'inherit'])
+  if (await tab.evaluate(() => CSS.supports('appearance', 'base-select'))) {
+    const picker = () =>
+      tab.evaluate(() => {
+        const doc = chrome.extension.getViews({ type: 'popup' })[0]?.document
+        return {
+          open: !!doc?.querySelector('select:open'),
+          focus: doc?.activeElement?.localName,
+          feed: doc?.querySelector<HTMLInputElement>('[name=feed]:checked')?.value,
+        }
+      })
+    await tab.evaluate(() =>
+      chrome.extension
+        .getViews({ type: 'popup' })[0]
+        .document.querySelector<HTMLSelectElement>('.quick-rule select')!
+        .focus(),
+    )
+    nativeKeys('space')
+    await expect.poll(async () => (await picker()).open).toBe(true)
+    nativeKeys('Escape')
+    await expect.poll(picker).toEqual({ open: false, focus: 'select', feed: 'off' })
+  }
   const layout = await tab.evaluate(async () => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0]
     const doc = popup.document

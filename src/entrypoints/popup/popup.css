@@ -393,18 +393,34 @@ p {
 .daily-usage progress {
   width: 100%;
   display: block;
-  margin-top: 6px;
-  height: 8px;
+  margin-top: 8px;
+  height: 6px;
   accent-color: var(--ui-accent);
 }
-.daily-usage progress[data-warning='true'] {
-  accent-color: var(--ui-danger);
+@media (forced-colors: none) {
+  .daily-usage progress {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    color: var(--ui-accent);
+  }
+  .daily-usage progress[data-warning='true'] {
+    color: var(--ui-danger);
+  }
+  .daily-usage progress::-webkit-progress-bar {
+    background: var(--ui-subtle);
+  }
+  .daily-usage progress::-webkit-progress-value {
+    border-radius: 999px;
+    background: currentColor;
+  }
 }
 .quick-rule form > label {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 12px;
   font-size: var(--ui-small);
 }
 .quick-rule .by-category {

@@ -118,9 +118,13 @@ select option {
   }
   @media (max-width: 480px) {
     /* Leave room for the dialog's inset and menu shadow at both edges. */
-    :is(.ad-dialog, .quick-rule) select::picker(select) {
+    .ad-dialog select::picker(select) {
       min-width: min(max(anchor-size(width), 176px), 100vw - 56px);
       max-width: calc(100vw - 56px);
+    }
+    .quick-rule select::picker(select) {
+      width: anchor-size(width);
+      min-width: 0;
     }
   }
 }

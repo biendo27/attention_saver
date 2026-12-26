@@ -27,6 +27,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
   const [draft, setDraft] = useState<{ base: PopupContext; rule: Rule }>()
   const [undo, setUndo] = useState<{ rule: Rule; revision: number; page: PopupContext['page'] }>()
   const [busy, setBusy] = useState(false)
+  const [picker, setPicker] = useState(0)
   const edit = useRef<HTMLButtonElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const restoreFocus = useRef<HTMLElement | null>(null)
@@ -42,7 +43,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
     if (document.activeElement !== document.body && document.activeElement !== previous) return
     const target = previous.isConnected ? previous : (form.current?.querySelector('select') ?? edit.current)
     target?.focus()
-  }, [busy, draft])
+  }, [busy, draft, picker])
   const [error, setError] = useState<'conflict' | 'failed'>()
   useEffect(() => {
     let live = true
@@ -246,7 +247,16 @@ export function QuickRule({ language, revision }: { language: Language; revision
             if (e.key === 'Escape' && !e.defaultPrevented && !busy) {
               e.preventDefault()
               e.stopPropagation()
-              cancel()
+              if (e.repeat) return
+              const open =
+                CSS.supports('selector(select:open)') &&
+                e.currentTarget.querySelector<HTMLSelectElement>('select:open')
+              if (open) {
+                // The native toolbar closes on an unhandled Escape. Remount
+                // the controlled fields to dismiss only the picker.
+                restoreFocus.current = open
+                setPicker((id) => id + 1)
+              } else cancel()
             }
           }}
           onSubmit={(e) => {
@@ -255,6 +265,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
           }}
         >
           <RuleFields
+            key={picker}
             inlineControls
             disabled={busy}
             rule={draft.rule}
