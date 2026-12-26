@@ -27,6 +27,8 @@ Open `chrome://extensions/`, enable **Developer mode**, choose **Load unpacked**
 
 [Check CI runs](https://github.com/biendo27/attention_saver/actions/workflows/ci.yml) or run `make help` to see local checks and release commands. Start with the [development guide](docs/development.md) and [branch and release workflow](docs/development.md#branches-and-releases). For bug reports, include Chrome and Attention versions and steps using sample data. Leave out goals, browsing history, private links and profile exports.
 
+Follow the [community guidelines](docs/CODE_OF_CONDUCT.md). Use a PR title like `fix(feeds): preserve subscriptions` or `docs: clarify setup`. See the [accepted title types](.github/workflows/pr-title.yml).
+
 ## License
 
 Copyright © 2026 Attention contributors. The original Attention code is licensed under the [GNU GPL version 3 or any later version](LICENSE) (`GPL-3.0-or-later`). It comes without warranty. See [credits and licenses](docs/credits.md) for third-party terms, including photographs, fonts and quotes.

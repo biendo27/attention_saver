@@ -1,0 +1,20 @@
+name: PR title
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions: {}
+jobs:
+  title:
+    name: Conventional PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check type, optional scope and description
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|release)(\([a-zA-Z0-9._/-]+\))?!?: [^[:space:]]'
+          if ! [[ "$TITLE" =~ $pattern ]]; then
+            echo "::error::Use a title like fix(feeds): preserve subscriptions or docs: clarify setup"
+            exit 1
+          fi
