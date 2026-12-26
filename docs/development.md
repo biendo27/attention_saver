@@ -202,7 +202,7 @@ Once an eligible account outside the publisher team can install the published it
 - **Browser.** On Linux, install Xvfb, xauth, xdotool and Chromium's system libraries. Use `PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium --no-shell` to install Chromium while preserving other cached versions. Run `pnpm e2e` after a production build or `ATTENTION_BUNDLE=release/attention pnpm e2e` after packaging.
 - **Public sites.** Opt in to network access with `pnpm test:live`. The [live suite](../tests/public/live.spec.ts) checks public pages and looks up a sample city. Inspect each `Public` line for HTTP failures, login walls, missing regions and misplaced cards even if the run succeeds. Follow the [manual checks](./README.md#check-filtering-on-your-own-account) for signed-in layouts.
 
-The [browser harness](../tests/e2e/browser.ts) uses temporary profiles, real permission prompts and an [isolated display](../scripts/test-browser.sh). The [Playwright configuration](../playwright.config.ts) runs one worker. Ordinary tests block DNS and supply local pages, so a passing fixture cannot establish the current layout of a live site. Allow the real-time video waits and Pomodoro checks to finish.
+The [browser harness](../tests/e2e/browser.ts) uses temporary profiles, real permission prompts and an [isolated display](../scripts/test-browser.sh). Install `dbus-run-session` to isolate Chrome's lock detection and notifications from your desktop during tests. The [Playwright configuration](../playwright.config.ts) runs one worker. Ordinary tests block DNS and supply local pages, so a passing fixture cannot establish the current layout of a live site. Allow the real-time video waits and Pomodoro checks to finish.
 
 Set `CHROMIUM_PATH` for a compatible Chrome for Testing executable or `ATTENTION_SCREENSHOTS` for a private output directory. Review screenshots for sensitive data before sharing.
 
@@ -212,11 +212,13 @@ Run the [performance suite](../playwright.performance.config.ts) separately from
 
 ```sh
 ak host gate -- pnpm build
-ak host gate -- env ATTENTION_BUNDLE="$previous" pnpm e2e --config playwright.performance.config.ts
+ak host gate -- env ATTENTION_BUNDLE="$previous" pnpm e2e --config playwright.performance.config.ts tests/performance/views.spec.ts tests/performance/scroll.spec.ts
 ak host gate -- env ATTENTION_BUNDLE="$candidate" ATTENTION_PREVIOUS="$previous" pnpm e2e --config playwright.performance.config.ts
 ```
 
 Set `previous` and `candidate` to absolute unpacked directories. The optional upgrade test reopens a disposable profile after clearing its service worker cache to avoid the command-line loader reusing an obsolete worker. It keeps extension storage and grants. The other checks print JSON samples for startup, editing, saves and scrolling. The three idle and scroll measurements are document query count, script milliseconds and layout milliseconds. Compare medians and p95, keeping warm and cold starts separate.
+
+To compare two builds that both include Insights, run [the report benchmarks](../tests/performance/insights.spec.ts) against each unpacked directory. The fixture holds 9,000 segments and 360 alert records across 90 local dates. `HISTORY` logs query, page, search and receipt counts. `REVIEW` times the first visit in each of 20 fresh tabs and a repeat visit in each tab with a 4× renderer slowdown. It counts two animation frames after layout and reports the longest observed main-thread task. The browser and worker can already be warm. These local samples do not measure a physical input event or a cold browser start.
 
 ## State, privacy and time
 

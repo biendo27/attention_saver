@@ -93,7 +93,7 @@ Use **Settings → Rules** for finer control. A manual label wins, followed by a
 
 ### Understand alerts and reviews
 
-**Patterns** shows when time was lost, site transitions, repeat visits and reasons you supplied. Missing answers stay unknown. **Review** shows a day or a completed week. The default reminder is at 8 p.m. local time, with a weekly check on Sunday. A dot on the extension icon signals a review. Comparisons require matching measurement rules and data on each day. When a day is incomplete because tracking started, stopped, changed scope or lost data, Attention omits comparisons and weekly projections that need it. Deleting part of a day has the same effect. Eight-hour workdays and a repeated week are illustrations based on measured time.
+**Patterns** shows when time was lost, site transitions, repeat visits and reasons you supplied. Missing answers stay unknown. In **Review**, the period picker offers **Last 7 full days** (ending yesterday) and **Previous week** (Monday through Sunday), as well as individual dates and custom ranges. When a comparison offers **View evidence**, the timeline shows each period’s subtotal and a route back to the review. The default reminder is at 8 p.m. local time, with a weekly check on Sunday. A dot on the extension icon signals a review. Comparisons require matching measurement rules and data on each day. When a day is incomplete because tracking started, stopped, changed scope or lost data, Attention omits comparisons and weekly projections that need it. Deleting part of a day has the same effect. Eight-hour workdays and a repeated week are illustrations based on measured time.
 
 An on-page alert can open the supporting activity. **Back to work** opens your current work link, goal or goal editor in a new tab. A click and a measured return are separate. A return requires observing the matching work link within five minutes. Chrome can accept a system notification while Do Not Disturb delays its display. Attention cannot tell whether you read it.
 
@@ -113,7 +113,7 @@ When a forecast fails, Attention can show the last reading for that city and its
 
 ## Filter feeds
 
-In the toolbar popup, select **Choose sites to filter** or the current filtering status. Turn on a site and grant access when Chrome asks. If the popup closes during the prompt, reopen it to check the status. Open [Customize feed sections](./images/1.6.0/filters.png) to select the parts of each site to hide. You can also use **Settings** and then **Feed filters & quotes** on a new tab.
+In the toolbar popup, select **Choose sites to filter** or the current filtering status. Turn on a site and grant access when Chrome asks. If the popup closes during the prompt, reopen it to check the status. Select the filtering status again to return to the popup shortcuts. Open [Customize feed sections](./images/1.6.0/filters.png) to select the parts of each site to hide. You can also use **Settings** and then **Feed filters & quotes** on a new tab.
 
 - The mountain background on feed reminders changes at 5 a.m., 11 a.m., 5 p.m. and 8 p.m. local time. The scenery is drawn on your device. Turn on reduced motion in your operating system to stop the animation.
 - **Back to work** on a reminder takes you to the work link or your goal. If you have no active goal, it opens the goal editor.
@@ -133,6 +133,8 @@ When the wait ends, choose **Watch this video**. Opening the comments panel on t
 Select the quote on a new tab, or press **Alt + Q** on a filtered feed. You can skip or hide a line. Open [Quotes](./images/1.6.1/quotes.png) from the toolbar popup to restore hidden lines, turn off the built-in collection or add your own list. The **Quotes** switch in new-tab settings only controls the line on the new tab. Changing quote lists leaves Facebook’s video warning in place.
 
 Built-in feed prompts can reflect an active session, an unfinished goal or repeat visits. On the fifth visit to the same feed site within ten minutes, the visit count takes priority. Returning from another page on the site can count as a new visit. Switching tabs or asking for another quote does not. The examples of activities in the prompts are prewritten.
+
+In lists of more than 20 quotes, search by quote or author across all pages. Vietnamese searches work with or without accents. Edits stay in the draft as you change pages. If a row no longer matches, it stays visible until you change or clear the search. Follow the empty quote link to find a missing line before saving.
 
 To import a list, choose **New list**, name it, select **Import CSV** and use a UTF-8 file with `text,author` columns. Review the rows and choose **Save list**. Use **List options** to export a list. Your own quotes keep their original language. If another tab changes the same list, export your draft as CSV before reopening the saved list. [Sources and translations](./credits.md#quotations)
 
