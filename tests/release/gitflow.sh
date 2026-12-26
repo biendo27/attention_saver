@@ -49,6 +49,9 @@ cp "$policy" scripts/
 export RUNNER_TEMP=$repo GITHUB_STEP_SUMMARY=$repo/summary GITHUB_SERVER_URL=https://example.invalid GITHUB_RUN_ID=1
 gh() {
   if [[ $2 == --paginate ]]; then
+    if [[ ${MISSING:-} == true ]]; then
+      printf '3\tdevelop\t%s\tfeature/missing\t%040d\towner/repo\n' "$dev" 0
+    fi
     printf '1\tdevelop\t%s\twrong\t%s\towner/repo\n' "$dev" "$feature"
     printf '2\tdevelop\t%s\tfeature/editor\t%s\towner/repo\n' "$dev" "$feature"
   else
@@ -60,6 +63,13 @@ export -f gh
 bash "${policy%/*}/check-pull-requests.sh"
 test "$(wc -l <statuses)" = 1
 grep -q 'state=failure' statuses
+POLICY_HEAD=$dev bash "${policy%/*}/check-pull-requests.sh"
+test "$(wc -l <statuses)" = 1
+POLICY_HEAD=$feature bash "${policy%/*}/check-pull-requests.sh"
+test "$(wc -l <statuses)" = 2
+if MISSING=true bash "${policy%/*}/check-pull-requests.sh" >"$repo/log" 2>&1; then exit 1; fi
+grep -q 'Cannot fetch PR #3' "$repo/log"
+test "$(wc -l <statuses)" = 4
 
 git update-ref refs/remotes/origin/main "$hotfix"
 check deny develop "$dev" feature/editor "$feature"

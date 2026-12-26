@@ -42,22 +42,45 @@ git push -u origin HEAD
 gh pr create --draft --base develop
 ```
 
-Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. The [Branch policy workflow](../.github/workflows/gitflow.yml) refreshes open PRs when CI is requested and completed. If two PRs share a commit and one blocks the other, close the invalid PR and run `gh workflow run gitflow.yml --ref develop` to refresh. Run `bash tests/release/gitflow.sh` to check branch policy offline.
+Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. The [Branch policy workflow](../.github/workflows/gitflow.yml) checks PRs sharing a head when CI is requested. Target pushes, daily reconciliation and manual dispatch refresh all open PRs. The trusted script comes from main, so the head filter takes effect after its production release. If two PRs share a commit and one blocks the other, close the invalid PR and run `gh workflow run gitflow.yml --ref develop` to refresh. Run `bash tests/release/gitflow.sh` to check branch policy offline.
 
 ### Choose CI coverage
 
 The [CI workflow](../.github/workflows/ci.yml) runs a separate **Draft verification** check. Mark the PR ready to request **Verify extension** on the merge result. Editing a title or description leaves any running verification alone. Changing the target branch requests a fresh check.
 
 - On develop, [scope selection](../scripts/ci-scope.sh) checks both sides of renames. Documentation and community changes get local link and configuration checks. Pages changes also render the privacy policy with Pandoc and check both pages at mobile and desktop widths in Chrome.
-- Other develop drafts run the tooling checks, unit tests and ZIP verification. Ready PRs and develop pushes also run the browser suite for those changes. Unrecognized files default to extension coverage.
-- Apply `full-ci` to a draft or ready PR for a full run with downloadable packages and Store previews. Remove it before the next push to restore automatic selection. Draft results never replace the Ready check.
-- Production, release targets, tags and manual runs retain full verification. Live checks remain opt-in. If verification fails on a version bump, retry the original run after resolving a transient failure. A same-version follow-up push cannot publish that missed release. A code fix needs a new authorized version.
+- Changes confined to PR titles, labels or dependency branch automation run workflow and policy checks. Other develop drafts run tooling checks, unit tests and ZIP verification. A ready PR or develop push also gets browser coverage. New test files, changes to the selector, mixed changes and unknown dependencies default to the full suite.
+- A narrow [allowlist](../scripts/ci/impact.py) covers dashboard styles, video, quote data and [specific dependency updates](../scripts/ci/dependency.rb). CI builds the base in isolation and compares extracted file hashes. Only a tool update with an unchanged package can omit the browser suite. Unexpected outputs, lifecycle changes or new dependency edges restore full coverage. Dependabot groups low-risk minor and patch releases by purpose. A grouped change that cannot be classified runs the full suite.
+- Each runner checks the same ZIP and verifies the exact Playwright IDs assigned to it. Skipped, missing, retried and duplicate tests fail verification. Apply `full-ci` to request all tests, the packages and Store previews. Remove it before the next push to restore automatic selection.
+- A develop merge always rebuilds the ZIP for product changes. It can reuse [PR evidence](../scripts/ci/evidence.py) only for eligible same-repository merges with matching parents, tree, inventory, toolchain and selected tests. A first-attempt green ready check must be less than 24 hours old. Missing evidence triggers fresh tests. CI never executes a downloaded PR artifact with write permissions.
+- Main, release targets, tags and manual runs retain full verification. Live checks remain opt-in. Retry the original run after transient failures on a version bump. A same-version push cannot publish a missed release. Code fixes require another authorized version.
+
+### Run the checks locally
+
+Run `make help` to see every target. Install Python 3.10+, Ruby, jq, ShellCheck and Bash alongside the build tools. Use actionlint 1.7.12 for `make ci-lint`. CI verifies the download checksum and ignores only the unsupported concurrency queue key. Use Chrome and Pandoc for `make pages`.
+
+| Command | Purpose |
+| --- | --- |
+| `make community`, `make pages` | Check local links, issue forms and rendered pages |
+| `make ci-lint ci-rules` | Lint workflows and test shell, Store and Gitflow behavior offline |
+| `make setup ci-quick` | Include Playwright discovery, format, types, unit tests and ZIP checks |
+| `make ci-scope BASE=origin/develop` | Preview the coverage tier for committed changes |
+| `make package ci-plan BASE=origin/develop` | Generate a local browser plan from a clean checkout without remote evidence |
+| `make ci-browser` | Install Chromium and any missing Xvfb tools on Ubuntu |
+| `make ci-shard SHARD=1/2 PLAN=browser-plan.json` | Run one of two planned shards. Repeat with 2/2. Omit PLAN for all specs. |
+| `make ci`, `make candidate` | Run the full suite serially, optionally including Store screenshots |
 
 ### Measure browser performance
 
-Apply `benchmark-ci` to a PR or dispatch [Browser benchmark](../.github/workflows/benchmark.yml) on demand. It tests the same ZIP on three isolated runners, once serially and once split across two shards. The benchmark cannot publish. Leave regular verification serial until matched runs show at least a 25% median wall-time reduction with the same inventory and no increase in failures.
+Use `make ci-times RUNS="123 456"` for job and browser seconds, status and attempt. Omit RUNS for recent history. `make ci-health` summarizes failures, retries, median and p95 duration, queue time and runner seconds. These reports require an authenticated GitHub CLI. Scheduled CI also reports trends and runs the full inventory on a changed develop commit. A failed scheduled check disables selective coverage and reuse until the next successful audit.
 
-Run `bash scripts/ci-times.sh` with GitHub Actions run IDs, or omit IDs for recent CI history. Columns are run ID, job, result, job seconds, browser seconds and attempt. Compare serial duration to the slower shard and include setup and queue differences when assessing the whole workflow. Sum both runner durations to assess resource use. Check the logs of reruns for intermittent failures.
+Use `make benchmark` on a pushed branch or apply `benchmark-ci` to compare one through four runners on one ZIP. `make benchmark-history` or the `benchmark-history` PR label uses five first-parent revisions and 50 browser jobs. The [benchmark](../.github/workflows/benchmark.yml) cannot publish. Use `make benchmark-report RUN=123` for matched first-attempt results. Compare the longest job per revision against serial, and the sum of runner seconds for cost. Queue delays are separate.
+
+Set repository variable `CI_SERIAL=true` to force full serial checks. Limit parallelism with `CI_MAX_SHARDS` from 1 to 4. Set `CI_SELECTIVE=off`, `CI_REUSE=off` or `CI_TIMINGS=off` to disable impact selection, post-merge reuse or adaptive timing weights independently. Remove overrides to restore defaults.
+
+### Configure bot branches
+
+The default back-merge uses the workflow token. Check the run summary for approvals. To trigger downstream runs automatically, install a GitHub App limited to this repository with Contents and Pull requests read/write. Set the Actions variable `CI_APP_CLIENT_ID` and secret `CI_APP_PRIVATE_KEY` for the installation token action. Keep ruleset bypass disabled. With the App configured, a develop version change can update stale Dependabot branches at their observed head SHA. The [refresh script](../scripts/ci/refresh-dependencies.sh) skips forks, drafts, unsigned commits and branches edited by people. Without the App it only warns. Review the resulting PR and its checks as usual.
 
 ### Cut a release or hotfix
 
@@ -107,6 +130,7 @@ Create the initial listing and disclosures in the Developer Dashboard. Restrict 
 
 With GitHub CLI authenticated for write access, run `make store-status` and check the **Chrome Web Store** run in Actions. Choose one operation for a published stable release, replacing the example tag.
 
+- `make store-monitor TAG=v1.7.0` checks the exact published or pending version without uploading. When auto-submit is enabled, daily CI checks the latest release for seven days or until publication is confirmed. Monitoring starts once main supports this operation. Inspect the dashboard if the expected version is absent or still pending after a week.
 - `make store-upload TAG=v1.7.0` replaces the Store draft. Review it and submit manually in the dashboard.
 - `make store-submit TAG=v1.7.0` uploads the ZIP and requests review with automatic publication after approval. Avoid editing the draft during the run.
 

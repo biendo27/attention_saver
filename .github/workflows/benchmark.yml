@@ -1,6 +1,11 @@
 name: Browser benchmark
 on:
   workflow_dispatch:
+    inputs:
+      history:
+        type: boolean
+        description: Benchmark the last five first-parent revisions (50 browser jobs)
+        default: false
   pull_request:
     types: [labeled]
 permissions:
@@ -9,14 +14,45 @@ concurrency:
   group: benchmark-${{ github.event.label.name || 'manual' }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  select:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'benchmark-ci' || github.event.label.name == 'benchmark-history'
+    runs-on: ubuntu-latest
+    outputs:
+      revisions: ${{ steps.pick.outputs.revisions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: pick
+        env:
+          HISTORY: ${{ inputs.history || github.event.label.name == 'benchmark-history' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          if [[ "$HISTORY" == true ]]; then
+            revisions=$(git rev-list --first-parent -5 "$BASE" | jq -R . | jq -sc .)
+          else
+            revisions=$(jq -nc --arg rev "$GITHUB_SHA" '[$rev]')
+          fi
+          echo "revisions=$revisions" >> "$GITHUB_OUTPUT"
   package:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'benchmark-ci'
+    needs: select
+    strategy:
+      matrix:
+        revision: ${{ fromJSON(needs.select.outputs.revisions) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - env:
+          REVISION: ${{ matrix.revision }}
+        run: |
+          cp scripts/ci/browser.py "$RUNNER_TEMP/"
+          cp scripts/ci/browser-setup.sh "$RUNNER_TEMP/"
+          git checkout --detach "$REVISION"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -25,24 +61,34 @@ jobs:
       - run: make setup package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: benchmark
+          name: benchmark-${{ matrix.revision }}
+          overwrite: true
           path: |
             release/store-*/*.zip
             release/store-*/*.sha256
           if-no-files-found: error
           retention-days: 1
   browser:
-    needs: package
+    needs: [select, package]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
       fail-fast: false
+      max-parallel: 10
       matrix:
-        shard: ['1/1', '1/2', '2/2']
+        revision: ${{ fromJSON(needs.select.outputs.revisions) }}
+        shard: ['1/1', '1/2', '2/2', '1/3', '2/3', '3/3', '1/4', '2/4', '3/4', '4/4']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - env:
+          REVISION: ${{ matrix.revision }}
+        run: |
+          cp scripts/ci/browser.py "$RUNNER_TEMP/"
+          cp scripts/ci/browser-setup.sh "$RUNNER_TEMP/"
+          git checkout --detach "$REVISION"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -51,20 +97,18 @@ jobs:
       - run: make setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: benchmark
+          name: benchmark-${{ matrix.revision }}
           path: candidate
       - run: |
           cd candidate/store-*
           sha256sum -c ./*.sha256
           unzip -q ./*.zip -d "$RUNNER_TEMP/attention"
-          sudo apt-get update
-          sudo apt-get install -y xauth xvfb xdotool
           cd "$GITHUB_WORKSPACE"
-          pnpm exec playwright install --with-deps chromium --no-shell
+          bash "$RUNNER_TEMP/browser-setup.sh"
       - name: Measure browser suite
         env:
           SHARD: ${{ matrix.shard }}
           ATTENTION_BUNDLE: ${{ runner.temp }}/attention
         run: |
-          trap 'echo "Shard $SHARD took ${SECONDS}s" >> "$GITHUB_STEP_SUMMARY"' EXIT
-          pnpm e2e --shard="$SHARD"
+          python3 "$RUNNER_TEMP/browser.py" "$SHARD"
+          cat browser-times.json >> "$GITHUB_STEP_SUMMARY"

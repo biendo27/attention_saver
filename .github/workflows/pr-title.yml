@@ -5,7 +5,8 @@ on:
 permissions: {}
 jobs:
   title:
-    name: Conventional PR title
+    if: github.event.action != 'edited' || github.event.changes.title
+    name: ${{ github.event.action == 'edited' && !github.event.changes.title && 'Title unchanged' || 'Conventional PR title' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
