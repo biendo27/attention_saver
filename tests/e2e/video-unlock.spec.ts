@@ -5,7 +5,7 @@ import { openPlayer, sourcePlayer, expectPlaying, expectViewerLocked } from './f
 test('the manual unlock follows only the same video from an inline player to the viewer', async ({ app }) => {
   test.setTimeout(245000)
   await protect(app)
-  await sourcePlayer(app.context)
+  await sourcePlayer(app.context, '42')
   const start = Date.now()
   const page = await app.open(site + '/groups/team/')
   const guard = page.locator('attention-video-gate')
@@ -20,7 +20,7 @@ test('the manual unlock follows only the same video from an inline player to the
   await expect(guard).toHaveCount(0)
   await expect(page.locator('video')).toHaveCSS('opacity', '1')
 
-  await openPlayer(page)
+  await openPlayer(page, 'untitled player')
   await expectPlaying(page)
   await page.evaluate(() => history.pushState({}, '', '/reel/43/'))
   await expectViewerLocked(page)

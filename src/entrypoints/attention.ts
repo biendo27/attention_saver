@@ -234,7 +234,7 @@ export default defineUnlistedScript(() => {
         document: 'filter',
         navigation: 'filter',
         page,
-        sourceName: sourceLabel(page, document),
+        sourceName: sourceLabel(page, document) ?? player?.()?.sourceName,
         media: 'none',
       })
     }

@@ -126,7 +126,7 @@ export default defineUnlistedScript(() => {
     if (sender.id !== chrome.runtime.id) return
     if (m.kind === 'insights-probe') {
       const observation = sample()
-      if (m.label) observation.sourceName = sourceLabel(observation.page, document)
+      if (m.label) observation.sourceName = sourceLabel(observation.page, document) ?? player?.()?.sourceName
       reply(observation)
     }
     if (m.kind === 'insights-detach') stop()

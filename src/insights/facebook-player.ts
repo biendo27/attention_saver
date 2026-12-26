@@ -1,5 +1,5 @@
 import { facebookHosts, identify } from './context'
-import { pageProof } from './proof'
+import { pageProof, sourceLabel } from './proof'
 import { area, itemAttributes, replaced } from '../video/media'
 import type { PageContext } from './types'
 
@@ -14,6 +14,8 @@ type Selection = {
   origin: HTMLVideoElement
   duration: number
   link?: string
+  playerId?: string
+  sourceName?: string
   poster: string
   file: string
   muted: boolean
@@ -22,6 +24,7 @@ type Selection = {
 }
 type Viewer = {
   page?: PageContext
+  sourceName?: string
   video?: HTMLVideoElement
   muted?: boolean
   manual?: boolean
@@ -83,11 +86,22 @@ function clickedVideo(event: MouseEvent) {
   }
 }
 
+// Facebook renders the clip ID on a wrapper several levels above the
+// media. A shared container with multiple preloaded clips is ambiguous.
+function playerId(video: HTMLVideoElement) {
+  const owner = video.closest('[data-video-id]')
+  const id = owner?.getAttribute('data-video-id')
+  if (!owner || !id || !/^\d{1,22}$/.test(id)) return
+  if (owner === video || owner.querySelectorAll('video').length === 1) return id
+}
+
 function sourceMatches(video: HTMLVideoElement, selection: Selection) {
   const { from, link, poster, file, duration, destination } = selection
   // A copied poster cannot outweigh a conflicting clip ID or duration.
   const id = video.closest('[data-reel-id]')?.getAttribute('data-reel-id')
   if (id && /^\d+$/.test(id) && destination !== '/reel/' + id) return false
+  const currentId = playerId(video)
+  if (currentId && destination !== '/reel/' + currentId) return false
   const clip = video.closest<HTMLAnchorElement>('a[href]')
   if (clip?.origin === location.origin) {
     const target = identify(new URL(clip.href))
@@ -123,7 +137,10 @@ function sourceMatches(video: HTMLVideoElement, selection: Selection) {
       })
     if (el.matches('[role=dialog],[role=main]')) break
   }
-  return false
+  // Some viewers withhold all headings until playback starts. Only carry
+  // a verified source across the exact inline ID → URL → modal ID match,
+  // with independent media evidence. A conflicting heading always wins.
+  return !!currentId && currentId === selection.playerId && sameMedia && !!video.closest('[role=dialog]')
 }
 
 function createPlayer() {
@@ -166,8 +183,11 @@ function createPlayer() {
     const link = target?.area === 'reels' ? target.page : undefined
     const file = video.currentSrc || video.src
     if (!link && !file && !video.poster) return
+    const id = playerId(video)
     selected = {
       from,
+      playerId: id,
+      sourceName: id && from.verified ? sourceLabel(from, document) : undefined,
       path: url.pathname,
       origin: video,
       duration: video.duration,
@@ -214,6 +234,7 @@ function createPlayer() {
     clearTimeout(expiry)
     viewer = {
       page,
+      sourceName: page.verified ? selected.sourceName : undefined,
       video,
       manual: permission === 'timer',
       muted,
@@ -237,7 +258,12 @@ function createPlayer() {
     const url = new URL(location.href)
     if (!selected.destination && url.pathname === selected.path) return
     const target = identify(url)
-    if (target.area !== 'reels' || !target.page || (selected.link && selected.link !== target.page))
+    if (
+      target.area !== 'reels' ||
+      !target.page ||
+      (selected.link && selected.link !== target.page) ||
+      (selected.playerId && '/reel/' + selected.playerId !== target.page)
+    )
       return clear()
     if (selected.destination) {
       if (selected.destination !== target.page) clear()
