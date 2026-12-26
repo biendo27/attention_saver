@@ -50,6 +50,10 @@ export function showNotice(
    p{margin:8px 0 10px;font-size:14px}
    footer{bottom:-14px}
  }
+ @media (max-width:340px){
+   :host{right:8px!important;max-width:calc(100vw - 16px)!important}
+   aside{padding-inline:12px}
+ }
  small,:host([data-native-player]) button,:host([data-native-player]) footer{display:none}
  :host([data-native-player]) small{display:block}
  button{border:0;color:inherit;background:transparent;padding:10px 8px;min-height:44px;cursor:pointer;font:600 13px/1.35 system-ui;border-radius:10px}

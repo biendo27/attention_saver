@@ -194,13 +194,21 @@ export function feedback(kind: Context, language: Language, tone: Tone, variant 
       ]
   return clean[tone.intensity]
 }
+// Alerts display whole seconds. A late timer tick should not turn the
+// threshold itself into an overrun. Keep the last fraction left visible.
+export function displayBudgetDelta(used: number, limit: number) {
+  const delta = used - limit
+  return delta > 0 && delta < 1000 ? 0 : delta
+}
+
 export function budgetFact(hit: Hit, language: Language) {
   const vi = language === 'vi'
   const limit = hit.budget.minutes * minute
+  const delta = displayBudgetDelta(hit.used, limit)
   return (
     formatTime(hit.used, vi) +
     ' / ' +
     formatTime(limit, vi) +
-    (hit.used > limit ? ' · ' + formatTime(hit.used - limit, vi) + (vi ? ' vượt mức' : ' over') : '')
+    (delta > 0 ? ' · ' + formatTime(delta, vi) + (vi ? ' vượt mức' : ' over') : '')
   )
 }

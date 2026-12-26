@@ -1,5 +1,5 @@
-import { test, expect, button, capture } from './browser'
-import { command, enable, ledger, restart, rule, save, seed, status, today } from './insights-support'
+import { test, expect, button, capture, accessible } from './browser'
+import { command, enable, ledger, restart, rule, save, seed, site, status, today } from './insights-support'
 import { dayKey, midnight, minute, shift } from '../../src/insights/dates'
 import type { Delivery, History, Segment } from '../../src/insights/types'
 import { exportRows, serialize } from '../../src/insights/export'
@@ -515,4 +515,30 @@ test('shows the real daily balance, bounds alert evidence, and clears a supersed
   await find.fill('nothing here')
   await button(localized, 'Xóa bộ lọc').click()
   await expect(localized.locator('.ai-item')).toHaveCount(2)
+})
+
+test('Vietnamese budget alert keeps the time and both actions visible in a short window', async ({ app }) => {
+  const { tab, context, open } = app
+  await enable(tab)
+  const popup = await open('popup.html')
+  await popup.getByLabel('Language').selectOption('vi')
+  await expect(popup.locator('html')).toHaveAttribute('lang', 'vi')
+  await popup.close()
+  const visit = entry(today, 'near-warning', 'reel/9', 0, 24)
+  visit.end -= 2000
+  await seed(tab, [visit])
+  await context.route(site + '/**', (r) => r.fulfill({ contentType: 'text/html', body: '<main></main>' }))
+  const page = await open(site + '/reel/10')
+  await page.setViewportSize({ width: 320, height: 300 })
+  await expect(page.locator('attention-insight')).toBeVisible({ timeout: 13000 })
+  const ax = await accessible(page)
+  await expect.poll(ax.names).toContain('Xem bằng chứng')
+  const work = await ax.point('Quay lại làm việc')
+  const evidence = await ax.point('Xem bằng chứng')
+  const time = await ax.point('', 'status')
+  expect(evidence.y).toBe(work.y)
+  expect(time.y).toBeLessThan(work.y - 32)
+  expect(work.y).toBeLessThanOrEqual(278)
+  await ax.click('Đóng')
+  await expect(page.locator('attention-insight')).toHaveCount(0)
 })

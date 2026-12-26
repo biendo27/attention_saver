@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
 import { pageWarning, systemWarning } from '../../src/insights/budget-copy'
+import { budgetFact } from '../../src/insights/feedback'
+import { labels } from '../../src/insights/labels'
 import { initialSettings } from '../../src/insights/rules'
 import { minute } from '../../src/insights/dates'
 import type { Hit, Settings } from '../../src/insights/types'
@@ -71,4 +73,18 @@ it('keeps lock screen copy independent of amounts and offers a factual fallback'
     expect(facts).toContain(language === 'vi' ? 'mốc cảnh báo' : 'threshold reached')
     expect(facts).not.toMatch(/fuck|shit|mày|loser|chó/i)
   }
+})
+
+it('reports a full budget consistently until one whole second has elapsed over it', () => {
+  const limit = 30 * minute
+  const fact = (used: number) => budgetFact({ budget: settings.budgets[0], threshold: 100, used }, 'en')
+  const { balance } = labels('vi', settings)
+  expect(balance(limit - 1, limit)).toContain('<1 giây')
+  for (const elapsed of [0, 1, 999]) {
+    expect(fact(limit + elapsed)).toBe('30m / 30m')
+    expect(balance(limit + elapsed, limit)).toBe('Đã đạt hạn mức')
+    expect(warning(limit + elapsed).detail).toContain('Hết hạn mức.')
+  }
+  expect(fact(limit + 1000)).toBe('30m 1s / 30m · 1s over')
+  expect(balance(limit + 1000, limit)).toBe('Vượt hạn mức 1 giây')
 })

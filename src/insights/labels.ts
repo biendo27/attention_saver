@@ -1,7 +1,7 @@
 import { searchText } from '../ui/search'
 import type { Language } from '../core/contracts'
 import type { Area, Group, Motive, PageContext, Rule, Settings, Range } from './types'
-import { formatTime } from './feedback'
+import { displayBudgetDelta, formatTime } from './feedback'
 import { isGroup } from './rules'
 
 type Pair = [string, string]
@@ -49,9 +49,10 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
   const t = (en: string, viText: string) => (vi ? viText : en)
   const time = (ms: number) => formatTime(ms, vi)
   function balance(used: number, limit: number) {
-    if (used === limit) return t('Budget reached', 'Đã đạt hạn mức')
-    const amount = time(Math.abs(used - limit))
-    return used > limit
+    const delta = displayBudgetDelta(used, limit)
+    if (!delta) return t('Budget reached', 'Đã đạt hạn mức')
+    const amount = time(Math.abs(delta))
+    return delta > 0
       ? t(amount + ' over budget', 'Vượt hạn mức ' + amount)
       : t(amount + ' left today', 'Còn ' + amount + ' hôm nay')
   }
