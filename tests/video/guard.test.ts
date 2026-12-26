@@ -75,26 +75,28 @@ it('challenges the actual decision before, during and after a goal in both langu
   expect(shadow().querySelector('strong.mark > svg circle')?.getAttribute('fill')).toBe('#ffc450')
   expect(copy()).toEqual([
     'Wake the fuck up!',
-    'You’ve got 3 minutes for this crap but haven’t picked one damn thing to do today?',
+    'Got 3 minutes for this shit and no goal for today? Pick one fucking task. Start it.',
     'Choose today’s goal',
   ])
   const text = 'Finish section one'
   guard.update({ ...view, goal: { text, done: false } })
-  expect(copy()[1]).toBe('You can wait 3 minutes for this shit but can’t give this task 3 fucking minutes?')
+  expect(copy()[1]).toBe(
+    'You can wait 3 minutes for this shit but can’t give this task 3 fucking minutes? Start now.',
+  )
   guard.update({ ...view, goal: { text, done: true } })
   expect(copy().slice(1)).toEqual([
-    'One task done. Now you’re handing the rest of your day to a fucking algorithm?',
+    'One task done. Hand the rest of your day to a fucking algorithm? Get out. Take a real break.',
     '✓ ' + text,
   ])
   guard.update({ ...view, language: 'vi' })
   expect(copy()).toEqual([
     'Tỉnh con mẹ mày lại!',
-    'Việc hôm nay còn đéo chọn nổi mà mày đã sẵn sàng chờ 3 phút để xem rác à?',
+    'Chờ 3 phút xem rác mà việc hôm nay còn đéo chọn nổi à? Chọn mẹ một việc. Làm ngay.',
     'Chọn mục tiêu hôm nay',
   ])
   guard.update({ ...view, language: 'vi', goal: { text, done: true } })
   expect(copy().slice(1)).toEqual([
-    'Xong một việc là mày đem cả buổi còn lại cúng mẹ cho thuật toán à?',
+    'Xong một việc là mày đem cả buổi còn lại cúng mẹ cho thuật toán à? Thoát đi. Nghỉ cho ra nghỉ.',
     '✓ ' + text,
   ])
   expect(timer().textContent).toBe('03:00')

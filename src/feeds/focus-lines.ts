@@ -1,12 +1,12 @@
 // Stable pattern order. @ is a site activity. Other fields are inserted as plain text.
 export const focusLines: [string, string][] = [
   [
-    'Focus được {time}. Từ bao giờ @ cũng được tính là tập trung vậy? Đóng mẹ tab đi.',
-    '{time} on the clock. Does @ count as focus now? Since fucking when?',
+    'Focus được {time}. Đốt nốt phiên để @ thì còn cái đéo gì? Quay lại làm ngay.',
+    '{time} into this session. Burn the rest @ and what’s left? Fuck all. Get back to work.',
   ],
   [
-    'Focus chạy {time} rồi. Nếu mày định @ thì bật Focus làm cái đéo gì?',
-    '{time} in. If @ is the plan, why the fuck is the focus timer running?',
+    'Focus được {time}. Định @ à? Đừng đốt mẹ giờ ngon nhất. Làm việc chính ngay.',
+    '{time} on the clock. Here for @? Don’t piss away your best hour. Do the fucking work.',
   ],
   [
     'Focus được {time}. Đồng hồ đéo cản được mày @. Tự đóng tab đi.',
@@ -22,7 +22,7 @@ export const focusLines: [string, string][] = [
   ],
   [
     'Focus chạy {time}. Mày định @ hết phiên rồi nhìn hai tay trắng à? Quay mẹ lại làm đi.',
-    '{time} into Focus. Want to spend the rest @ and end up with fuck all to show? Get back to work.',
+    '{time} into this session. Spend the rest @ and end up with fuck all? Get back to work.',
   ],
   [
     'Focus được {time}. Nếu mày @ hết phiên thì việc gì phải dồn sang mai? Làm mẹ việc đó ngay.',

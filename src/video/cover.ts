@@ -6,16 +6,16 @@ import style from './cover.css?inline'
 const warning = {
   title: { vi: 'Tỉnh con mẹ mày lại!', en: 'Wake the fuck up!' },
   active: {
-    vi: 'Mày có 3 phút đứng chờ xem rác mà đéo có 3 phút bắt tay vào việc này à?',
-    en: 'You can wait 3 minutes for this shit but can’t give this task 3 fucking minutes?',
+    vi: 'Mày có 3 phút đứng chờ xem rác mà đéo có 3 phút bắt tay vào việc này à? Làm ngay.',
+    en: 'You can wait 3 minutes for this shit but can’t give this task 3 fucking minutes? Start now.',
   },
   empty: {
-    vi: 'Việc hôm nay còn đéo chọn nổi mà mày đã sẵn sàng chờ 3 phút để xem rác à?',
-    en: 'You’ve got 3 minutes for this crap but haven’t picked one damn thing to do today?',
+    vi: 'Chờ 3 phút xem rác mà việc hôm nay còn đéo chọn nổi à? Chọn mẹ một việc. Làm ngay.',
+    en: 'Got 3 minutes for this shit and no goal for today? Pick one fucking task. Start it.',
   },
   done: {
-    vi: 'Xong một việc là mày đem cả buổi còn lại cúng mẹ cho thuật toán à?',
-    en: 'One task done. Now you’re handing the rest of your day to a fucking algorithm?',
+    vi: 'Xong một việc là mày đem cả buổi còn lại cúng mẹ cho thuật toán à? Thoát đi. Nghỉ cho ra nghỉ.',
+    en: 'One task done. Hand the rest of your day to a fucking algorithm? Get out. Take a real break.',
   },
 } satisfies Record<string, Labels>
 

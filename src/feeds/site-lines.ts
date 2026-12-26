@@ -13,8 +13,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'Your crush saw your Story. Refresh all you want. That viewer list isn’t a fucking wedding invite.',
     ],
     [
-      'Lưới ảnh mày cùng một tông rồi đấy. Tông màu của ba tiếng đéo làm gì.',
-      'Your grid looks great. Nine squares in matching shades of ‘where the fuck did my afternoon go?’',
+      'Định tốn ba tiếng chỉnh màu lưới ảnh à? Màu đéo làm được gì đấy. Tắt Instagram. Làm việc đi.',
+      'Three hours matching your grid? That’s the color of getting fuck all done. Close Instagram. Get to work.',
     ],
     [
       'Mày chỉnh bìa Highlights lâu hơn cả chuyến đi. Điểm nhấn đéo gì thế?',
@@ -43,8 +43,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'One more tutorial? If you can recite the intro but can’t do the damn thing, close YouTube and try it now.',
     ],
     [
-      'Nút Bỏ qua quảng cáo vừa sáng là mày bấm. Ba tiếng Shorts thì đéo bỏ nổi.',
-      'Five seconds of ads and you’re hammering Skip. Three hours of Shorts? Take your time, man.',
+      'Quảng cáo năm giây mày còn bấm bỏ qua. Định nộp ba tiếng cho Shorts à? Tắt mẹ đi.',
+      'Skip a five-second ad but give Shorts three hours? Hit fucking Skip on the whole thing.',
     ],
     [
       'Mày cho clip dạy hết trì hoãn vào Xem sau. Đỉnh mẹ nó rồi.',
@@ -55,16 +55,16 @@ export const siteLines: Record<string, [string, string][]> = {
       'Lofi Girl’s gotta have a PhD by now. You’re still picking a goddamn study playlist.',
     ],
     [
-      'Mày canh công chiếu cái MV dài ba phút từ nửa tiếng trước. Gác cổng đéo gì thế?',
-      'Half an hour early for a three-minute YouTube Premiere. You afraid they’ll run out of seats?',
+      'Định canh nửa tiếng cho clip ba phút à? Đéo ai giành ghế đâu. Tắt đi. Làm việc chính.',
+      'Half an hour in line for a three-minute Premiere? They won’t run out of fucking seats. Close it.',
     ],
     [
       'Clip mở hộp hết rồi. Mày mở hộ cái file công việc chết tiệt kia đi.',
       'Cool, he got the box open. Think you can do the same with that fucking spreadsheet?',
     ],
     [
-      'Cái đỉnh trên biểu đồ xem lại ấy, cả buổi chiều của mày nằm mẹ trên đấy.',
-      'That little spike under Most Replayed? That’s where your whole damn afternoon went.',
+      'Định chôn mẹ cả buổi chiều trên cái đỉnh xem lại ấy à? Tắt đi.',
+      'See that Most Replayed spike? Don’t bury your whole damn afternoon there. Close YouTube.',
     ],
     [
       'Mày đéo biết làm gì tiếp theo mà cột Up Next biết rõ ghê.',
@@ -93,8 +93,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'One word per line this far down the thread. The only thing deep here is the fucking indent.',
     ],
     [
-      'OP dùng nick vứt đi. Mày vứt mẹ buổi chiều để tra xem nó là ai.',
-      'OP used a throwaway. You threw away your whole afternoon trying to ID the bastard.',
+      'OP dùng nick vứt đi. Mày định vứt mẹ buổi chiều để tra xem nó là ai à? Dẹp Reddit đi.',
+      'OP used a throwaway. Don’t throw away your whole damn afternoon trying to ID the bastard. Close Reddit.',
     ],
     [
       'Mày vào r/productivity đọc mẹ nó hết mục Top of All Time. Năng suất ghê.',
@@ -123,8 +123,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'You pay for a blue check to pick fights you could’ve had for free. Hell of a deal.',
     ],
     [
-      'Mày nghe ba thằng trong Spaces nói đè nhau cả tiếng. Podcast lỗi mẹ rồi.',
-      'An hour of three guys yelling over each other in Spaces. Is your podcast in a blender?',
+      'Định mất cả tiếng nghe mấy thằng gào đè nhau à? Tắt mẹ Spaces. Làm việc chính đi.',
+      'Give an hour to a shouting match in Spaces? Fuck that noise. Leave the room. Do your job.',
     ],
     [
       'Đến tweet 38 mà vẫn còn mở bài. Mày đọc thread hay kéo dây thun đấy mẹ?',
@@ -165,8 +165,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'You love Easy Apply. Try applying one fucking thing you learned.',
     ],
     [
-      'Mày bấm mừng kỷ niệm đi làm. Tao mừng mày tròn một giờ đéo làm.',
-      'Congrats on their work anniversary and your first full hour of not doing a damn thing.',
+      'Mừng người ta tròn năm đi làm, mày định kỷ niệm một giờ đéo làm à? Đóng mẹ LinkedIn đi.',
+      'Celebrate their work anniversary by doing fuck all for an hour? Close LinkedIn. Get to work.',
     ],
     [
       'Mày cứ ghi ‘Founder’ vào tiêu đề hồ sơ. Hội đéo chịu bắt đầu còn thiếu chủ tịch.',
@@ -179,12 +179,12 @@ export const siteLines: Record<string, [string, string][]> = {
       'Will you give a shit about this Threads argument tomorrow? Go work on the thing you’ll still care about in a year.',
     ],
     [
-      'Bài ma tự biến mất sau 24 giờ. Mày làm bay mẹ buổi sáng chỉ trong mấy cú vuốt.',
-      'Ghost posts disappear in 24 hours. You made your whole morning disappear in six swipes.',
+      'Bài ma biến mất sau 24 giờ. Đừng để bay mẹ cả buổi vì mấy cú vuốt. Tắt Threads đi.',
+      'Ghost posts disappear in 24 hours. Don’t let your whole damn morning disappear too. Close Threads.',
     ],
     [
-      'Mày bóc lớp che spoiler kỹ thế. Để tao tiết lộ luôn, hôm nay mày chưa làm mẹ gì.',
-      'Tap to reveal spoiler. You haven’t done a goddamn thing today.',
+      'Mày muốn xem spoiler à? Cứ ở đây thì việc đéo tự xong đâu. Đóng Threads. Làm ngay.',
+      'Want a spoiler? Stick around and that task still won’t finish its goddamn self. Close Threads. Start now.',
     ],
     [
       'Mày theo bạn từ Insta sang đây để đọc nó than nghiện điện thoại. Cặp bài trùng vãi.',
@@ -195,8 +195,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'You fit a lifetime of bullshit into 500 characters. Try squeezing gossip hour into five minutes.',
     ],
     [
-      'Hội đồng Threads chưa xử xong vụ chia tiền buổi hẹn à? Mày trả mẹ nó bằng cả buổi chiều rồi.',
-      'Threads still debating who pays for that date? You just picked up the tab with your whole afternoon.',
+      'Định trả mẹ cả buổi chiều cho vụ chia tiền hẹn hò trên Threads à? Tắt đi.',
+      'Pay for a Threads dating fight with your whole afternoon? Fuck that. Close it.',
     ],
     [
       'Mày đọc cả thớt cờ đỏ lúc hẹn hò. Cái cờ đỏ trên lịch báo trễ việc thì mù tịt.',
@@ -209,8 +209,8 @@ export const siteLines: Record<string, [string, string][]> = {
   ],
   bluesky: [
     [
-      'Kệ mẹ Bluesky 10 phút. Dành đúng 10 phút ấy cho việc quan trọng nhất của mày đi.',
-      'Let Bluesky go ten minutes without your take. Give those ten fucking minutes to your top priority.',
+      'Thử nghĩ cả năm hóng Bluesky, dự án vẫn thối mẹ trong bản nháp. Tắt đi. Mở dự án lên.',
+      'Picture a year of hot takes and a project still rotting in drafts. Close fucking Bluesky. Open the project.',
     ],
     [
       'Bỏ đuôi bsky.social làm gì mày? Đổi hẳn tên miền thành deolamgi.example cho đúng nghề.',
@@ -221,8 +221,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'You wrote your own feed algorithm and you’re still blaming the algorithm. Fire the fucking developer.',
     ],
     [
-      'Mày ghim sáu bảng tin ngắm chim. Con chim quý nhất là con vừa tha mẹ nó buổi sáng của mày đi.',
-      'Six pinned bird feeds. Did you catch the little bastard that flew off with your morning?',
+      'Định ngắm chim đến khi nó tha mẹ buổi sáng đi à? Đóng Bluesky ngay.',
+      'Birdwatching on Bluesky? Don’t let the little bastards fly off with your morning. Close the damn tab.',
     ],
     [
       'Mày nghiên cứu tự dựng máy chủ PDS. Tự dựng cái mông khỏi ghế đi lấy nước cái đã, lì vãi.',
@@ -259,8 +259,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'Can’t afford Founding Member? Start a club for people who’ve never opened a damn issue.',
     ],
     [
-      'Mày nhận mười thư chào mừng một sáng. Hộp thư có tiệc, bản thảo đéo có khách.',
-      'Ten welcome emails this morning. Your inbox is throwing a party. Even you bailed on your draft.',
+      'Thêm mười thư chào mừng thì bản thảo viết được mấy chữ? Đóng mẹ hộp thư. Viết câu đầu.',
+      'Ten more welcome emails won’t write a damn word of your draft. Close the inbox. Write the first line.',
     ],
     [
       'Tác giả đề xuất ba bản tin, mỗi đứa lại giới thiệu ba đứa. Mày nuôi đa cấp trong hộp thư à?',
@@ -297,8 +297,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'You’re watching GitHub Actions like you’ve got money on a horse. CI’s green. Get off your ass.',
     ],
     [
-      'Bấm Blame xem ai sửa dòng code. Thế ai làm bay mẹ buổi sáng của mày, cần tao chỉ không?',
-      'Blame tells you who changed that line. Need a mirror to see who pissed away your morning?',
+      'Blame chỉ ra ai sửa dòng code. Mày đốt mẹ buổi này thì khỏi cần tra. Viết tiếp đi.',
+      'Blame shows who changed that line. Piss away today and you won’t need to look it up. Write the next one.',
     ],
     [
       'Mày cất repo vào Stars như mua sách về kê chân bàn. Đéo chạy thử cái nào.',
@@ -357,8 +357,8 @@ export const siteLines: Record<string, [string, string][]> = {
       'Refreshing ABC for the RBA rate decision? I’ve got your rate of return on this shit. Zero.',
     ],
     [
-      'Đọc ABC Live cả buổi để biết kangaroo lạc đâu. Công việc mày lạc luôn mẹ nó rồi.',
-      'Any word on that lost kangaroo, ABC? We’ve got a whole damn workday missing over here, too.',
+      'Định đọc ABC Live cả buổi xem kangaroo lạc đâu à? Đừng để việc mày lạc mẹ luôn. Đóng tab.',
+      'Lose a whole morning tracking a lost kangaroo on ABC Live? Get the hell out. Find your task.',
     ],
     [
       'Mày xem Four Corners xong biết hết bốn góc nước Úc. Góc bàn của mày vẫn như cứt.',

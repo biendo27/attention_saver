@@ -99,3 +99,25 @@ it.each(cases)('keeps custom lists independent of $context.kind context', ({ con
     ...personal,
   ])
 })
+
+it.each(['vi', 'en'] as const)(
+  'fits every built-in prompt even with multi-codepoint titles in %s',
+  (language) => {
+    for (const site of sites) {
+      for (const context of [
+        { kind: 'focus', seconds: 0 },
+        { kind: 'return', visits: 12345 },
+        { kind: 'goal', title: '👩🏽‍💻'.repeat(20) },
+        { kind: 'goal', title: 'a'.repeat(34) + '👩🏽‍💻xyz' },
+        { kind: 'goal', title: 'A' + '\u0301'.repeat(100) },
+      ] as const) {
+        const entries = quotePool(language, builtIn, site.id, context)
+        expect(entries).toHaveLength(200)
+        for (const { text } of entries) {
+          expect(text.length, text).toBeLessThanOrEqual(155)
+          expect(text.replaceAll('👩🏽‍💻', '')).not.toMatch(/[👩🏽‍💻]/u)
+        }
+      }
+    }
+  },
+)

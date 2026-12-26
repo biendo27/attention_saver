@@ -1,12 +1,12 @@
 // Stable pattern order. @ is a site activity. Other fields are inserted as plain text.
 export const returnLines: [string, string][] = [
   [
-    '10 phút mày mở bảng tin {n} lần. Bộ @ gấp đến thế cơ à? Gấp cái đéo gì?',
-    '{n} visits in 10 minutes. Is @ really that fucking urgent?',
+    '10 phút mở {n} lần. Đừng ném mẹ cả ngày cho cái trò @. Quay lại việc chính ngay.',
+    '{n} visits in 10 minutes. Don’t lose the whole fucking day to @. Get back to your top task.',
   ],
   [
-    '10 phút mở bảng tin {n} lần. Ai trả tiền cho mày @ mà chăm thế đéo biết?',
-    '{n} times in 10 minutes. Is @ your fucking job? Who’s paying you?',
+    '10 phút mở {n} lần. Cả năm cứ @ rồi trắng mẹ tay thì sao? Dứt ra. Làm xong một việc đi.',
+    '{n} visits in 10 minutes. Imagine a year of @ with fuck all to show. Break the loop. Finish one thing.',
   ],
   [
     'Lại bảng tin này. {n} lần trong 10 phút. Có cái đéo gì hay mà mày muốn @ đến thế?',
@@ -54,7 +54,7 @@ export const returnLines: [string, string][] = [
   ],
   [
     '10 phút mở bảng tin {n} lần. Thèm @ à? Bẫy hệ thống sắp phải thay bản lề vì mày.',
-    'You’ve opened this feed {n} times in 10 minutes. All that @ wore out the fucking hinges on the trap.',
+    'You’ve opened this feed {n} times in 10 minutes. Coming back for @? Break the fucking loop.',
   ],
   [
     '10 phút mở bảng tin {n} lần. Mày định @ hay chấm công hộ cả cái phòng chết tiệt này?',
@@ -194,7 +194,7 @@ export const returnLines: [string, string][] = [
   ],
   [
     'Bận rộn ảo cũng có KPI à? 10 phút mở bảng tin {n} lần. Còn thiếu mấy lượt @ nữa?',
-    'Does busywork have a quota now? {n} visits in 10 minutes. How much more @ do you owe them?',
+    'Does busywork have a quota now? {n} visits in 10 minutes. How long do you have to keep @ to hit it? Quit.',
   ],
   [
     'Mày định @ à? 10 phút vào bảng tin {n} lần, đến cá cũng đéo quay lại xin thêm lưỡi câu.',

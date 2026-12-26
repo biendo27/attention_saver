@@ -24,8 +24,8 @@ export const originals: (Labels & { author?: string })[] = [
     vi: 'Mày mở cái tab này làm đéo gì? Nói to lên tao nghe.',
   },
   {
-    en: 'If it can wait, let it fucking wait. What actually needs you now?',
-    vi: 'Để sau được thì kệ mẹ nó. Việc gì cần mày ngay bây giờ?',
+    en: 'If it can wait, let it fucking wait. Pick the one thing that can’t. Start there.',
+    vi: 'Để sau được thì kệ mẹ nó. Việc nào đéo chờ được thì làm ngay đi mày.',
   },
   {
     en: 'Five minutes. Give them to the one thing you’d be pissed off to leave unfinished.',
@@ -89,8 +89,8 @@ export const facebookPrompts: Labels[] = [
     vi: 'Đéo có thời gian à? Thế Facebook đang làm cái mẹ gì trên màn hình mày?',
   },
   {
-    en: 'Just a quick scroll? Fine. How many fucking minutes is ‘quick’?',
-    vi: 'Lướt tí thôi à? Chốt con mẹ nó đi. Một tí của mày là mấy phút?',
+    en: 'Give Facebook an hour a day for a year and you’ve pissed away over 15 days. Close the fucking tab.',
+    vi: 'Mỗi ngày nộp Facebook một tiếng, một năm mất mẹ hơn 15 ngày. Đóng tab. Làm việc chính đi mày.',
   },
   {
     en: 'You told me to block this feed. Here I am. Now do your fucking half.',

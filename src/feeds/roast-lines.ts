@@ -98,8 +98,8 @@ export const roastLines: [string, string][] = [
     'The defense claims you’re hard at work. The prosecution would like to point out that you’re @.',
   ],
   [
-    'Mày bảo @ tí để lấy đà. Lấy đà từ sáng đến giờ định nhảy mẹ sang năm sau à?',
-    'You’re @ to build momentum? With a running start that long you’d better clear the fucking ocean.',
+    'Mày bảo @ tí để lấy đà. Lấy đà kiểu đấy định nhảy mẹ sang năm sau à? Làm ngay.',
+    'Is @ a running start or are you trying to jump clean into next fucking year? Start now.',
   ],
   [
     '‘Nốt cái này.’ Bẫy hệ thống đấy. Mày cứ @ đi, nó có bao giờ hết cái tiếp theo đéo đâu.',
@@ -150,16 +150,16 @@ export const roastLines: [string, string][] = [
     'A slave to your own impulses, stuck @ until the urge passes. Do you at least get Sundays off?',
   ],
   [
-    'Mày tưởng tao quên vụ @ hôm qua à? Việc hôm qua thì mày vứt mẹ vào sọt rồi.',
-    'Remember @ yesterday? Funny how that made it onto today’s list and yesterday’s work didn’t.',
+    'Định để mai vẫn @ còn việc hôm nay vứt mẹ vào sọt à? Đóng tab. Làm ngay.',
+    'Picture tomorrow. Same shit, still @, today’s work still waiting. Break the loop. Start now.',
   ],
   [
     'Đéo cần thề độc sẽ bỏ @. Giữ lời hứa mười phút thôi, đừng diễn vai thánh.',
     'No need to swear off @ for life. Let’s see if you can keep a promise for ten fucking minutes.',
   ],
   [
-    'Mày đang @ để né cảm giác làm dở. Cứ làm dở mẹ đi rồi sửa.',
-    'You’re @ because the first draft might suck. Let it suck. You can edit shit. You can’t edit air.',
+    'Sợ bản nháp như cứt nên tính @ à? Cứ viết dở mẹ đi rồi sửa.',
+    'Tempted by @ because the draft might suck? Write the shitty draft. You can’t edit air.',
   ],
   [
     'Đã trót @ một lúc thì thôi. Đéo có luật nào bắt mày phí nốt cả buổi.',
@@ -202,8 +202,8 @@ export const roastLines: [string, string][] = [
     'You broke the job down to molecules and went back to @. Next up in busywork, splitting the atom.',
   ],
   [
-    'Mồm kêu lịch kín đéo nhét nổi cây kim. Thế hai tiếng @ mày nhét vào lỗ nào?',
-    'Calendar’s packed, huh? Did you smuggle those two hours of @ in up your ass?',
+    'Lịch kín đéo nhét nổi cây kim mà định nhét hai tiếng @ vào lỗ nào? Dẹp đi. Làm việc chính.',
+    'Calendar’s packed, huh? Where would two hours of @ go, up your ass? Close the tab.',
   ],
   [
     'Mày tính đủ phương án A, B, C. Đến lúc làm thì chọn mẹ phương án @.',
@@ -258,8 +258,8 @@ export const roastLines: [string, string][] = [
     'Try putting those motivational posters over the screen. Might actually stop you from @.',
   ],
   [
-    'Làm tí việc thì hết mẹ pin. Đến khoản @ mày chạy bằng điện hạt nhân à?',
-    'Work drains your battery in seconds. What the hell powers all this @, a nuclear reactor?',
+    'Làm tí việc thì hết mẹ pin. Đến khoản @ mày chạy bằng điện hạt nhân à? Đổi việc đi.',
+    'Work drains your battery in seconds. What the hell powers you through @, a nuclear reactor? Switch tasks.',
   ],
   [
     'Mày cứ @ đi. Biết đâu cảm hứng đến, thấy mày bận quá lại làm mẹ hộ luôn.',
@@ -286,8 +286,8 @@ export const roastLines: [string, string][] = [
     'Put @ in your habit tracker. Finally, a streak you won’t fuck up.',
   ],
   [
-    'Tối ưu cả sáng để @ nhanh hơn vài mili giây. 20% việc quan trọng đéo có phím tắt nên bỏ à?',
-    'All morning shaving milliseconds off the trip back to @. No hotkey for the 20% that actually matters?',
+    'Định tối ưu cả sáng để @ nhanh hơn vài mili giây à? Làm mẹ 20% việc quan trọng đi.',
+    'Spend a morning shaving milliseconds off @? Fuck that. Do the 20% that matters.',
   ],
   [
     'Mày thử mười mẹo tập trung rồi. Mẹo thứ mười một là thôi @. Đéo cần mua bản Pro.',
@@ -342,8 +342,8 @@ export const roastLines: [string, string][] = [
     'All those calories to run a human brain and it’s doing PR for @.',
   ],
   [
-    'Não bảo @ tí thôi. Mày tin cái thằng đếm năm phút bằng hai tiếng ấy à?',
-    'Your brain says a little @ won’t hurt. Same asshole who thinks two hours is five minutes?',
+    'Não bảo @ tí thôi. Mày tin cái thằng đếm năm phút bằng hai tiếng ấy à? Tắt mẹ đi.',
+    'Your brain says @ for a bit won’t hurt. Same asshole who thinks two hours is five minutes? Close it.',
   ],
   [
     'Nô lệ tâm trí mà cứ tưởng mình cầm lái. Mày @ rồi chửi đường đéo gì toàn vòng xuyến.',
@@ -374,12 +374,12 @@ export const roastLines: [string, string][] = [
     'Rewarding yourself with @ already? Hell of a signing bonus. You haven’t even interviewed.',
   ],
   [
-    'Dopamine rẻ như bèo. Mày trả nguyên buổi sáng để @ còn đéo thèm lấy tiền thừa.',
-    'Dopamine’s dirt cheap. You paid a whole morning for @ and told them to keep the change.',
+    'Định bán cả buổi sáng lấy tí khoái cảm khi @ à? Kèo như cứt. Làm việc chính đi.',
+    'A whole morning for the cheap thrill of @? Shit deal. Take it back. Start the real work.',
   ],
   [
-    'Mày gọi @ là sạc pin. Sạc cả tiếng còn hai phần trăm, mày cắm sạc vào củ khoai à, mẹ kiếp?',
-    'You call @ recharging? An hour in and you’re at 2%. Are you plugged into a fucking potato?',
+    'Nếu @ cả tiếng vẫn cạn pin thì mày sạc bằng khoai à? Rút mẹ dây. Nghỉ cho ra nghỉ.',
+    'If an hour of @ leaves you at 2%, are you charging off a fucking potato? Unplug. Rest for real.',
   ],
   [
     'Cứ chán là mày @. Não rung chuông một cái, mày chạy đi phát kẹo. Đứa đéo nào đang huấn luyện đứa nào?',
@@ -390,8 +390,8 @@ export const roastLines: [string, string][] = [
     'Clock’s running. You’re @. In this rat race even the damn clock is lapping you.',
   ],
   [
-    'Mày dành cả tiếng @. Cả tiếng ấy đổi ra tiền được đồng đéo nào?',
-    'An hour of @. Check your bank account. Maybe the direct deposit just hasn’t cleared yet.',
+    'Định bỏ cả tiếng @ không công à? Đòi mẹ giờ đó lại. Làm việc của mày đi.',
+    'An hour of @ for free? Fuck working for nothing. Take that hour back. Do your own work.',
   ],
   [
     'Mày @ nhập tâm quá nhỉ. Hạn nộp có phải người yêu cũ đéo đâu mà cứ mong nó quay lại.',
@@ -490,8 +490,8 @@ export const roastLines: [string, string][] = [
     'Your to-do list won’t get any shorter while you’re @. Unless you count the part hidden by this tab.',
   ],
   [
-    'Mày @ cả buổi để lát nữa gấp gáp như chó đuổi. Trò gì ngu thế?',
-    'You’re @ so you can enjoy the thrill of doing eight hours of work in a blind fucking panic.',
+    'Định @ cả buổi để lát nữa chạy như chó đuổi à? Dẹp mẹ đi. Làm ngay.',
+    'Planning to spend the afternoon @ and work in a blind fucking panic tonight? Close this. Start now.',
   ],
   [
     'Cái vụ @ này có giúp mày né được hạn chót không? Đéo, chỉ né việc.',
@@ -502,8 +502,8 @@ export const roastLines: [string, string][] = [
     'Still paying off yesterday’s work? Keep @. Let that interest compound.',
   ],
   [
-    'Gom hết ‘vài phút’ @ tuần này lại đi. Đủ mẹ một ca làm rồi đấy.',
-    'Add up all the ‘quick little breaks’ you spent @ this week. Congratulations on your second job.',
+    'Mỗi ngày @ một tiếng, tám ngày mất mẹ tám giờ. Dừng ngay. Làm việc chính.',
+    'An hour a day of @ costs you a whole eight-hour shift every eight days. Quit fucking around. Start now.',
   ],
   [
     'Cái mồm hứa hôm nay làm xong, cái tay cứ @. Hai thằng này đéo họp với nhau à?',
@@ -522,8 +522,8 @@ export const roastLines: [string, string][] = [
     'You’re @ with the serenity of someone who got an extension. Mind showing me the fucking email?',
   ],
   [
-    '‘Năm phút’ @ nhân mười lần. Mất mẹ gần tiếng rồi, thiên tài tính nhẩm ạ.',
-    'Ten rounds of ‘just five minutes’ spent @. That’s damn near an hour, professor.',
+    'Nếu @ mười lượt, mỗi lượt năm phút thì mất mẹ 50 phút. Dừng ở đây. Làm việc chính đi.',
+    'Ten five-minute rounds of @ would cost you 50 fucking minutes. Stop here. Start the task.',
   ],
   [
     'Bình tĩnh @ tiếp đi. Tí nữa cuống lên nhớ chửi đúng thằng trong gương.',
@@ -542,8 +542,8 @@ export const roastLines: [string, string][] = [
     'Bad news about tomorrow’s laptop. It comes preloaded with every damn thing you ducked by @.',
   ],
   [
-    'Làm xong sớm mày có tiếc đéo đâu. Thế còn mấy tiếng @ hôm trước?',
-    'Ever regret finishing early? Now, about those three hours you spent @.',
+    'Mày có tiếc làm xong sớm đéo đâu. Còn nếu đốt ba tiếng @ thì sao? Dẹp đi. Làm cho xong.',
+    'Ever regret finishing early? Would you regret blowing three hours @? Close the damn tab. Finish early.',
   ],
   [
     'Đến giờ nộp rồi mày gửi cái đéo gì? Bản tường trình vì sao mải @ à?',
@@ -698,8 +698,8 @@ export const roastLines: [string, string][] = [
     'Your hand found the tab, your eyes locked on and now you’re @. Which body parts still report to you?',
   ],
   [
-    'Ghế để ngồi giải quyết vấn đề. Mày @ cả buổi, hóa ra vấn đề nằm mẹ trên ghế.',
-    'After watching you spend all day @, I’ve isolated the problem. It’s sitting in the fucking chair.',
+    'Nếu mày @ cả buổi thì vấn đề nằm mẹ trên ghế đấy. Nhấc đít lên làm đi.',
+    'Spend all day @ and the problem’s sitting in the fucking chair. Fix it.',
   ],
   [
     'Tên mày chình ình trên đầu việc. Mày ngồi @ như thể có thằng trùng tên làm hộ.',
@@ -726,8 +726,8 @@ export const roastLines: [string, string][] = [
     'Thanks to @ you recognize strangers on sight. What’s the name of the file you were working on?',
   ],
   [
-    'Đặt tay lên bàn phím từ sáng mà chỉ @. Thành phẩm của mày là một lớp mồ hôi tay à?',
-    'Hands on the keyboard all morning, busy @. Your entire output is a thin film of sweat.',
+    'Cứ @ cả sáng thì thành phẩm được mỗi lớp mồ hôi tay. Làm mẹ việc đi.',
+    'Spend a morning @ and all you’ll ship is fucking hand sweat. Get to work.',
   ],
   [
     'Mày @ để kiếm cớ trốn việc à? Cớ cũ dùng mòn mẹ rồi, lần này kiếm cái nào hài tí.',
