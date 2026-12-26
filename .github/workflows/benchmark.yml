@@ -1,0 +1,70 @@
+name: Browser benchmark
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+concurrency:
+  group: benchmark-${{ github.event.label.name || 'manual' }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'benchmark-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: make setup package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark
+          path: |
+            release/store-*/*.zip
+            release/store-*/*.sha256
+          if-no-files-found: error
+          retention-days: 1
+  browser:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/1', '1/2', '2/2']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: make setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: benchmark
+          path: candidate
+      - run: |
+          cd candidate/store-*
+          sha256sum -c ./*.sha256
+          unzip -q ./*.zip -d "$RUNNER_TEMP/attention"
+          sudo apt-get update
+          sudo apt-get install -y xauth xvfb xdotool
+          cd "$GITHUB_WORKSPACE"
+          pnpm exec playwright install --with-deps chromium --no-shell
+      - name: Measure browser suite
+        env:
+          SHARD: ${{ matrix.shard }}
+          ATTENTION_BUNDLE: ${{ runner.temp }}/attention
+        run: |
+          trap 'echo "Shard $SHARD took ${SECONDS}s" >> "$GITHUB_STEP_SUMMARY"' EXIT
+          pnpm e2e --shard="$SHARD"

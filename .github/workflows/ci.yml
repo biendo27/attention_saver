@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
     branches: [main, develop, 'release/*']
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, ready_for_review, labeled]
   push:
     branches: [main, develop]
     tags: ['v*']
@@ -15,12 +15,22 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  queue: max
 
 jobs:
   verify:
-    name: Verify extension
+    # Neither a skipped metadata edit nor a quick draft may satisfy the required check.
+    name: >-
+      ${{ (github.event.action == 'edited' && !github.event.changes.base ||
+          github.event.action == 'labeled' && (github.event.label.name != 'full-ci' || !github.event.pull_request.draft)) && 'PR metadata' ||
+          github.event.pull_request.draft && 'Draft verification' || 'Verify extension' }}
+    if: >-
+      (github.event.action != 'edited' || github.event.changes.base) &&
+      (github.event.action != 'labeled' || (github.event.label.name == 'full-ci' && github.event.pull_request.draft))
+    concurrency:
+      group: verify-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -29,8 +39,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
+          fetch-depth: 0
+      - name: Select coverage
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          FORCE_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+        run: |
+          bash scripts/ci-scope.sh | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+      - run: ruby scripts/check-community.rb
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scope.outputs.mode != 'docs'
         with:
           node-version-file: .node-version
           package-manager-cache: false
@@ -40,6 +62,7 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
           git merge-base --is-ancestor HEAD origin/main
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.scope.outputs.mode != 'docs'
       - name: Detect a version increase on main
         id: version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -54,22 +77,44 @@ jobs:
             echo "tag=v$current" >> "$GITHUB_OUTPUT"
           fi
       - run: make setup
+        if: steps.scope.outputs.mode != 'docs'
+      - name: Check rendered Pages
+        if: steps.scope.outputs.mode == 'pages' || steps.scope.outputs.mode == 'full'
+        run: |
+          if ! command -v pandoc; then
+            sudo apt-get update
+            sudo apt-get install -y pandoc
+          fi
+          node scripts/check-pages.mjs
       - run: shellcheck scripts/*.sh tests/release/*.sh
+        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
       - run: bash tests/release/store.sh
+        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
       - run: bash tests/release/gitflow.sh
+        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
+      - run: bash tests/release/ci-scope.sh
+        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
       - run: bash tests/release/sync.sh
+        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
       - run: make check
+        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
       - run: make test
+        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
       - run: make package
+        if: steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full'
       - name: Install browser and native input tools
+        if: steps.scope.outputs.mode == 'full'
         run: |
           sudo apt-get update
           sudo apt-get install -y xauth xvfb xdotool
           pnpm exec playwright install --with-deps chromium --no-shell
       - run: make e2e
+        if: steps.scope.outputs.mode == 'full'
       - name: Capture Store previews
+        if: steps.scope.outputs.candidate == 'true'
         run: make screenshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scope.outputs.candidate == 'true'
         with:
           name: store-previews
           path: release/store-assets/*.png
@@ -78,14 +123,17 @@ jobs:
       - if: inputs.live
         run: make live
       - name: Collect verified packages
+        if: steps.scope.outputs.candidate == 'true'
         run: |
           cp release/store-*/*.zip release/store-*/*.sha256 release/
       - name: Include corresponding source
+        if: steps.scope.outputs.candidate == 'true'
         run: |
           git archive --format=tar.gz --prefix=attention/ -o release/attention-source.tar.gz HEAD -- . ':!plans'
           cd release
           sha256sum attention-source.tar.gz > attention-source.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scope.outputs.candidate == 'true'
         with:
           name: attention-${{ github.sha }}
           path: |

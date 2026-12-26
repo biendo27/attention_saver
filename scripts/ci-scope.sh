@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Run on the checked-out merge result. Never infer coverage from area labels.
+set -euo pipefail
+
+classify() {
+  local before=$1 after=$2 paths path mode=docs
+  paths=$(mktemp)
+  if ! git diff --no-renames --name-only -z "$before" "$after" -- > "$paths" || [[ ! -s $paths ]]; then
+    mode=full
+  else
+    while IFS= read -r -d '' path; do
+      case "$path" in
+        docs/focus/*|docs/privacy-page.html|docs/privacy.md|docs/sitemap.xml) mode=pages ;;
+        README.md|AGENTS.md|docs/*.md|docs/images/*|.github/ISSUE_TEMPLATE/*.yml) ;;
+        *) mode=full; break ;;
+      esac
+    done < "$paths"
+  fi
+  rm -f "$paths"
+  echo "$mode"
+}
+
+mode=full
+candidate=true
+if [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_BASE_REF == develop && $FORCE_FULL != true ]]; then
+  candidate=false
+  if base=$(git merge-base "$BASE_SHA" "$HEAD_SHA"); then
+    mode=$(classify "$base" "$HEAD_SHA")
+  fi
+  if [[ $mode == full && $DRAFT == true ]]; then mode=quick; fi
+elif [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/develop ]]; then
+  candidate=false
+  mode=$(classify "${BEFORE:?}" "$GITHUB_SHA")
+fi
+
+echo "mode=$mode"
+echo "candidate=$candidate"
