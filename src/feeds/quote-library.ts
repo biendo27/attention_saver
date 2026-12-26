@@ -3,22 +3,37 @@ import type { Labels } from '../core/contracts'
 // Slots are stable across languages. Append new entries so earlier exclusions keep
 // their meaning. See docs/credits.md for the original texts and translations.
 export const originals: (Labels & { author?: string })[] = [
-  { en: 'One thing. See it through.', vi: 'Một việc thôi. Làm đến cùng.' },
   {
-    en: 'Start with the smallest step you can finish.',
-    vi: 'Hãy bắt đầu bằng bước nhỏ nhất bạn có thể hoàn thành.',
+    vi: 'Cứ mở thêm một tab thì việc nào sẽ tự xong? Đóng hết những thứ đéo liên quan. Làm cho xong một việc.',
+    en: 'Which task will finish itself if you open another tab? Close the useless shit. Finish one thing.',
   },
   {
-    en: 'Leave a little room for a thought of your own.',
-    vi: 'Hãy dành chút khoảng lặng cho suy nghĩ của riêng bạn.',
+    vi: 'Bước nhỏ nhất mày làm được ngay là gì? Nếu nghĩ ra rồi thì còn chờ cái đéo gì nữa? Làm ngay.',
+    en: 'What’s the smallest step you can take right now? Got it? Then what the fuck are you waiting for? Do it.',
   },
-  { en: 'A quiet minute is still yours to spend.', vi: 'Một phút tĩnh lặng vẫn là thời gian của bạn.' },
-  { en: 'What did you come here to do?', vi: 'Bạn đến đây để làm gì?' },
-  { en: 'You can come back to the rest later.', vi: 'Những việc khác có thể để sau.' },
-  { en: 'Give the next five minutes to what matters.', vi: 'Hãy dành năm phút tới cho điều quan trọng.' },
   {
-    en: 'Each time you stop scrolling, you make time for what you chose.',
-    vi: 'Mỗi lần dừng cuộn, bạn có thêm thời gian cho việc mình đã chọn.',
+    vi: 'Thử nghĩ đến ngày này năm sau. Mày vẫn định viết lại cái mục tiêu chó chết ấy à? Làm bước đầu hôm nay.',
+    en: 'Picture this day next year. Still writing down the same damn goal? Get the first step done today.',
+  },
+  {
+    vi: 'Đốt một tiếng mỗi ngày, 365 ngày là mất 15 ngày 5 tiếng cuộc đời. Mày còn định đốt cả giờ này à? Làm việc chính ngay.',
+    en: 'Waste an hour a day for 365 days and you lose 15 days and 5 hours of your life. Piss away this hour too? Get to work.',
+  },
+  {
+    vi: 'Mày mở tab này để làm gì? Nói đúng một việc. Nếu đéo nghĩ ra thì đóng tab, quay lại việc đang dở.',
+    en: 'What the hell did you open this tab for? Name one thing. If you can’t, close it and go finish what you started.',
+  },
+  {
+    vi: 'Việc gì để đến tối sẽ khiến mày phải trả giá? Dẹp mẹ mấy việc có thể chờ. Làm ngay việc đó.',
+    en: 'What will cost you if you leave it until tonight? Drop the shit that can wait. Start the one thing that can’t.',
+  },
+  {
+    vi: 'Nếu tối nay chỉ kịp tiếc một việc chưa xong, đó là việc gì? Đừng chờ đến tối mới chửi mình. Làm ngay năm phút.',
+    en: 'Which unfinished job will piss you off most tonight? Don’t wait until tonight to find out. Give it five minutes now.',
+  },
+  {
+    vi: 'Thêm năm năm sống y như hôm nay, mày có chịu nổi không? Nếu đéo chịu nổi, thay đổi một việc ngay trong giờ này.',
+    en: 'Could you stand five more years of days exactly like today? If the answer is hell no, change one thing in the next hour.',
   },
   {
     en: 'My experience is what I agree to attend to.',
@@ -70,35 +85,35 @@ export const originals: (Labels & { author?: string })[] = [
 
 export const facebookPrompts: Labels[] = [
   {
-    vi: 'Mồm thì kêu đéo có thời gian. Thế đứa nào vừa mở Facebook đấy?',
-    en: '‘I don’t have time.’ Weird. Who the fuck just opened Facebook?',
+    vi: 'Nếu hôm nay chỉ còn một tiếng rảnh, mày định đưa bao nhiêu cho Facebook? Giữ mẹ nó lại. Làm việc chính ngay.',
+    en: 'If you had one free hour left today, how much would you give Facebook? Keep the damn hour. Start your priority.',
   },
   {
-    vi: 'Lại ‘lướt tí thôi’ à? Lần trước cái ‘tí’ đấy ngốn mẹ bao lâu?',
-    en: '‘Just a quick scroll.’ Last time you said that, it was daylight out.',
+    vi: 'Mỗi ngày nộp Facebook một tiếng, một năm mất hơn 15 ngày cuộc đời. Mày chịu nộp luôn hôm nay à? Đóng mẹ tab.',
+    en: 'Give Facebook an hour a day for a year and you lose over 15 days of your life. Paying up again today? Close the damn tab.',
   },
   {
-    vi: 'Mày cài cả tiện ích để chặn Facebook rồi vẫn mò vào đây. Mày đang né cái đéo gì?',
-    en: 'You installed a Facebook blocker and came back to visit it. What are you dodging this hard?',
+    vi: 'Mày đã nhờ tao chặn bảng tin Facebook. Còn cái tab này ai đóng hộ? Tự đóng đi, quay lại mục tiêu ngay.',
+    en: 'You asked me to block your Facebook feed. Who’s going to close this damn tab? You are. Get back to your goal.',
   },
   {
-    vi: 'Facebook trả mày bao nhiêu mà mày chăm vào đây hơn chăm lo cho đời mình thế?',
-    en: 'Does Facebook pay overtime? You clock in here way more than you show up for your own damn life.',
+    vi: 'Nếu Facebook trả công cho từng phút mày lướt thì còn hiểu được. Còn nếu đéo được gì, ở đây làm gì? Đóng tab.',
+    en: 'If Facebook paid for every minute of scrolling, fine. If you’re getting jack shit out of it, why stay? Close the tab.',
   },
   {
-    vi: 'Đéo ai làm hộ mày đâu. Mày định ngồi đây xem người khác sống đến bao giờ?',
-    en: 'You can watch everyone else live their lives all day. Who’s doing your shit while you watch?',
+    vi: 'Xem hết việc thiên hạ làm được trên Facebook thì việc mày có xong không? Đóng mẹ nó. Làm một thứ của riêng mày.',
+    en: 'Will watching everyone else get things done on Facebook finish your job? Shut it down. Make something of your own.',
   },
   {
-    vi: 'Chuyện thiên hạ có cái đéo gì gấp hơn việc mày đã hứa sẽ làm?',
-    en: 'What’s the emergency on Facebook? Did some asshole from high school buy another boat?',
+    vi: 'Việc đéo gì trên Facebook gấp đến mức phải bỏ dở việc chính? Có thì vào thẳng chỗ đó. Không thì thoát ngay.',
+    en: 'What on Facebook is so damn urgent you have to drop your work? Go straight there or get the hell out.',
   },
   {
-    vi: 'Tối nay lại tự chửi mình vì phí cả ngày. Sao đéo làm ngay bây giờ?',
-    en: 'You’re gonna call yourself an asshole tonight for blowing the day. Prove yourself wrong.',
+    vi: 'Cần đúng một bài Facebook à? Đọc xong thì thoát. Đừng để mấy bình luận chó chết lấy luôn cả buổi.',
+    en: 'Need one Facebook post? Read it and leave. Don’t let a damn comment thread take the rest of your afternoon.',
   },
   {
-    vi: 'Mày mở Facebook để làm gì? Đéo trả lời được thì còn ở đây làm gì nữa?',
-    en: 'Why’d you open Facebook? If you’re still thinking, close the fucking tab.',
+    vi: 'Facebook đang mở. Mày định làm gì ở đây? Nếu phải ngồi nghĩ mới ra lý do thì đóng mẹ tab, quay lại làm việc.',
+    en: 'Facebook is open. What did you come for? If you have to sit here inventing a reason, close the fucking tab. Get to work.',
   },
 ]

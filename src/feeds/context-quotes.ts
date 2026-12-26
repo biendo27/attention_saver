@@ -16,7 +16,14 @@ function detail(language: Language, context: QuoteContext) {
     const title = context.title.trim().replace(/\s+/gu, ' ')
     // Keep the full heading above the prompt. Never split a grapheme here.
     const chars = Array.from(new Intl.Segmenter(language).segment(title), (item) => item.segment)
-    return '‘' + (chars.length > 36 ? chars.slice(0, 35).join('').trimEnd() + '…' : title) + '’'
+    if (chars.length <= 36 && title.length <= 42) return '‘' + title + '’'
+    // Emoji can occupy many UTF-16 units. Leave room for the activity and the entire instruction.
+    let short = ''
+    for (const char of chars.slice(0, 35)) {
+      if (short.length + char.length > 41) break
+      short += char
+    }
+    return '‘' + short.trimEnd() + '…’'
   }
   if (context.seconds === 0) return language === 'vi' ? 'chưa đầy một giây' : 'under a second'
   const minutes = context.seconds >= 60
