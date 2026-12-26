@@ -35,6 +35,10 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     full && typeof HTMLDialogElement.prototype.showModal === 'function'
       ? document.createElement('dialog')
       : null
+  // Older Chrome can close the tab if the site removes a shadow host
+  // containing a native modal. Keep the modal outside on those versions.
+  // The goal, prompt and controls still live in the closed shadow root.
+  const shell = modal && !('closedBy' in HTMLDialogElement.prototype) ? modal : null
   section.setAttribute('aria-labelledby', 'title')
   const article = document.createElement('article')
   const title = document.createElement('strong')
@@ -54,17 +58,27 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   article.append(title, prompt, goal, footer)
   section.append(landscape(), article)
   if (modal) {
-    modal.setAttribute('aria-labelledby', 'title')
+    if (shell) {
+      shell.setAttribute('aria-label', 'Attention')
+      shell.style.cssText =
+        'all:initial!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important'
+    } else modal.setAttribute('aria-labelledby', 'title')
     modal.setAttribute('closedby', 'none')
     modal.addEventListener('cancel', (event) => event.preventDefault())
+    // Keep the site's bubbling player shortcuts from acting on dialog keys.
+    // Native button activation, Tab and browser shortcuts still work.
+    for (const event of ['keydown', 'keypress', 'keyup']) {
+      root.addEventListener(event, (key) => key.stopPropagation())
+    }
     section.tabIndex = -1
     section.autofocus = true
-    modal.append(section)
+    modal.append(shell ? host : section)
   }
-  root.append(sheet, modal ?? section)
+  root.append(sheet, shell ? section : (modal ?? section))
 
   function showFull() {
-    if (!host.isConnected) document.documentElement.append(host)
+    if (shell && !shell.isConnected) document.documentElement.append(shell)
+    if (!host.isConnected) (shell ?? document.documentElement).append(host)
     if (modal && !modal.matches(':modal')) {
       if (modal.open) modal.close()
       modal.showModal()
@@ -74,6 +88,7 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   function remove() {
     if (isolated.__attentionVideoDialog === modal) delete isolated.__attentionVideoDialog
     if (modal?.open) modal.close()
+    shell?.remove()
     host.remove()
   }
   root.addEventListener('click', (e) => {

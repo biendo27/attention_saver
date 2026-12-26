@@ -256,9 +256,15 @@ test('group, profile, direct links, history, reinsertion and chat isolation', as
   await expectLocked(page)
   await page.evaluate(() => document.querySelector('attention-video-gate')!.remove())
   await expectLocked(page)
+  // Some versions need a native dialog around the closed shadow host.
+  await gate.evaluate((host) => host.closest('dialog')?.remove())
+  await expectLocked(page)
+  await expect(gate).toHaveCount(1)
+  await expect.poll(ui.seconds).toBeGreaterThan(0)
   for (const path of ['/messages/t/12', '/calls/21', '/search/posts/?q=abc']) {
     await go(path)
     await expect(gate).toHaveCount(0)
+    await expect(page.locator('dialog:modal')).toHaveCount(0)
     await expect(page.locator('video')).toHaveCSS('opacity', '1')
     await expect(page.locator('video')).toHaveJSProperty('muted', false)
   }

@@ -385,3 +385,16 @@ it('ignores unrelated links but resets on a transient change of the identifying 
   await Promise.resolve()
   expect(timer().textContent).toBe('03:00')
 })
+
+it('restores a detached full-screen dialog without resetting the current video wait', async () => {
+  const el = video()
+  guard = mountVideoGuard(view)
+  vi.advanceTimersByTime(40000)
+  const original = gates()[0]
+  const remaining = timer().textContent
+  original.remove()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(gates()).toHaveLength(1)
+  expect(timer().textContent).toBe(remaining)
+  expect(el.muted).toBe(true)
+})

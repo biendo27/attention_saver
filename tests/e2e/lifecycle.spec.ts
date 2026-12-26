@@ -8,6 +8,7 @@ import {
   protect,
   accessible,
   nativeKeys,
+  focusPlayer,
 } from './browser'
 import { seedProfile } from './profile-fixtures'
 import { facebook, facebookPages, expectLocked } from './facebook'
@@ -107,13 +108,13 @@ test('two tabs cannot wait together, losing focus or restarting the worker never
   await protect(app)
   const first = await app.open(facebook + '/reel/11')
   const one = await accessible(first)
-  await one.session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
   await expectLocked(first)
+  await focusPlayer(first, one.session)
   await expect.poll(one.seconds).toBeLessThanOrEqual(178)
   const second = await app.open(facebook + '/watch/?v=22')
   const two = await accessible(second)
-  await two.session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
   await expectLocked(second)
+  await focusPlayer(second, two.session)
   await expect.poll(() => first.evaluate(() => document.hasFocus())).toBe(false)
   const earlier = await one.seconds()
   await expect.poll(two.seconds).toBeLessThanOrEqual(178)

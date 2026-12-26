@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test'
-import { test, expect, button, openSettings, protect, accessible, setGoal, capture } from './browser'
+import {
+  test,
+  expect,
+  button,
+  openSettings,
+  protect,
+  accessible,
+  setGoal,
+  capture,
+  nativeKeys,
+} from './browser'
 import { facebook, facebookPages, expectLocked } from './facebook'
 
 async function fits(page: Page) {
@@ -75,19 +85,34 @@ test('cover keeps keyboard focus on its action and the current video locked', as
   await protect(app)
   const page = await app.open(facebook + '/groups/reading')
   await expectLocked(page)
-  await page.evaluate(() => history.pushState({}, '', '/reel/121'))
+  // Chrome 120 can leave the address bar selected after an automated
+  // navigation. Start on the page and use real keys across the tab update.
+  nativeKeys('Escape')
+  await page.addStyleTag({
+    content: 'dialog { display:none!important; opacity:0!important; height:0!important; }',
+  })
+  await page.evaluate(() => {
+    document.addEventListener('keydown', (event) => {
+      if (['k', 'Escape'].includes(event.key)) document.body.dataset.shortcut = event.key
+    })
+    history.pushState({}, '', '/reel/121')
+  })
   await expect(page.locator('attention-video-gate').first()).toHaveCSS('position', 'fixed')
   await expectLocked(page)
   const ui = await accessible(page)
   await expect.poll(ui.names).toContain('Get back to work')
-  await page.keyboard.press('Tab')
+  nativeKeys('Tab')
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.tagName), { timeout: 1500 })
     .toBe('ATTENTION-VIDEO-GATE')
-  await page.keyboard.press('Escape')
+  nativeKeys('k', 'Escape')
   await expectLocked(page)
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('textbox', { name: 'What is your main goal for today?' })).toBeFocused()
+  expect(await page.locator('body').getAttribute('data-shortcut')).toBeNull()
+  nativeKeys('Return')
+  const goal = page.getByRole('textbox', { name: 'What is your main goal for today?' })
+  await expect(goal).toBeFocused()
+  nativeKeys('d', 'r', 'a', 'f', 't')
+  await expect(goal).toHaveValue('draft')
 })
 
 test('filters, popup and video controls stay usable at narrow widths in Vietnamese and dark mode', async ({
