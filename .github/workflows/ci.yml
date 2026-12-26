@@ -25,11 +25,11 @@ jobs:
       ${{ github.event_name == 'workflow_dispatch' && 'Manual verification' ||
           github.event_name == 'push' && github.ref == 'refs/heads/develop' && 'Develop verification' ||
           (github.event.action == 'edited' && !github.event.changes.base ||
-          github.event.action == 'labeled' && (github.event.label.name != 'full-ci' || !github.event.pull_request.draft)) && 'PR metadata' ||
+          github.event.action == 'labeled' && github.event.label.name != 'full-ci') && 'PR metadata' ||
           github.event.pull_request.draft && 'Draft verification' || 'Verify extension' }}
     if: >-
       (github.event.action != 'edited' || github.event.changes.base) &&
-      (github.event.action != 'labeled' || (github.event.label.name == 'full-ci' && github.event.pull_request.draft))
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
     concurrency:
       group: verify-${{ github.event.pull_request.number || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}

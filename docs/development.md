@@ -50,7 +50,7 @@ The [CI workflow](../.github/workflows/ci.yml) runs a separate **Draft verificat
 
 - On develop, [scope selection](../scripts/ci-scope.sh) checks both sides of renames. Documentation and community changes get local link and configuration checks. Pages changes also render the privacy policy with Pandoc and check both pages at mobile and desktop widths in Chrome.
 - Other develop drafts run the tooling checks, unit tests and ZIP verification. Ready PRs and develop pushes also run the browser suite for those changes. Unrecognized files default to extension coverage.
-- Apply `full-ci` to a draft for an early full run with downloadable packages and Store previews. Remove it before the next push to restore automatic selection. Draft results never replace the Ready check.
+- Apply `full-ci` to a draft or ready PR for a full run with downloadable packages and Store previews. Remove it before the next push to restore automatic selection. Draft results never replace the Ready check.
 - Production, release targets, tags and manual runs retain full verification. Live checks remain opt-in. If verification fails on a version bump, retry the original run after resolving a transient failure. A same-version follow-up push cannot publish that missed release. A code fix needs a new authorized version.
 
 ### Measure browser performance
