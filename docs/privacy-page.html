@@ -17,8 +17,18 @@
     header { display:flex; align-items:center; gap:12px; padding:26px 0; border-bottom:1px solid var(--line); font-size:21px; letter-spacing:-.6px }
     header span { margin-left:auto; font-size:14px; letter-spacing:0; color:var(--muted) }
     main { display:grid; grid-template-columns:minmax(0,1fr) 185px; gap:clamp(42px,6vw,84px); margin:56px 0 96px }
-    nav { position:sticky; top:40px; align-self:start; font-size:15px; padding-left:20px; border-left:2px solid var(--line) }
-    nav a { display:block; margin-top:12px; text-decoration:none }
+    :focus-visible { outline:3px solid var(--deep); outline-offset:3px }
+    .skip { position:absolute; top:-100px; padding:10px 14px; background:var(--paper) }
+    .skip:focus { top:6px }
+    nav { grid-area:1/2; position:sticky; top:24px; align-self:start; font-size:15px; padding-left:18px; border-left:2px solid var(--line) }
+    nav summary { display:flex; justify-content:space-between; align-items:center; min-height:44px; cursor:pointer; font-weight:650; list-style:none }
+    nav summary::-webkit-details-marker { display:none }
+    nav summary::after { content:""; width:8px; height:8px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 5px 4px }
+    nav details[open] summary::after { transform:rotate(225deg); margin-block:4px 0 }
+    nav summary:hover { color:var(--deep); text-decoration:underline; text-underline-offset:3px }
+    nav a { display:flex; align-items:center; min-height:44px; text-decoration:none }
+    nav a:focus-visible { border-radius:6px }
+    @media(max-height:400px) { nav { position:static } }
     a { color:var(--deep); text-underline-offset:3px }
     a:hover { text-decoration:underline; text-decoration-thickness:2px }
     h1,h2 { letter-spacing:-.04em; text-wrap:balance; line-height:1.18; color:var(--deep) }
@@ -33,9 +43,16 @@
     th { background:var(--soft) }
     td:first-child { width:36%; font-weight:550 }
     code { font-size:.92em }
-    @media(max-width:820px) { main { display:block; margin:36px 0 60px } nav { display:none } }
+    @media(max-width:820px) {
+      header { padding-block:16px }
+      main { display:block; margin:18px 0 60px }
+      nav { position:static; padding:0 14px; margin-bottom:26px; border:0; border-radius:14px; background:var(--soft) }
+      nav div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 12px; padding-block:4px 10px; border-top:1px solid var(--line) }
+    }
     @media(max-width:550px) {
       body { font-size:16px }
+      nav { font-size:14px }
+      nav div { grid-template-columns:repeat(2,minmax(0,1fr)) }
       table,tbody,tr,td { display:block }
       thead { position:absolute; clip-path:inset(100%); width:1px; height:1px; overflow:hidden }
       td:first-child { width:auto; padding:12px 0 0; border:none; color:var(--deep) }
@@ -44,6 +61,7 @@
   </style>
 </head>
 <body id="top">
+  <a class="skip" href="#policy">Skip to the privacy policy</a>
   <header>
     <svg aria-hidden="true" viewBox="0 0 128 128" width="40" height="40">
       <rect width="128" height="128" rx="36" fill="#0c5146"/>
@@ -52,21 +70,25 @@
       <circle cx="64" cy="88" r="13" fill="#ffc450"/>
     </svg>
     <strong>Attention</strong>
-    <span>Chrome extension</span>
+    <span>Privacy policy</span>
   </header>
   <main>
-    <article>
+    <nav aria-label="On this page">
+      <details open>
+        <summary>On this page</summary>
+        <div>
+          <a href="#what-attention-keeps-on-your-device">Local data</a>
+          <a href="#what-happens-on-sites-you-choose">Site filters</a>
+          <a href="#optional-insights">Optional Insights</a>
+          <a href="#when-information-leaves-your-device">External services</a>
+          <a href="#your-choices">Your choices</a>
+          <a href="#contact">Contact</a>
+        </div>
+      </details>
+    </nav>
+    <article id="policy" tabindex="-1">
 $body$
     </article>
-    <nav aria-label="On this page">
-      <strong>On this page</strong>
-      <a href="#what-attention-keeps-on-your-device">Local data</a>
-      <a href="#what-happens-on-sites-you-choose">Site filters</a>
-      <a href="#optional-insights">Optional Insights</a>
-      <a href="#when-information-leaves-your-device">External services</a>
-      <a href="#your-choices">Your choices</a>
-      <a href="#contact">Contact</a>
-    </nav>
   </main>
 </body>
 </html>
