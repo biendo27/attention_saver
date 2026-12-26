@@ -3,6 +3,8 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { bundle, permission, state } from '../e2e/browser'
+import { ledger, status } from '../e2e/insights-support'
+import { expectLocked, facebookPages, facebook } from '../e2e/facebook'
 
 const previous = process.env.ATTENTION_PREVIOUS
 if (previous)
@@ -100,6 +102,22 @@ if (previous)
         ),
       ).toMatchObject({ ok: false, error: 'Reload Attention to finish updating' })
       expect((await state(page)).notes).toBe('Upgrade example')
+      expect((await status(page)).settings.enabled).toBe(false)
+      expect(
+        await page.evaluate(async () => {
+          const access = await chrome.permissions.getAll()
+          return {
+            permissions: access.permissions?.filter((p) => p === 'idle' || p === 'notifications'),
+            registrations: (await chrome.scripting.getRegisteredContentScripts()).map((s) => s.id),
+          }
+        }),
+      ).toEqual({ permissions: [], registrations: ['attention-facebook'] })
+      await facebookPages(context)
+      const player = await context.newPage()
+      await player.goto(facebook + '/reel/77/')
+      await expectLocked(player)
+      await page.bringToFront()
+      expect(await ledger(page)).toMatchObject({ segments: [], totals: [], deliveries: [] })
     } finally {
       await context.close()
       rmSync(root, { recursive: true })
