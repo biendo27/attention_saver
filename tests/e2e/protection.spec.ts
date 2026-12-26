@@ -10,6 +10,7 @@ import {
   state,
   permission,
 } from './browser'
+import { seedProfile } from './profile-fixtures'
 import { facebook, facebookPages, expectLocked, player } from './facebook'
 import { originsFor } from '../../src/core/protocol'
 import { sites } from '../../src/feeds/catalog'
@@ -325,7 +326,7 @@ test('a late media source starts at three minutes, and a stale goal offers a saf
   await expect.poll(ui.seconds).toBeLessThan(180)
   // Reproduce an open page missing a change signal while its service worker was asleep.
   const old = await state(app.tab)
-  await app.tab.evaluate((data) => chrome.storage.local.set({ attention: data }), {
+  await seedProfile(app.tab, {
     ...old,
     revision: old.revision + 1,
     goal: { ...old.goal!, id: 'updated-goal', text: 'Latest priority' },

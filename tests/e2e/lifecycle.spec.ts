@@ -9,6 +9,7 @@ import {
   accessible,
   nativeKeys,
 } from './browser'
+import { seedProfile } from './profile-fixtures'
 import { facebook, facebookPages, expectLocked } from './facebook'
 import type { Page } from '@playwright/test'
 
@@ -74,7 +75,7 @@ test('the first read after an overnight shutdown clears only the old goal and pr
     String(date.getDate()).padStart(2, '0'),
   ].join('-')
   const task = { id: 'keep', text: 'Vẫn còn', done: false }
-  await tab.evaluate(async (data) => chrome.storage.local.set({ attention: data }), {
+  await seedProfile(tab, {
     ...old,
     day: yesterday,
     notes: 'Keep these notes',
@@ -143,23 +144,19 @@ test('two tabs cannot wait together, losing focus or restarting the worker never
 test('a visible tab settles an expired timer even when its alarm is missing', async ({ app: { tab } }) => {
   await setGoal(tab, 'Finish on time')
   const initial = await state(tab)
-  const end = await tab.evaluate(async (data) => {
-    const startedAt = Date.now()
-    await chrome.storage.local.set({
-      attention: {
-        ...data,
-        revision: data.revision + 1,
-        timer: {
-          id: 'short-focus',
-          phase: 'focus',
-          durationMs: 3000,
-          remainingMs: 3000,
-          startedAt,
-        },
-      },
-    })
-    return startedAt + 3000
-  }, initial)
+  const startedAt = await tab.evaluate(() => Date.now())
+  const end = startedAt + 3000
+  await seedProfile(tab, {
+    ...initial,
+    revision: initial.revision + 1,
+    timer: {
+      id: 'short-focus',
+      phase: 'focus',
+      durationMs: 3000,
+      remainingMs: 3000,
+      startedAt,
+    },
+  })
   await expect(tab.getByRole('timer')).toBeVisible()
   await expect
     .poll(() => tab.evaluate(async () => (await chrome.alarms.get('attention'))?.scheduledTime))
@@ -185,17 +182,13 @@ test('two visible windows settle the same deadline only once', async ({ app: { t
   const second = await created
   await expect(second.locator('.attention-dashboard')).toBeVisible()
   const original = await state(tab)
-  const end = await tab.evaluate(async (attention) => {
-    const startedAt = Date.now()
-    await chrome.storage.local.set({
-      attention: {
-        ...attention,
-        revision: attention.revision + 1,
-        timer: { id: 'shared-focus', phase: 'focus', durationMs: 3500, remainingMs: 3500, startedAt },
-      },
-    })
-    return startedAt + 3500
-  }, original)
+  const startedAt = await tab.evaluate(() => Date.now())
+  const end = startedAt + 3500
+  await seedProfile(tab, {
+    ...original,
+    revision: original.revision + 1,
+    timer: { id: 'shared-focus', phase: 'focus', durationMs: 3500, remainingMs: 3500, startedAt },
+  })
   for (const page of [tab, second]) {
     expect(await page.evaluate(() => document.hidden)).toBe(false)
     await expect(page.getByRole('timer')).toBeVisible()

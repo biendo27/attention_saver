@@ -1,3 +1,4 @@
+import { readProfile } from './app-storage'
 import { catalog, photoCache, photoRoot, slotKey, week, type OnlinePhoto } from '../browser/photo-cache'
 import { periods, photoSlot, nextPhotoRefresh } from '../core/photo-period'
 import type { AppState } from '../core/contracts'
@@ -91,7 +92,10 @@ export function installPhotoDownloads() {
   let generation = 0
   async function sync(force = false) {
     const request = ++generation
-    const { attention, photoCheck } = await chrome.storage.local.get(['attention', 'photoCheck'])
+    const [{ attention }, { photoCheck }] = await Promise.all([
+      readProfile(),
+      chrome.storage.local.get('photoCheck'),
+    ])
     if (request !== generation) return
     if (!enabled(attention)) {
       active?.abort()
@@ -134,13 +138,17 @@ export function installPhotoDownloads() {
       if (active === controller) active = undefined
     }
   }
+  function refresh(force = false) {
+    void sync(force).catch(() => console.warn('Photo settings unavailable. Keeping cached images.'))
+  }
   chrome.alarms.onAlarm.addListener(({ name }) => {
-    if (name === alarm) void sync(true)
+    if (name === alarm) refresh(true)
   })
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !changes.attention) return
+    if (area === 'local' && changes.attentionPrivateProfile) return refresh()
+    if ((area !== 'local' && area !== 'session') || !changes.attention) return
     const { oldValue, newValue } = changes.attention
-    if (enabled(oldValue) !== enabled(newValue)) void sync(true)
+    if (enabled(oldValue) !== enabled(newValue)) refresh(true)
   })
-  void sync()
+  refresh()
 }

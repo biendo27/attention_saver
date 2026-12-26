@@ -92,10 +92,10 @@ function useView<T extends View>(request: (message: UiMessage) => Promise<T>, po
       }, 12)
     }
     const observe = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area !== 'local') return
+      if (area !== 'local' && area !== 'session') return
       const value = changes.attention?.newValue as { revision?: number } | undefined
       if (typeof value?.revision === 'number') observedRevision = Math.max(observedRevision, value.revision)
-      if (changes.quoteVisibility && !popup) invalidated = true
+      if (changes.attentionPrivateProfile || (changes.quoteVisibility && !popup)) invalidated = true
       if (dirty()) schedule()
     }
     async function write(message: UiMessage) {

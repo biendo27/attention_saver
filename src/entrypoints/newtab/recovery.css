@@ -1,0 +1,45 @@
+.ad-recovery {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(20px, 6vw, 64px);
+  font: 450 16px/1.55 var(--ui-font);
+  overflow-wrap: anywhere;
+}
+.ad-recovery > div {
+  max-width: 29rem;
+}
+.ad-recovery header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.ad-recovery h1 {
+  margin: 28px 0 0;
+  font-size: clamp(24px, 5vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.ad-recovery p {
+  color: var(--ui-muted);
+  margin: 12px 0 0;
+}
+.ad-recovery button {
+  margin-top: 22px;
+  padding-inline: 24px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-weight: 600;
+}
+.ad-recovery button:hover {
+  background: color-mix(in srgb, var(--ui-accent), var(--ui-text) 24%);
+}
+.ad-recovery [role='status'] {
+  font-size: var(--ui-body);
+}

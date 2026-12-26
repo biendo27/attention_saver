@@ -1,3 +1,4 @@
+import { readProfile, writeProfile } from './app-storage'
 import { InsightsWorker } from './insights'
 import { unusedFilterOrigins } from '../insights/access'
 import type { InsightMessage } from '../insights/protocol'
@@ -56,11 +57,7 @@ async function transaction(
   syncScripts: ReturnType<typeof scriptSync>,
   insights?: InsightsWorker,
 ) {
-  const local = chrome.storage.local
-  // Chrome 120 exposes this on session storage only. The browsing ledger
-  // always stays in extension-origin IndexedDB, outside chrome.storage.
-  await local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })
-  const { attention, quoteVisibility } = await local.get(['attention', 'quoteVisibility'])
+  const { attention, quoteVisibility } = await readProfile()
   const now = Date.now()
   const before = restoreState(attention, now)
   let state = advance(before, now)
@@ -104,7 +101,7 @@ async function transaction(
   const stored = attention as Partial<AppState> | undefined
   const pruned = before.quotes !== state.quotes ? pruneVisibility(state, quoteVisibility) : undefined
   if (stored?.schemaVersion !== state.schemaVersion || stored.revision !== state.revision) {
-    await local.set({ attention: state, ...(pruned && { quoteVisibility: pruned }) })
+    await writeProfile({ attention: state, ...(pruned && { quoteVisibility: pruned }) })
     // An alarm or quote lookup can fail after the site change has committed.
     if (before.sites !== state.sites) syncScripts.invalidate()
   }
@@ -236,7 +233,7 @@ export function installWorker() {
         // A concurrent request or an earlier part of the transaction may
         // already have committed the filter before a later operation failed.
         await serial(async () => {
-          const { attention } = await chrome.storage.local.get('attention')
+          const { attention } = await readProfile()
           if (restoreState(attention, Date.now()).sites[siteId].enabled) return
           const release = unusedFilterOrigins(origins, insights?.settings)
           if (release.length) await chrome.permissions.remove({ origins: release })

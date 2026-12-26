@@ -15,6 +15,8 @@ Attention replaces Chrome’s new tab page with a place to choose a daily goal a
 | Language, appearance, city name and coordinates, filter settings, timer settings and hidden quotes | Remember your choices. You can change settings, delete the saved city or restore hidden quotes. Turning off a feature can leave its settings in place. |
 | Timer state and daily focus totals | Resume sessions and show time spent focusing. The chart shows a week of activity. Older daily totals can remain in local storage until you remove the extension. |
 
+Attention restricts the workspace to trusted extension pages and its background worker. On browsers without that storage control, it moves the workspace and hidden quote preferences to a private IndexedDB database in the extension. That database stays in use after a browser upgrade. It is separate from Insights. A change signal in extension session storage can contain a revision number and photo settings.
+
 If you enable **Change photos by time of day**, Attention saves up to 28 photos with their credits in local Cache Storage. It keeps the next check time and a photo availability marker in extension storage. Turning off the option or disabling background photos clears this cache.
 
 Attention also keeps temporary information in Chrome’s extension session storage. This includes tab and document identifiers, quote selections, feed visits by site, focus time used in reminders, and weather results keyed by city coordinates. A quote identifier can contain the text of a custom quote. When a new feed visit is counted, Attention uses the preceding ten minutes to decide whether to show a repeat-visit reminder.

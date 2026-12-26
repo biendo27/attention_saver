@@ -8,7 +8,7 @@ from pathlib import Path
 UI = {'daily-goal', 'dashboard', 'welcome', 'toolbar', 'interface', 'panel-ux',
       'tools', 'theme', 'readability', 'focus-arc', 'focus-motion', 'period-photos', 'quotes',
       'navigation', 'protection', 'lifecycle', 'insights', 'insights-controls',
-      'insights-history', 'insights-recovery', 'pickers', 'quote-editor'}
+      'insights-history', 'insights-recovery', 'pickers', 'quote-editor', 'private-profile'}
 FEEDS = {'site-cards', 'sites', 'feed-placement', 'quotes', 'toolbar', 'interface', 'navigation',
          'protection', 'dashboard', 'daily-goal', 'readability'}
 VIDEO = {'video-time', 'media-source', 'video-preload', 'protection', 'lifecycle', 'navigation',
