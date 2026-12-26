@@ -1,0 +1,36 @@
+name: Bug report
+description: Tell us how to reproduce unexpected behavior in Attention.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Use sample data and omit private links, history and profile exports.
+        [Report vulnerabilities privately](https://github.com/biendo27/attention_saver/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Attention version, Chrome version and operating system
+      description: Include whether you installed from the Store or loaded an unpacked build.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: For feed issues, include the site, page type and selected filters.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened instead?
+      description: Mention how often it happens and whether reloading helps.
+    validations:
+      required: true

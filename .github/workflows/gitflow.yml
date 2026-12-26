@@ -1,13 +1,11 @@
 name: Branch policy
 on:
-  pull_request_target:
-    branches: [main, develop, 'release/*']
-    types: [opened, reopened, synchronize, edited, ready_for_review, closed]
   push:
     branches: [main, develop, 'release/*']
+  # Refresh from the default branch without privileged PR event execution.
   workflow_run:
     workflows: [CI]
-    types: [completed]
+    types: [requested, completed]
   workflow_dispatch:
 
 # Never run a PR checkout or install its dependencies with these permissions.

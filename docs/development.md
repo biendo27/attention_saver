@@ -23,14 +23,14 @@ Use `pnpm dev` for interactive changes. Use the production output in `.output/ch
 
 Attention follows [Gitflow](https://nvie.com/posts/a-successful-git-branching-model/). The default branch is `develop`. Keep `main` for production, `gh-pages` for the [public site](#publish-the-privacy-policy), and private plans, profile data and credentials outside commits.
 
-| Work | Start at | Branch | PR base |
-| --- | --- | --- | --- |
-| Feature | Latest develop | `feature/short-name` | develop |
-| Maintenance | Latest develop | `fix/`, `docs/`, `test/`, `chore/`, `perf/`, `refactor/`, `ci/`, `build/` or Dependabot | develop |
-| Release | Tested develop | `release/X.Y.Z` | main |
-| Stabilization | Active release | `fix/`, `docs/` or `test/` | That release |
-| Production repair | Latest main | `hotfix/X.Y.Z` | main |
-| Back-merge | Released main | `main` or `sync/...` containing main | develop and newer active releases |
+| Work              | Start at       | Branch                                                                                  | PR base                           |
+| ----------------- | -------------- | --------------------------------------------------------------------------------------- | --------------------------------- |
+| Feature           | Latest develop | `feature/short-name`                                                                    | develop                           |
+| Maintenance       | Latest develop | `fix/`, `docs/`, `test/`, `chore/`, `perf/`, `refactor/`, `ci/`, `build/` or Dependabot | develop                           |
+| Release           | Tested develop | `release/X.Y.Z`                                                                         | main                              |
+| Stabilization     | Active release | `fix/`, `docs/` or `test/`                                                              | That release                      |
+| Production repair | Latest main    | `hotfix/X.Y.Z`                                                                          | main                              |
+| Back-merge        | Released main  | `main` or `sync/...` containing main                                                    | develop and newer active releases |
 
 Start from a clean working tree. Use lowercase slugs. This example starts a focus shortcut.
 
@@ -42,7 +42,22 @@ git push -u origin HEAD
 gh pr create --draft --base develop
 ```
 
-Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. Run `bash tests/release/gitflow.sh` to check branch policy offline.
+Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. The [Branch policy workflow](../.github/workflows/gitflow.yml) refreshes open PRs when CI is requested and completed. If two PRs share a commit and one blocks the other, close the invalid PR and run `gh workflow run gitflow.yml --ref develop` to refresh. Run `bash tests/release/gitflow.sh` to check branch policy offline.
+
+### Choose CI coverage
+
+The [CI workflow](../.github/workflows/ci.yml) runs a separate **Draft verification** check. Mark the PR ready to request **Verify extension** on the merge result. Editing a title or description leaves any running verification alone. Changing the target branch requests a fresh check.
+
+- On develop, [scope selection](../scripts/ci-scope.sh) checks both sides of renames. Documentation and community changes get local link and configuration checks. Pages changes also render the privacy policy with Pandoc and check both pages at mobile and desktop widths in Chrome.
+- Other develop drafts run the tooling checks, unit tests and ZIP verification. Ready PRs and develop pushes also run the browser suite for those changes. Unrecognized files default to extension coverage.
+- Apply `full-ci` to a draft or ready PR for a full run with downloadable packages and Store previews. Remove it before the next push to restore automatic selection. Draft results never replace the Ready check.
+- Production, release targets, tags and manual runs retain full verification. Live checks remain opt-in. If verification fails on a version bump, retry the original run after resolving a transient failure. A same-version follow-up push cannot publish that missed release. A code fix needs a new authorized version.
+
+### Measure browser performance
+
+Apply `benchmark-ci` to a PR or dispatch [Browser benchmark](../.github/workflows/benchmark.yml) on demand. It tests the same ZIP on three isolated runners, once serially and once split across two shards. The benchmark cannot publish. Leave regular verification serial until matched runs show at least a 25% median wall-time reduction with the same inventory and no increase in failures.
+
+Run `bash scripts/ci-times.sh` with GitHub Actions run IDs, or omit IDs for recent CI history. Columns are run ID, job, result, job seconds, browser seconds and attempt. Compare serial duration to the slower shard and include setup and queue differences when assessing the whole workflow. Sum both runner durations to assess resource use. Check the logs of reruns for intermittent failures.
 
 ### Cut a release or hotfix
 
@@ -125,11 +140,25 @@ To restore a previous policy, revert the incorrect Pages commit in that checkout
 
 ### Publish the extension homepage
 
-The [product page](https://biendo27.github.io/attention_saver/focus/) lives under `focus/`. Use it for the repository homepage and the Store's Homepage URL. Keep the separate privacy URL at the site root. The [page source](./focus/index.html) uses static HTML, the extension icon and three English screenshots with sample data. The [sitemap](./sitemap.xml) lists both canonical pages.
+The [product page](https://biendo27.github.io/attention_saver/focus/) lives under `focus/`. Use it for the repository homepage and the Store's Homepage URL. Keep the separate privacy URL at the site root. The [page source](./focus/index.html) uses static HTML, the extension icon and English screenshots with sample data. The [sitemap](./sitemap.xml) lists both canonical pages.
 
-Copy `docs/focus/` and `docs/sitemap.xml` into the root of a separate `gh-pages` checkout. Check the diff for unrelated files and verify that the policy has not changed. After deployment, compare the live HTML, images and sitemap with the local copies. Test gallery selection by keyboard, phone and desktop layouts, and the privacy and support links. Revert only the affected Pages commit if a check fails.
+After the homepage PR merges, fetch origin. Use a clean checkout of the reviewed `origin/develop` commit and a separate worktree based on the latest `origin/gh-pages`. From the source checkout, set `pages` to the absolute path of the Pages worktree and run
 
-Once the Store listing and installation are verified, replace the review notice with the public installation link on the homepage and in the user guide. Keep signed-in dashboard links out of public content. When assessing discovery, compare Store impressions and installs over equal periods and record search results separately.
+```sh
+mkdir -p "${pages:?Set the Pages worktree path}/focus"
+cp -R docs/focus/. "$pages/focus/"
+cp docs/sitemap.xml "$pages/sitemap.xml"
+git -C "$pages" add -- focus/ sitemap.xml
+git -C "$pages" diff --cached --check
+git -C "$pages" diff --cached --stat
+git -C "$pages" diff --exit-code HEAD -- index.html .nojekyll photos/
+```
+
+Review the staged diff. Keep existing public image URLs working. Stop if any other paths changed, especially the root policy, `.nojekyll` or the photo catalog. Commit only the reviewed files and push normally to `gh-pages`. If the remote advances, fetch and repeat the comparison against the new tip.
+
+Wait for Pages deployment of that commit. Compare the live HTML, images and sitemap with the source. Check the root policy, `photos/index.json`, keyboard navigation, mobile and desktop layouts, privacy and support links. If verification fails, revert only the affected Pages commit and verify again.
+
+Once an eligible account outside the publisher team can install the published item, add the verified public Store link to the homepage, [repository README](../README.md) and [user guide](./README.md#install-attention) together. Keep local installation and migration instructions available. Keep signed-in dashboard links out of public content. Compare Store impressions and installs over equal periods and record search results separately.
 
 ## Test the right build
 
