@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { test, expect, accessible, capture, nativeKeys, protect, setGoal, state } from './browser'
 import { expectLocked, player } from './facebook'
-import { enable, ledger, restart, rule, save, site, status, team } from './insights-support'
+import { chooseCategory, enable, ledger, restart, rule, save, site, status, team } from './insights-support'
 
 test('alerts on a measured unfiltered site, survives a restart and opens matching evidence', async ({
   app,
@@ -303,14 +303,14 @@ test('a verified source in the real popup can change filtering without pinning a
             !root.querySelector('form :is(button, select, input):enabled')
           return
         }
-        const mark = root.querySelector<HTMLButtonElement>('.group-category [data-category=valuable]')
+        const mark = root.querySelector<HTMLSelectElement>('.rule-actions select')
         clearTimeout(timer)
         observer.disconnect()
         resolve(
           locked &&
-            mark?.textContent === 'Valuable' &&
+            mark?.querySelector('option[value=valuable]')?.textContent === 'Valuable' &&
             !mark.disabled &&
-            mark.getAttribute('aria-pressed') === 'false',
+            mark.value === '',
         )
       })
       const timer = setTimeout(() => {
@@ -345,11 +345,8 @@ test('a verified source in the real popup can change filtering without pinning a
     popup.querySelector<HTMLButtonElement>('.quick-rule [aria-label="Undo"]')!.click()
   })
   await expect.poll(() => popupSwitch(tab, 'Show full feed')).toBe('true')
-  await expect.poll(read).toContain('Inherited · Wasted')
-  await tab.evaluate(() => {
-    const popup = chrome.extension.getViews({ type: 'popup' })[0].document
-    popup.querySelector<HTMLButtonElement>('.quick-rule button')!.click()
-  })
+  await expect.poll(read).toContain('Category · Site rule')
+  await chooseCategory(tab, 'valuable')
   await expect
     .poll(async () => (await status(tab)).settings.rules.find((r) => r.kind === 'scope'))
     .toMatchObject({ category: 'valuable', value: 'group:team', feed: 'off', guard: 'inherit' })
@@ -379,16 +376,11 @@ for (const stopWorker of [false, true]) {
             () =>
               !!chrome.extension
                 .getViews({ type: 'popup' })[0]
-                ?.document.querySelector('.quick-rule .rule-actions button:first-of-type:enabled'),
+                ?.document.querySelector('.quick-rule .rule-actions select:enabled'),
           ),
         )
         .toBe(true)
-      await tab.evaluate(() =>
-        chrome.extension
-          .getViews({ type: 'popup' })[0]
-          .document.querySelector<HTMLButtonElement>('.quick-rule .rule-actions button:first-of-type')!
-          .click(),
-      )
+      await chooseCategory(tab, 'valuable')
       await expect
         .poll(async () => (await status(tab)).settings.rules.find((r) => r.site === site)?.category)
         .toBe('valuable')
@@ -562,7 +554,7 @@ test('a retained real popup draft cannot replace a newer rule after its context 
   const disabled = await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0].document
     const locked = popup.querySelector<HTMLButtonElement>('.quick-rule [type=submit]')!.disabled
-    popup.querySelector<HTMLButtonElement>('.quick-rule form [type=button]')!.click()
+    popup.querySelector<HTMLButtonElement>('.quick-rule form > div [type=button]')!.click()
     return locked
   })
   expect(disabled).toBe(true)
@@ -608,9 +600,9 @@ test('compact Facebook group unlocks immediately in the toolbar, respects overri
       selector,
     )
   await expect.poll(read).toContain('Design Lab')
-  expect(await read()).not.toContain('Wasted today')
+  expect(await read()).not.toContain('Wasted today across all sites')
   await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('false')
-  await click('.rule-actions button')
+  await chooseCategory(tab, 'valuable')
   await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('true')
   await expect(gate).toHaveCount(0)
   await expect(page.locator('video')).toHaveCSS('opacity', '1')
@@ -626,7 +618,7 @@ test('compact Facebook group unlocks immediately in the toolbar, respects overri
     ['Feed', 'Auto', 'Show all', 'Filter'],
     ['VideosAuto allows videos', 'Auto', 'Allow', 'Block'],
   ])
-  await click('button[type=button]')
+  await click('form > div button[type=button]')
   await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('true')
   await click('[aria-label="Allow videos"]')
   await expect.poll(() => popupSwitch(tab, 'Allow videos')).toBe('false')

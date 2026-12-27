@@ -116,7 +116,7 @@ test('a scrolled group keeps its category, toolbar and video when both sticky pa
       const root = chrome.extension.getViews({ type: 'popup' })[0]?.document.querySelector('.quick-rule')
       return {
         name: root?.querySelector('.source-title')?.textContent,
-        category: root?.querySelector('.group-category [aria-pressed=true]')?.textContent,
+        category: root?.querySelector('.rule-actions select option:checked')?.textContent,
         editable: !!root?.querySelector('[aria-label="Edit rule"]:enabled'),
         videos: root?.querySelector('[aria-label="Allow videos"]')?.getAttribute('aria-checked'),
       }

@@ -45,6 +45,8 @@ for (const variant of [...allowed, ...blocked]) {
     const { tab, context, open } = app
     await protect(app)
     const { settings } = await enable(tab)
+    // Exercise the title carried by the click without a cached group name.
+    if (variant === 'same video') await save(tab, { ...settings, rememberNames: false })
     if (variant === 'exact block')
       await save(tab, {
         ...settings,
@@ -121,7 +123,8 @@ for (const variant of [...allowed, ...blocked]) {
             ]
           }),
         )
-        .toEqual([variant === 'same video' ? 'Source' : 'Design Lab', 'true'])
+        .toEqual(['Design Lab', 'true'])
+      if (variant === 'same video') expect((await status(tab)).sourceNames).toEqual({})
       await tab.evaluate(() => chrome.extension.getViews({ type: 'popup' })[0]?.close())
       await page.bringToFront()
       await opened.evaluate((v: HTMLVideoElement) => {

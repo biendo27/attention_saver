@@ -1,6 +1,10 @@
+import { Select } from '../../ui/select'
 import { useState } from 'react'
-import { Plus, ChevronRight } from 'lucide-react'
-import { domain, siteKey, channelId } from '../context'
+import { Plus, ChevronRight, ExternalLink, Search, ChevronDown } from 'lucide-react'
+import { domain, siteKey } from '../context'
+import { searchText } from '../../ui/search'
+import { parseSource, targetLink, targetScope } from '../source-address'
+import { displayName } from '../source-names'
 import { insights } from '../protocol'
 import { groupFor, ruleKey, selectors, validSelector } from '../rules'
 import { Choices, RuleFields } from '../rule-fields'
@@ -8,41 +12,90 @@ import { areas, groups, type Group, type Rule, type Settings } from '../types'
 import { type RuleEdit, useReport } from './report'
 
 export function Rules() {
-  const { settings, t, selector, kind, category, edit } = useReport()
+  const { settings, t, selector, describe, category, edit, busy, run, save } = useReport()
   const [query, setQuery] = useState('')
-  const search = query.trim().toLowerCase()
-  const options = settings.rules.filter((rule) => selector(rule).toLowerCase().includes(search))
+  const [savingNames, setSavingNames] = useState<boolean>()
+  const search = searchText(query.trim())
+  const options = settings.rules.filter((rule) =>
+    searchText(selector(rule) + ' ' + rule.site + ' ' + rule.value).includes(search),
+  )
   return (
     <div className="ai-stack ai-section">
       <h3>{t('Classification rules', 'Quy tắc phân loại')}</h3>
       <p>
         {t(
-          'A manual edit wins, then exact page, verified group, profile or channel, section, and finally site. Unmatched visits are unclassified. Each filter follows its own first matching choice.',
-          'Ưu tiên sửa tay, rồi trang cụ thể, nhóm, trang cá nhân hoặc kênh đã xác minh, khu vực và cuối cùng tên miền. Lượt không khớp sẽ chưa phân loại. Từng bộ lọc dùng lựa chọn khớp đầu tiên của riêng nó.',
+          'Choose how to count time and filter content on each site.',
+          'Chọn cách tính thời gian và lọc nội dung trên từng trang.',
         )}
       </p>
       <div className="ai-row">
-        <label className="ai-grow">
-          {t('Find a rule', 'Tìm quy tắc')}
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <label className="ai-grow ai-search">
+          <Search aria-hidden />
+          <span className="visually-hidden">{t('Find a rule', 'Tìm quy tắc')}</span>
+          <input
+            type="search"
+            placeholder={t(
+              'Find a site, group, profile or channel',
+              'Tìm trang, nhóm, trang cá nhân hoặc kênh',
+            )}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </label>
         <button className="ai-primary" onClick={() => edit({})}>
           <Plus />
           {t('Add rule', 'Thêm quy tắc')}
         </button>
       </div>
-      <div className="ai-list">
+      <div className="ai-list ai-rules">
         {options.map((rule) => (
           <button key={rule.id} onClick={() => edit({ rule })}>
             <span>
-              <small>{kind(rule.kind)}</small>
-              {selector(rule)}
+              <strong dir="auto">{describe(rule).title}</strong>
+              <small>{describe(rule).detail}</small>
             </span>
-            <span>{rule.category ? category(rule.category) : t('Inherit', 'Kế thừa')}</span>
+            <span className="ai-rule-category">
+              {rule.category && <i aria-hidden data-group={groupFor(settings, rule.category)} />}
+              {rule.category ? category(rule.category) : t('Default', 'Mặc định')}
+            </span>
             <ChevronRight />
           </button>
         ))}
         {!options.length && <p>{t('No matching rules.', 'Không có quy tắc phù hợp.')}</p>}
+      </div>
+      <details className="ai-rule-help">
+        <summary>
+          <ChevronDown aria-hidden />
+          {t('Which rule applies?', 'Quy tắc nào được áp dụng?')}
+        </summary>
+        <p>
+          {t(
+            'Your edits to individual visits come first. Attention then checks the exact page, verified group, profile or channel, section and finally the whole site. Each filter uses its first matching setting. Visits with no category stay unclassified.',
+            'Ưu tiên nhãn bạn đặt cho từng lượt. Tiếp theo là trang cụ thể, nhóm, trang cá nhân hoặc kênh đã xác minh, khu vực rồi toàn bộ trang web. Mỗi bộ lọc dùng cài đặt khớp đầu tiên. Lượt chưa có nhãn sẽ ở mục Chưa phân loại.',
+          )}
+        </p>
+      </details>
+      <div className="ai-names">
+        <label className="ai-check">
+          <input
+            type="checkbox"
+            checked={savingNames ?? settings.rememberNames !== false}
+            disabled={busy}
+            aria-describedby="ai-remember-names"
+            onChange={(e) => {
+              const rememberNames = e.currentTarget.checked
+              setSavingNames(rememberNames)
+              void run(() => save({ ...settings, rememberNames })).finally(() => setSavingNames(undefined))
+            }}
+          />
+          {t('Remember source names on this device', 'Ghi nhớ tên nguồn trên thiết bị này')}
+        </label>
+        <small id="ai-remember-names">
+          {t(
+            'Only for saved rules. Turn this off to forget names read from Facebook and YouTube. Names you enter stay with their rules.',
+            'Chỉ áp dụng cho quy tắc đã lưu. Tắt để xóa tên tự nhận từ Facebook và YouTube. Tên bạn tự đặt vẫn được giữ trong quy tắc.',
+          )}
+        </small>
       </div>
     </div>
   )
@@ -70,29 +123,46 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
   const [draft, setDraft] = useState(
     () => options.rule ?? draftFor(choices.find((s) => s.kind === 'scope') ?? choices[0]),
   )
+  const [link, setLink] = useState('')
   const [apply, setApply] = useState(false)
   const [deleting, setDelete] = useState(false)
   const [count, setCount] = useState<number>()
   const existing = settings.rules.some((r) => r.id === draft.id)
-  const site = siteKey(domain(draft.site))
+  const enteringLink = !options.rule && !options.page && draft.kind === 'scope'
+  const target = enteringLink ? parseSource(link) : undefined
+  const site = enteringLink ? (target?.site ?? '') : siteKey(domain(draft.site))
   const fb = site === 'facebook.com'
   const rule: Rule = {
     ...draft,
     site,
-    value:
-      draft.kind === 'scope' && site === 'youtube.com' && draft.value.startsWith('channel:@')
-        ? 'channel:' + (channelId(draft.value.slice(8)) ?? draft.value.slice(8))
-        : draft.value,
+    value: enteringLink ? (target?.value ?? '') : draft.value,
     category: fb || site === 'youtube.com' ? draft.category : (draft.category ?? 'valuable'),
     guard: fb ? draft.guard : 'inherit',
     feed: fb || site === 'youtube.com' ? draft.feed : 'inherit',
   }
+  const canName = rule.kind === 'scope' || rule.kind === 'page'
+  const nickname = canName && draft.nickname?.trim()
+  if (!nickname) delete rule.nickname
+  const invalidName = !!nickname && !displayName(nickname)
+  const destination = targetLink(rule)
+  const { title, detail } = report.describe(rule)
+  const scope = targetScope(rule)
+  const original = scope && report.status.sourceNames?.[scope]
+  const openLabel =
+    rule.kind === 'page'
+      ? t('Open page', 'Mở trang')
+      : scope?.startsWith('group:')
+        ? t('Open group', 'Mở nhóm')
+        : scope?.startsWith('profile:')
+          ? t('Open profile', 'Mở trang cá nhân')
+          : t('Open channel', 'Mở kênh')
   const duplicate = settings.rules.some((r) => r.id !== rule.id && ruleKey(r) === ruleKey(rule))
   const invalid =
     !deleting &&
-    (!validSelector(rule) ||
+    (invalidName ||
+      !validSelector(rule) ||
       duplicate ||
-      (!rule.category && rule.feed === 'inherit' && rule.guard === 'inherit'))
+      (!rule.nickname && !rule.category && rule.feed === 'inherit' && rule.guard === 'inherit'))
   const needsPreview = apply && count === undefined
   async function submit() {
     const rules = settings.rules.filter((r) => r.id !== rule.id)
@@ -120,43 +190,54 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
       className="ai-stack ai-section"
       onSubmit={(e) => {
         e.preventDefault()
-        void run(submit)
+        if (!invalid && !busy) void run(submit)
       }}
     >
       <h3>{existing ? t('Edit rule', 'Sửa quy tắc') : t('Add rule', 'Thêm quy tắc')}</h3>
       {!!choices.length ? (
         <label>
           {t('Apply to', 'Phạm vi')}
-          <select
-            value={ruleKey(rule)}
-            onChange={(e) => updateDraft(draftFor(choices.find((s) => ruleKey(s) === e.target.value)))}
+          <Select
+            value={choices.findIndex((s) => ruleKey(s) === ruleKey(rule))}
+            onChange={(e) => updateDraft(draftFor(choices[e.target.selectedIndex]))}
           >
-            {choices.map((s) => (
-              <option value={ruleKey(s)} key={ruleKey(s)}>
-                {kind(s.kind)} · {selector(s)}
+            {choices.map((s, index) => (
+              <option value={index} key={ruleKey(s)}>
+                {s.kind === 'site' ? selector(s) + ' · ' + report.describe(s).detail : selector(s)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : options.rule ? (
-        <strong>
-          {kind(rule.kind)} · {selector(rule)}
-        </strong>
+        <div className="ai-row ai-rule-target">
+          <span>
+            <strong dir="auto">{title}</strong>
+            <small>{detail}</small>
+          </span>
+          {destination && (
+            <a href={destination} target="_blank" rel="noreferrer noopener">
+              <ExternalLink aria-hidden />
+              {openLabel}
+            </a>
+          )}
+        </div>
       ) : (
         <>
           <div className="ai-cols">
-            <label>
-              {t('Domain', 'Tên miền')}
-              <input
-                required
-                placeholder="example.org"
-                value={draft.site}
-                onChange={(e) => updateDraft({ ...draft, site: e.target.value })}
-              />
-            </label>
+            {!enteringLink && (
+              <label>
+                {t('Domain', 'Tên miền')}
+                <input
+                  required
+                  placeholder="example.org"
+                  value={draft.site}
+                  onChange={(e) => updateDraft({ ...draft, site: e.target.value })}
+                />
+              </label>
+            )}
             <label>
               {t('Match by', 'Khớp theo')}
-              <select
+              <Select
                 value={draft.kind}
                 onChange={(e) =>
                   updateDraft({
@@ -171,35 +252,45 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
                     {kind(k)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           {draft.kind === 'area' && (
             <label>
               {t('Section', 'Khu vực')}
-              <select value={draft.value} onChange={(e) => updateDraft({ ...draft, value: e.target.value })}>
+              <Select value={draft.value} onChange={(e) => updateDraft({ ...draft, value: e.target.value })}>
                 {areas.map((a) => (
                   <option value={a} key={a}>
                     {area(a)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
-          {draft.kind === 'scope' && (
+          {enteringLink && (
             <label>
-              {t('Source key', 'Khóa nguồn')}
+              {t('Group, profile or channel link', 'Liên kết nhóm, trang cá nhân hoặc kênh')}
               <input
                 required
-                value={draft.value}
-                onChange={(e) => updateDraft({ ...draft, value: e.target.value })}
-                placeholder={fb ? 'group:team' : 'channel:@example'}
+                autoComplete="off"
+                spellCheck={false}
+                value={link}
+                onChange={(e) => {
+                  setLink(e.target.value)
+                  setCount(undefined)
+                }}
+                placeholder={t('Paste a Facebook or YouTube link', 'Dán liên kết Facebook hoặc YouTube')}
+                aria-invalid={!!link && !target}
               />
               <small>
-                {t(
-                  'Use group:id or profile:id for Facebook and channel:@handle or channel:ID for YouTube. Only verified pages will match.',
-                  'Dùng group:id hoặc profile:id cho Facebook và channel:@tên hoặc channel:ID cho YouTube. Chỉ khớp khi trang đã được xác minh.',
-                )}
+                {target
+                  ? detail
+                  : link
+                    ? t(
+                        'Use a direct link to the group, profile or channel.',
+                        'Dùng liên kết trực tiếp đến nhóm, trang cá nhân hoặc kênh.',
+                      )
+                    : t('You can also enter a YouTube @handle.', 'Bạn cũng có thể nhập @tên_kênh YouTube.')}
               </small>
             </label>
           )}
@@ -210,6 +301,35 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
             )}
           </small>
         </>
+      )}
+      {canName && !deleting && (
+        <label>
+          {t('Name in Attention', 'Tên trong Attention')}
+          <input
+            dir="auto"
+            maxLength={80}
+            value={draft.nickname ?? ''}
+            placeholder={t('Optional nickname', 'Tên gợi nhớ (tùy chọn)')}
+            aria-label={t('Name in Attention', 'Tên trong Attention')}
+            aria-describedby="ai-rule-name-hint"
+            aria-invalid={invalidName}
+            onChange={(e) => updateDraft({ ...draft, nickname: e.target.value })}
+          />
+          <small id="ai-rule-name-hint">
+            {invalidName
+              ? t('Enter a name instead of a link or ID.', 'Hãy nhập tên, tránh liên kết hoặc mã số.')
+              : original
+                ? draft.nickname
+                  ? t('Original name', 'Tên gốc') + ' · ' + original
+                  : t('Leave blank to keep the original name.', 'Để trống để giữ tên gốc.')
+                : rule.kind === 'scope' && settings.rememberNames !== false
+                  ? t(
+                      'Attention can learn the name when you open this source after saving.',
+                      'Sau khi lưu, Attention có thể tự nhận tên khi bạn mở trang này.',
+                    )
+                  : t('Use a name you’ll recognize in Activity.', 'Đặt tên dễ nhận ra trong Hoạt động.')}
+          </small>
+        </label>
       )}
       {duplicate && !deleting && (
         <p role="alert">
@@ -226,7 +346,7 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
               settings={settings}
               copy={report}
               rule={rule}
-              onChange={(r) => updateDraft({ ...r, site: draft.site })}
+              onChange={(r) => updateDraft({ ...r, site: draft.site, value: draft.value })}
             />
           </div>
           {fb && (rule.kind === 'scope' || rule.kind === 'page') && (
@@ -378,9 +498,9 @@ export function Categories() {
             {t('Move existing visits and rules for ', 'Chuyển lượt và quy tắc của ')}
             {report.category(remove)}
             {t(' to', ' sang')}
-            <select value={to} onChange={(e) => setTo(e.target.value)}>
+            <Select value={to} onChange={(e) => setTo(e.target.value)}>
               <Choices settings={replacement} copy={report} />
-            </select>
+            </Select>
           </label>
           <p>
             {t(
@@ -424,13 +544,13 @@ export function Categories() {
         </label>
         <label>
           {t('Group', 'Nhóm')}
-          <select value={parent} onChange={(e) => setParent(e.target.value as Group)}>
+          <Select value={parent} onChange={(e) => setParent(e.target.value as Group)}>
             {groups.map((g) => (
               <option value={g} key={g}>
                 {group(g)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <button disabled={busy || !name.trim()} className="ai-primary">
           <Plus />

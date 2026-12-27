@@ -1,3 +1,4 @@
+import { Select } from '../ui/select'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { DashboardProps, Preferences } from '../core/contracts'
 import type { Commands } from './helpers'
@@ -168,14 +169,14 @@ export function WeatherOptions({ prefs, findCities, t, run, close }: Props & { c
       {close && <WeatherSwitch {...{ prefs, t, run, close }} />}
       <div className="ad-line ad-units">
         <h3>{t(close ? 'temperatureUnit' : 'showWeather')}</h3>
-        <select
+        <Select
           aria-label={t('temperatureUnit')}
           value={prefs.celsius ? 'C' : 'F'}
           onChange={(e) => run({ type: 'preferences', patch: { celsius: e.target.value === 'C' } })}
         >
           <option value="C">°C</option>
           <option value="F">°F</option>
-        </select>
+        </Select>
       </div>
       {(close || prefs.theme !== 'sun') && (
         <CityPicker {...{ t, run, findCities, city: prefs.city, showWeather: prefs.showWeather }} />

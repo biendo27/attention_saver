@@ -1,6 +1,6 @@
-import { searchText } from '../ui/search'
+import { sourceNames, type SourceNames } from './source-names'
 import type { Language } from '../core/contracts'
-import type { Area, Group, Motive, PageContext, Rule, Settings, Range } from './types'
+import type { Area, Group, Motive, Rule, Settings, Range } from './types'
 import { displayBudgetDelta, formatTime } from './feedback'
 import { isGroup } from './rules'
 
@@ -42,9 +42,13 @@ const kinds: Record<Rule['kind'], Pair> = {
   site: ['Site', 'Tên miền'],
   area: ['Section', 'Khu vực'],
   page: ['Exact page', 'Trang cụ thể'],
-  scope: ['Verified source', 'Nguồn đã xác minh'],
+  scope: ['Group, profile or channel', 'Nhóm, trang cá nhân hoặc kênh'],
 }
-export function labels(language: Language, settings: Pick<Settings, 'categories' | 'names'>) {
+export function labels(
+  language: Language,
+  settings: Pick<Settings, 'categories' | 'names'> & Partial<Pick<Settings, 'rules'>>,
+  known?: SourceNames,
+) {
   const vi = language === 'vi'
   const t = (en: string, viText: string) => (vi ? viText : en)
   const time = (ms: number) => formatTime(ms, vi)
@@ -90,30 +94,6 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
   const area = (key: Area) => t(...areas[key])
   const motive = (key: Motive) => t(...motives[key])
   const kind = (key: Rule['kind']) => t(...kinds[key])
-  function scope(value: string) {
-    const [type, id] = value.split(':')
-    return [area(type as Area), id].join(' · ')
-  }
-  function selector(rule: Pick<Rule, 'kind' | 'value' | 'site'>) {
-    if (rule.kind === 'site') return rule.site
-    return (
-      rule.site +
-      (rule.kind === 'page'
-        ? rule.value
-        : ' · ' + (rule.kind === 'scope' ? scope(rule.value) : area(rule.value as Area)))
-    )
-  }
-  // Hosts are already canonical. Fold each localized section once, even
-  // when thousands of visits have different verified source names.
-  const sections: Partial<Record<Area, string>> = {}
-  function page(p: PageContext, mode?: 'search') {
-    const search = mode === 'search'
-    const section = search ? (sections[p.area] ??= searchText(area(p.area))) : area(p.area)
-    const label = p.site + ' · ' + section
-    if (!p.scope) return label
-    const name = p.scope.slice(p.scope.indexOf(':') + 1)
-    return label + ' · ' + (search && /[^a-z0-9.-]/.test(name) ? searchText(name) : name)
-  }
   return {
     language,
     vi,
@@ -128,8 +108,7 @@ export function labels(language: Language, settings: Pick<Settings, 'categories'
     area,
     motive,
     kind,
-    selector,
-    page,
+    ...sourceNames(t, area, settings.rules, known),
   }
 }
 export type Labels = ReturnType<typeof labels>

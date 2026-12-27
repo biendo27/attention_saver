@@ -1,3 +1,4 @@
+import { Select } from '../../ui/select'
 import { useState } from 'react'
 import { ShieldCheck, Clock3, Globe2, ChevronRight, LockKeyhole } from 'lucide-react'
 import { insights } from '../protocol'
@@ -273,24 +274,24 @@ function Reminders() {
         </label>
         <label>
           {t('Weekly review', 'Nhìn lại mỗi tuần')}
-          <select value={values.weeklyDay} onChange={(e) => set({ ...values, weeklyDay: +e.target.value })}>
+          <Select value={values.weeklyDay} onChange={(e) => set({ ...values, weeklyDay: +e.target.value })}>
             <option value={-1}>{t('Off', 'Tắt')}</option>
             {weekdays.map((name, i) => (
               <option key={name} value={i}>
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           {t('Review time (local)', 'Giờ nhìn lại (giờ máy)')}
-          <select value={values.reviewHour} onChange={(e) => set({ ...values, reviewHour: +e.target.value })}>
+          <Select value={values.reviewHour} onChange={(e) => set({ ...values, reviewHour: +e.target.value })}>
             {Array.from({ length: 24 }, (_, i) => (
               <option key={i} value={i}>
                 {String(i).padStart(2, '0') + ':00'}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           {t('Ask why after wasted minutes (0 turns off)', 'Hỏi lý do sau số phút lãng phí (0 để tắt)')}
@@ -308,7 +309,7 @@ function Reminders() {
         <div className="ai-stack">
           <label>
             {t('Alert and review intensity', 'Độ gắt khi nhắc và nhìn lại')}
-            <select value={values.intensity} onChange={(e) => set({ ...values, intensity: +e.target.value })}>
+            <Select value={values.intensity} onChange={(e) => set({ ...values, intensity: +e.target.value })}>
               {[
                 t('Facts only', 'Chỉ số liệu'),
                 t('Gentle', 'Nhẹ nhàng'),
@@ -321,7 +322,7 @@ function Reminders() {
                   {n} · {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="ai-check">
             <input

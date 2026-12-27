@@ -355,7 +355,9 @@ it('searches exactly the displayed activity labels in either language, including
       expect(copy.page(page, 'search')).toBe(searchText(copy.page(page)))
     }
     expect(copy.page(handle, 'search')).toContain('@duc.tran')
-    expect(copy.page(mixed)).toContain(channel)
+    expect(copy.page(mixed)).toContain('YouTube')
+    expect(copy.page(mixed)).not.toContain(channel)
+    expect(mixed.scope).toBe('channel:' + channel)
   }
 })
 

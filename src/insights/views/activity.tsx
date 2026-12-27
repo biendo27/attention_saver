@@ -1,3 +1,4 @@
+import { Select } from '../../ui/select'
 import { PageControls } from '../../ui/page-controls'
 import { searchText } from '../../ui/search'
 import { useMemo, useRef, useState } from 'react'
@@ -13,7 +14,7 @@ import { Empty } from './overview'
 
 function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
   const report = useReport()
-  const { t, settings, kind, category, motive, edit, run, busy, changed, page, selector } = report
+  const { t, settings, category, motive, edit, run, busy, changed, page, selector } = report
   const [label, setLabel] = useState(row.decision.category)
   const [why, setWhy] = useState(row.reflection?.motive)
   const [note, setNote] = useState(row.reflection?.note ?? '')
@@ -23,9 +24,9 @@ function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
     const reason = d.manual
       ? t('Manual edit', 'Sửa tay')
       : d.rule
-        ? kind(d.rule.kind) + ' · ' + selector({ ...d.rule, site: row.page.site })
+        ? selector({ ...d.rule, site: row.page.site })
         : t('No matching rule', 'Không khớp quy tắc')
-    return category(d.category, d.group) + ' · ' + reason + ' · v' + d.version
+    return category(d.category, d.group) + ' · ' + reason
   }
   async function submit(skip = false) {
     const skipped = skip || (!!row.reflection?.skipped && !why && !unplanned)
@@ -53,8 +54,7 @@ function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
         <dl>
           <dt>{t('Context', 'Ngữ cảnh')}</dt>
           <dd>
-            {row.page.site}
-            {row.page.page} · {report.area(row.page.area)}
+            {page(row.page)}
             {media && ' · ' + media}
             {row.focusId && ' · ' + t('Focus', 'Tập trung')}
           </dd>
@@ -93,13 +93,13 @@ function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
         <div className="ai-cols">
           <label>
             {t('Label this visit', 'Nhãn cho lượt này')}
-            <select value={label} onChange={(e) => setLabel(e.target.value)}>
+            <Select value={label} onChange={(e) => setLabel(e.target.value)}>
               <Choices copy={report} settings={settings} />
-            </select>
+            </Select>
           </label>
           <label>
             {t('Why did you visit?', 'Bạn vào để làm gì?')}
-            <select
+            <Select
               value={why ?? ''}
               onChange={(e) => setWhy((e.target.value || undefined) as Motive | undefined)}
             >
@@ -109,7 +109,7 @@ function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
                   {motive(m)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <label>
@@ -250,14 +250,14 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
           <input
             type="search"
             value={search}
-            placeholder={t('Find a site or section', 'Tìm trang hoặc khu vực')}
+            placeholder={t('Find a site, source or section', 'Tìm trang, nguồn hoặc khu vực')}
             onChange={(e) => {
               setSearch(e.target.value)
               changePage(0)
             }}
           />
         </label>
-        <select
+        <Select
           aria-label={t('Filter by group', 'Lọc theo nhóm')}
           value={filter}
           onChange={(e) => {
@@ -271,7 +271,7 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
               {group(g)}
             </option>
           ))}
-        </select>
+        </Select>
         <label className="ai-check">
           <input
             type="checkbox"

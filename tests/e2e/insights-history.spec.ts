@@ -164,7 +164,7 @@ test('previews a history change, keeps manual edits and remaps a deleted categor
   await page.getByLabel('Domain', { exact: true }).fill('www.Facebook.com')
   await expect(page.getByRole('alert')).toContainText('already covers')
   await page.getByLabel('Match by').selectOption('scope')
-  await page.getByLabel('Source key').fill('group:team')
+  await page.getByLabel('Group, profile or channel link').fill('https://web.facebook.com/groups/team/')
   await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('course')
   await page.getByText('Also update matching history', { exact: false }).click()
   await button(page, 'Preview changes').click()

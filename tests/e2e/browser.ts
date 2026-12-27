@@ -107,15 +107,37 @@ export async function setGoal(page: Page, text: string, url?: string) {
   await expect(button(page, 'Start now')).toBeVisible()
 }
 
-export function nativeKeys(...keys: string[]) {
+function nativeInput(...args: string[]) {
   if (
     process.env.ATTENTION_TEST_DISPLAY !== 'isolated' ||
     !process.env.DISPLAY ||
     process.env.WAYLAND_DISPLAY
   ) {
-    throw Error('Permission prompts require the isolated test display')
+    throw Error('Native input requires the isolated test display')
   }
-  execFileSync('xdotool', ['key', '--delay', '90', ...keys], { timeout: 2500 })
+  execFileSync('xdotool', args, { timeout: 2500 })
+}
+
+export function nativeKeys(...keys: string[]) {
+  nativeInput('key', '--delay', '90', ...keys)
+}
+
+// A browser action is a separate native window, outside the Playwright page.
+export async function clickToolbar(tab: Page, selector: string) {
+  const point = () =>
+    tab.evaluate((selector) => {
+      const win = chrome.extension.getViews({ type: 'popup' })[0]
+      const el = win?.document.querySelector(selector)
+      const rect = el?.getBoundingClientRect()
+      if (!rect?.width || !rect.height) return
+      const x = rect.left + rect.width / 2
+      const y = rect.top + rect.height / 2
+      if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight) return
+      return [Math.round(win.screenX + x), Math.round(win.screenY + y)]
+    }, selector)
+  await expect.poll(point).toBeDefined()
+  const [x, y] = (await point())!
+  nativeInput('mousemove', String(x), String(y), 'click', '1')
 }
 
 // A programmatically opened tab can leave the address bar selected.

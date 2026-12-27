@@ -1,3 +1,4 @@
+import { displayName } from './source-names'
 import type { PageContext } from './types'
 import { channelId, facebookHosts, identify, youtubeHosts } from './context'
 
@@ -347,22 +348,39 @@ function youtube(url: URL, doc: Document) {
   return identify(url, scope).scope
 }
 
-// Read a label only in response to the open toolbar. The history and
-// classification protocols use the verified ID, never this display text.
+// Read display text only after independent proof. Never use the browser title,
+// a post body, or an unrelated author as the source's display name.
 export function sourceLabel(page: PageContext, doc: Document) {
-  if (page.site !== 'facebook.com' || !page.verified || !page.scope) return
-  const source = page.area === 'group' || page.area === 'profile'
-  const name = source
-    ? visible(doc, '[role="main"] h1').find((el) => !el.closest(embedded))
-    : visible(doc, 'h1 a[href],h2 a[href],h3 a[href],[role="heading"] a[href]').find((el) => {
-        if (el.closest(embedded)) return false
-        const link = href(el, new URL(doc.URL))
-        if (!link) return false
-        const ref = identify(link, page.scope)
-        return ref.verified && (ref.area === 'group' || ref.area === 'profile')
-      })
-  const title = source ? facebookTitle(doc) : undefined
-  return ((name && headingText(name)) || title)?.trim().slice(0, 100) || undefined
+  if (!page.verified || !page.scope) return
+  const matches = (el: Element) => {
+    if (el.closest(embedded)) return false
+    const link = href(el, new URL(doc.URL))
+    if (!link) return false
+    const ref = identify(link, page.scope)
+    return ref.verified && ['group', 'profile', 'channel'].includes(ref.area)
+  }
+  let headings: Element[]
+  if (page.site === 'facebook.com' && (page.area === 'group' || page.area === 'profile')) {
+    headings = visible(doc, '[role="main"] h1').filter((el) => !el.closest(embedded))
+    if (headings.length !== 1) return
+    const title = headingText(headings[0])
+    const corroborating = facebookTitle(doc, title)
+    if (corroborating && corroborating !== title) return
+  } else if (page.site === 'facebook.com' && page.area === 'post') {
+    headings = visible(doc, 'h1 a[href],h2 a[href],h3 a[href],[role="heading"] a[href]').filter(matches)
+  } else if (page.site === 'youtube.com' && page.area === 'channel') {
+    headings = visible(
+      doc,
+      'ytd-browse[page-subtype="channels"] :is(#channel-header,yt-page-header-renderer) h1',
+    )
+  } else if (page.site === 'youtube.com' && page.area === 'watch') {
+    headings = visible(
+      doc,
+      'ytd-watch-flexy ytd-watch-metadata #owner a[href], ytd-watch-flexy #upload-info ytd-channel-name a[href]',
+    ).filter(matches)
+  } else return
+  const names = new Set(headings.map((el) => displayName(headingText(el))).filter(Boolean))
+  if (names.size === 1) return names.values().next().value
 }
 
 export function pageProof(url: URL, doc: Document) {

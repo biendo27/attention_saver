@@ -1,3 +1,4 @@
+import { Select } from '../../ui/select'
 import { useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { duration, heatmap } from '../metrics'
@@ -22,7 +23,7 @@ function Heatmap() {
     <section className="ai-section ai-stack">
       <div className="ai-row">
         <h3>{t('When time slipped away', 'Khung giờ lãng phí')}</h3>
-        <select
+        <Select
           className="ai-end"
           aria-label={t('Hours', 'Khung giờ')}
           value={start}
@@ -33,7 +34,7 @@ function Heatmap() {
               {hour(n)}:00 – {hour(n + 6)}:00
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <p>
         {t(

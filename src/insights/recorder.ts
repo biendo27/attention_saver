@@ -16,11 +16,15 @@ import {
   reconcilePending,
   schedule,
 } from './alerts'
-import type { History, Segment } from './types'
+import type { History, Segment, PageContext } from './types'
+import { displayName, type SourceNames } from './source-names'
+import { savedScopes } from './source-address'
 
 export class Recorder {
   readonly ledger = new Ledger()
   settings = initialSettings
+  protected savedSources = new Set<string>()
+  protected sourceNames: SourceNames = {}
   checkpoint: Snapshot['checkpoint'] = { generation: 0 }
   storageError = false
   private cache?: { day: string; history: History }
@@ -32,6 +36,8 @@ export class Recorder {
     if (!this.started) {
       const snapshot = await this.ledger.load()
       this.settings = snapshot.settings
+      this.savedSources = savedScopes(this.settings)
+      this.sourceNames = snapshot.sourceNames ?? {}
       this.checkpoint = snapshot.checkpoint
       const session = await chrome.storage.session.get(['insightsPaused', 'insightsSession'])
       if (typeof session.insightsSession === 'string') this.session = session.insightsSession
@@ -41,6 +47,27 @@ export class Recorder {
     if (!skipPrune && this.checkpoint.pruned !== dayKey(now)) {
       this.checkpoint = await this.ledger.prune(now)
       this.invalidate()
+    }
+  }
+  // Display metadata belongs to saved rules, never to a visit or a decision.
+  protected async rememberSource(page: PageContext, input?: string) {
+    const { scope } = page
+    if (!input || !page.verified || !scope || !this.savedSources.has(scope)) return
+    const name = displayName(input)
+    if (!name || this.sourceNames[scope] === name) return
+    // A post or player can supply a transient name, but a source heading wins.
+    if (this.sourceNames[scope] && !['group', 'profile', 'channel'].includes(page.area)) return
+    const next = { ...this.sourceNames, [scope]: name }
+    try {
+      await this.ledger.saveSourceNames(next)
+      this.sourceNames = next
+      // An already-open report may stay visible in a different window.
+      // Signal a metadata refresh without broadcasting names or resetting edits.
+      const channel = new BroadcastChannel('insights-changed')
+      channel.postMessage('source-names')
+      channel.close()
+    } catch {
+      // A missing label must never interrupt recording or a filter update.
     }
   }
   invalidate() {
@@ -135,7 +162,9 @@ export class Recorder {
     await this.ready(eventTime)
     const observation = stop
       ? undefined
-      : await observe(this.settings, state, eventTime).catch(() => undefined)
+      : await observe(this.settings, state, eventTime, this.savedSources, this.sourceNames).catch(
+          () => undefined,
+        )
     const old = this.checkpoint.cursor
     if (!old && !observation) return
     // A worker stop keeps session storage. A browser restart or extension
@@ -161,6 +190,7 @@ export class Recorder {
       if (dayKey(now) !== dayKey(eventTime)) await this.ready(now)
     }
     const { day, pending, due, advance } = await this.append(step, now)
+    if (observation?.sourceName) await this.rememberSource(observation.sample.page, observation.sourceName)
     if (this.alarm !== due || restarting) {
       await schedule(budgetAlarm, due)
       this.alarm = due

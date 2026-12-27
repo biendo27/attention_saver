@@ -75,7 +75,10 @@ export default function Insights({ language, close }: { language: Language; clos
   const broadcasts = useRef<BroadcastChannel | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const settings = status?.settings ?? initialSettings
-  const copy = useMemo(() => labels(language, settings), [language, settings])
+  const copy = useMemo(
+    () => labels(language, settings, status?.sourceNames),
+    [language, settings, status?.sourceNames],
+  )
   const { t } = copy
   const range =
     view === 'budgets'
@@ -192,7 +195,10 @@ export default function Insights({ language, close }: { language: Language; clos
     void load(true).catch(fail)
     const channel = new BroadcastChannel('insights-changed')
     broadcasts.current = channel
-    channel.onmessage = reload
+    channel.onmessage = (event) => {
+      if (event.data === 'source-names') void load().catch(fail)
+      else reload()
+    }
     function visible() {
       if (document.hidden) return
       setToday(dayKey(Date.now()))

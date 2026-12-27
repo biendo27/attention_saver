@@ -1,3 +1,4 @@
+import { Select } from '../../ui/select'
 import { CalendarDays, RefreshCw } from 'lucide-react'
 import type { Period } from '../dates'
 import type { Labels } from '../labels'
@@ -35,13 +36,13 @@ export function PeriodPicker({
       <label className="ai-period">
         <CalendarDays aria-hidden />
         <span className="visually-hidden">{t('Period', 'Khoảng thời gian')}</span>
-        <select value={period} onChange={(e) => choose(e.target.value as Period, range)}>
+        <Select value={period} onChange={(e) => choose(e.target.value as Period, range)}>
           {Object.entries(periods).map(([key, pair]) => (
             <option value={key} key={key}>
               {t(...pair)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {period === 'custom' ? (
         (['from', 'to'] as const).map((key) => (

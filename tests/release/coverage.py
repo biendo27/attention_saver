@@ -32,7 +32,8 @@ class Coverage(unittest.TestCase):
             browser.verify({'file': {'ids': ['one']}}, {'file': {'ids': ['two']}})
         self.assertTrue(impact.UI | impact.VIDEO | impact.FEEDS <= files.keys())
         for spec in Path('tests/e2e').glob('*.spec.ts'):
-            if any(page in spec.read_text() for page in ('popup.html', 'newtab.html')):
+            source = spec.read_text()
+            if any(page in source for page in ('popup.html', 'newtab.html', 'chrome.action.openPopup(')):
                 self.assertIn(spec.name.removesuffix('.spec.ts'), impact.UI)
 
     def test_scope(self):

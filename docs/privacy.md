@@ -1,6 +1,6 @@
 # Attention privacy policy
 
-Updated December 26, 2026
+Updated December 27, 2026
 
 Attention replaces Chrome’s new tab page with a place to choose a daily goal and run a focus session. You can also ask it to hide distracting feeds or measure time on sites you choose. You can use Attention without creating an account.
 
@@ -29,7 +29,9 @@ Filters start off. When you enable a site, Attention requests access to its supp
 
 A reminder on a filtered page can show your goal, completion status, a quote and its author, time spent focusing or the number of recent visits. **Anyone who can see the page can see that information.** Avoid putting confidential text in a goal or quote you plan to display. The script that draws the reminder receives the information needed for that site, including a goal identifier. It does not receive your notes, task list, name, city, saved links or work URL. Choosing **Back to work** can open your work URL in that tab.
 
-Turning off a filter removes its access unless another setting still needs it. Pausing a feed keeps the permission and, on Facebook, keeps the video guard active. When you open the popup on a permitted site, Attention can check the current page and its source to offer a rule. The popup can show a verified Facebook source name from the page heading or tab title. That name stays out of activity history. On a direct Facebook group address, the popup can use the group ID or slug to show or edit a saved rule while the page loads. This lookup stays local. The address alone does not grant video access or identify the group in activity history.
+Turning off a filter removes its access unless another setting still needs it. Pausing a feed keeps the permission and, on Facebook, keeps the video guard active. When you open the popup on a permitted site, Attention can check the current page and its source to offer a rule. The popup can show the current group, profile or channel name from a verified heading or source link. On a direct Facebook group address, the popup can use the group ID or slug to find a saved rule while the page loads. The address alone cannot grant video access or identify the group in activity history.
+
+**Source names.** For saved source rules, Attention can remember the verified name on this device when you open the popup or visit a matching page with tracking enabled. This setting starts on. Names stay separate from activity records. Removing the last rule for a source removes its learned name. Turn off **Remember source names on this device** in **Insights → Settings → Rules** to clear learned names and stop saving them. A name you enter stays with its rule until you clear it or remove the rule. Opening a saved source visits that site.
 
 When a video opens in Facebook’s larger viewer, Attention checks the click, the video link or player IDs, the poster or media source, and any source heading in the same tab. If the viewer has no heading, Attention can use matching player IDs and the video address to confirm the same clip. It can keep the verified source name in memory for that viewer’s popup. The comparison runs locally. Attention does not save the poster, media address or click coordinates. A Valuable rule for a verified Facebook source allows its videos by default and leaves feed filtering unchanged. You can change either control without enabling time measurement.
 
@@ -52,7 +54,7 @@ When a video opens in Facebook’s larger viewer, Attention checks the click, th
 
 **Your controls.** Open **Insights → Settings → Access** to stop tracking. This preserves existing data. **Release unused access** can finish reducing a shared permission if a prior prompt or tab closed. Review permissions at `chrome://extensions/`. Removing required access stops measurement. If you also use filters or weather, Chrome may retain permission for them.
 
-In **Export & delete**, remove a day, all activity for a site, or all activity. This covers related notes, totals and affected alerts. Stop tracking first to avoid new records. Export previews let you choose dates and a site. CSV and JSON reports can include domains, sections, dates, times, group, Focus and media status. They exclude reasons, notes, titles, page URLs and identifiers. Reports leave extension storage when downloaded. Delete any copies separately.
+In **Export & delete**, remove a day, all activity for a site, or all activity. This covers related notes, totals and affected alerts. Stop tracking first to avoid new records. Export previews let you choose dates and a site. CSV and JSON reports can include domains, sections, dates, times, group, Focus and media status. They exclude reasons, notes, titles, source names, page URLs and identifiers. Reports leave extension storage when downloaded. Delete any copies separately.
 
 ## When information leaves your device
 

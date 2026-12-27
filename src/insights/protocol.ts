@@ -1,6 +1,8 @@
+import type { SourceNames } from './source-names'
 import type { Language } from '../core/contracts'
 import type { Control, History, PageContext, Range, Reflection, Rule, Settings } from './types'
 export type InsightStatus = {
+  sourceNames?: SourceNames
   generation: number
   settings: Settings
   access: boolean
@@ -23,6 +25,8 @@ export type PopupContext = PopupLocation & {
   daily?: { used: number; limit: number; warning: number }
   category: string
   savedCategory?: string
+  inheritedCategory?: string
+  inheritedFrom?: Rule['kind']
   selector: Pick<Rule, 'site' | 'kind' | 'value'>
   rule?: Rule
   feed: Control

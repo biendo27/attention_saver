@@ -1,7 +1,8 @@
+import { Select } from '../../ui/select'
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight, Compass, Timer } from 'lucide-react'
 import { rank, wasted } from '../metrics'
-import { previous, minute } from '../dates'
+import { previous, localClock, minute } from '../dates'
 import { groups } from '../types'
 import { incompleteDays, useReport } from './report'
 
@@ -107,7 +108,7 @@ function Trend() {
   )
 }
 function Ranking() {
-  const { data, t, area, time, inspect, page, summaries } = useReport()
+  const { data, t, area, time, inspect, page, summaries, dates, today } = useReport()
   const [key, choose] = useState('site')
   const [limit, setLimit] = useState(6)
   const ranks =
@@ -128,7 +129,7 @@ function Ranking() {
         <h3>{t('Where time went', 'Thời gian theo nguồn')}</h3>
         <label className="ai-end">
           <span className="visually-hidden">{t('Rank by', 'Xếp hạng theo')}</span>
-          <select
+          <Select
             value={key}
             onChange={(e) => {
               choose(e.target.value)
@@ -139,7 +140,7 @@ function Ranking() {
             <option value="area">{t('Section', 'Khu vực')}</option>
             <option value="page">{t('Saved page', 'Trang đã lưu')}</option>
             <option value="visit">{t('Visit', 'Lượt truy cập')}</option>
-          </select>
+          </Select>
         </label>
       </div>
       <div className="ai-list ai-rank">
@@ -151,17 +152,24 @@ function Ranking() {
         </div>
         {ranks.slice(0, limit).map((r) => {
           const s = r.rows[0]
-          const name =
-            key === 'visit'
-              ? page(s.page) +
-                ' · ' +
-                s.day +
-                ' ' +
-                new Date(s.start - s.offset * minute).toISOString().slice(11, 19)
-              : r.name
+          const detailed = key === 'visit' || key === 'page'
+          const name = detailed ? page(s.page) : r.name
+          const when = detailed
+            ? (s.day === today ? t('Today', 'Hôm nay') : dates({ from: s.day, to: s.day })) +
+              ' · ' +
+              localClock(s.start, s.offset)
+            : ''
+          const detail = key === 'page' ? t('First visit', 'Lượt đầu') + ' · ' + when : when
           return (
-            <button disabled={r.visits === null} key={r.name} onClick={() => inspect(name, r.rows)}>
-              <span>{name}</span>
+            <button
+              disabled={r.visits === null}
+              key={r.name}
+              onClick={() => inspect(detail ? name + ' · ' + detail : name, r.rows)}
+            >
+              <span>
+                {name}
+                {detail && <small>{detail}</small>}
+              </span>
               <span>{r.visits ?? '—'}</span>
               <span>{time(r.byGroup.wasted)}</span>
               <span>{time(r.tracked)}</span>
@@ -172,7 +180,7 @@ function Ranking() {
       {!ranks.length && (
         <p>
           {data.segments.length
-            ? t('No safe page paths for this range.', 'Khoảng này không có đường dẫn an toàn.')
+            ? t('No saved pages in this range.', 'Chưa có trang đã lưu trong khoảng này.')
             : t(
                 'Only site and group totals remain for these dates.',
                 'Những ngày này chỉ còn tổng theo trang và nhóm.',

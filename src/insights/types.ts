@@ -33,6 +33,8 @@ export type Control = 'inherit' | 'on' | 'off'
 export type RuleKind = 'page' | 'scope' | 'area' | 'site'
 export type Rule = {
   id: string
+  // User-chosen name for this rule only. Never copied into a decision.
+  nickname?: string
   site: string
   kind: RuleKind
   value: string
@@ -51,6 +53,7 @@ export type Settings = {
   categories: Category[]
   names: Partial<Record<Group, string>>
   rules: Rule[]
+  rememberNames?: boolean
   budgets: Budget[]
   warning: number
   onPage: boolean

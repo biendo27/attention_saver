@@ -11,6 +11,8 @@ import {
   type Segment,
 } from './types'
 import { domain, siteKey, identify } from './context'
+import { displayName } from './source-names'
+import { targetPage } from './source-address'
 
 export const initialSettings: Settings = {
   revision: 0,
@@ -20,6 +22,7 @@ export const initialSettings: Settings = {
   exclude: [],
   idleSeconds: 120,
   names: {},
+  rememberNames: true,
   categories: [],
   rules: ['facebook.com', 'youtube.com'].map((site) => ({
     id: site,
@@ -59,32 +62,16 @@ export function budgetKey(budget: Pick<Budget, 'kind' | 'value'>) {
 }
 export function validSelector(rule: Rule) {
   const { site, kind, value } = rule
-  if (!domain(site) || siteKey(domain(site)) !== site) return false
+  if (
+    typeof value !== 'string' ||
+    typeof site !== 'string' ||
+    !domain(site) ||
+    siteKey(domain(site)) !== site
+  )
+    return false
   if (kind === 'site') return value === ''
   if (kind === 'area') return areas.some((a) => a === value)
-  if (kind === 'scope') {
-    const [type, id, ...rest] = value.split(':')
-    if (!id || rest.length) return false
-    const path =
-      type === 'group'
-        ? '/groups/' + id
-        : type === 'channel' && !id.startsWith('@')
-          ? '/channel/' + id
-          : '/' + id
-    return identify(new URL('https://' + site + path), value).scope === value
-  }
-  if (kind !== 'page' || !value.startsWith('/') || value.length > 220) return false
-  const url = new URL('https://' + site + value)
-  const [, first, second] = url.pathname.split('/')
-  const scope =
-    site === 'facebook.com'
-      ? first === 'groups'
-        ? 'group:' + second
-        : 'profile:' + (first === 'profile.php' ? url.searchParams.get('id') : first)
-      : site === 'youtube.com'
-        ? 'channel:' + (first === 'channel' ? second : first)
-        : undefined
-  return identify(url, scope).page === value
+  return (kind === 'scope' || (kind === 'page' && value.length <= 220)) && !!targetPage(rule)
 }
 function unique<T>(entries: T[], key: (item: T) => string) {
   check(new Set(entries.map(key)).size === entries.length, 'Duplicate rule or budget')
@@ -95,6 +82,7 @@ export function validateSettings(input: Settings): Settings {
   check(integer(s.revision) && integer(s.scopeVersion))
   for (const key of ['enabled', 'onPage', 'notifications', 'profanity', 'dailyReview'] as const)
     check(typeof s[key] === 'boolean')
+  check(s.rememberNames === undefined || typeof s.rememberNames === 'boolean')
   check(s.mode === 'all' || s.mode === 'selected')
   s.include = normalizedSites(s.include)
   s.exclude = normalizedSites(s.exclude)
@@ -115,13 +103,20 @@ export function validateSettings(input: Settings): Settings {
   unique(s.categories, (c) => c.name.trim().toLowerCase())
   check(s.rules.length <= 1000)
   for (const r of s.rules) {
-    only(r, ['id', 'site', 'kind', 'value', 'category', 'feed', 'guard'])
+    only(r, ['id', 'site', 'kind', 'value', 'category', 'feed', 'guard', 'nickname'])
+    if (r.nickname !== undefined) {
+      check(r.kind === 'scope' || r.kind === 'page')
+      string(r.nickname, 80)
+      const name = displayName(r.nickname)
+      check(name)
+      r.nickname = name
+    }
     string(r.id, 80)
     check(validSelector(r) && (r.category === null || categoryIds.has(r.category)))
     for (const control of [r.feed, r.guard]) check(['inherit', 'on', 'off'].includes(control))
     check(r.site === 'facebook.com' || r.guard === 'inherit')
     check(['facebook.com', 'youtube.com'].includes(r.site) || r.feed === 'inherit')
-    check(r.category !== null || r.feed !== 'inherit' || r.guard !== 'inherit')
+    check(r.nickname || r.category !== null || r.feed !== 'inherit' || r.guard !== 'inherit')
   }
   unique(s.rules, (r) => r.id)
   unique(s.rules, ruleKey)

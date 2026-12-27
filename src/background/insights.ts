@@ -17,6 +17,7 @@ import { editVisit, settingsChange } from '../insights/commands'
 import { allowed, domain, eligible, identify, samePage } from '../insights/context'
 import { spent } from '../insights/budgets'
 import { dayKey, shift, validDay, minute } from '../insights/dates'
+import { savedScopes } from '../insights/source-address'
 import { foreground } from '../insights/observer'
 import { Recorder } from '../insights/recorder'
 import type { Change, Command, InsightMessage, PopupContext } from '../insights/protocol'
@@ -189,6 +190,7 @@ export class InsightsWorker extends Recorder {
   private async status() {
     return {
       settings: this.settings,
+      sourceNames: this.sourceNames,
       generation: this.checkpoint.generation,
       access: await access(this.settings),
       remaining: await remainingAccess(this.settings),
@@ -222,8 +224,13 @@ export class InsightsWorker extends Recorder {
     if (settings.enabled && !(await access(settings))) throw Error('Permission denied')
     const now = Date.now()
     if (before.enabled && !this.storageError) await this.capture(this.state, now, false, different)
+    const savedSources = savedScopes(settings)
+    const sourceNames = Object.fromEntries(
+      Object.entries(this.sourceNames).filter(([scope]) => savedSources.has(scope)),
+    )
     this.checkpoint = await this.ledger.change(this.checkpoint.generation, update, {
       settings,
+      sourceNames,
       stop: different || this.storageError,
       partialDay:
         (before.enabled || settings.enabled) && settings.scopeVersion !== before.scopeVersion
@@ -234,6 +241,8 @@ export class InsightsWorker extends Recorder {
       keepWaiting: !resetWaiting && !this.storageError,
     })
     this.settings = settings
+    this.savedSources = savedSources
+    this.sourceNames = sourceNames
     await this.recovered()
     this.invalidate()
     await this.cancel()
@@ -277,6 +286,12 @@ export class InsightsWorker extends Recorder {
     if (!filter && !allowed(url.hostname, this.settings)) return null
     const { decision, feed, guard } = policy(this.settings)(page)
     const location = popupLocation(current.tab, page, url)
+    const match = popupRule(location, this.settings.rules)
+    const scope = page.scope ?? (location.group ? 'group:' + location.group : undefined)
+    await this.rememberSource(page, current.sourceName)
+    const nickname =
+      match.rule?.nickname ??
+      (scope ? this.settings.rules.find((r) => r.kind === 'scope' && r.value === scope)?.nickname : undefined)
     const budget =
       includeBudget && this.settings.enabled && !this.storageError
         ? this.settings.budgets.find((b) => b.kind === 'all')
@@ -284,8 +299,8 @@ export class InsightsWorker extends Recorder {
     const day = budget ? await this.today(Date.now()).catch(() => undefined) : undefined
     return {
       ...location,
-      ...popupRule(location, this.settings.rules),
-      sourceName: current.sourceName,
+      ...match,
+      sourceName: nickname ?? (scope ? this.sourceNames[scope] : undefined) ?? current.sourceName,
       disconnected: !current.observation,
       daily:
         budget && day
@@ -325,7 +340,12 @@ export class InsightsWorker extends Recorder {
         'Conflict',
       )
       const rules = this.settings.rules.filter((r) => ruleKey(r) !== ruleKey(body.rule))
-      if (body.rule.category !== null || body.rule.feed !== 'inherit' || body.rule.guard !== 'inherit')
+      if (
+        body.rule.nickname ||
+        body.rule.category !== null ||
+        body.rule.feed !== 'inherit' ||
+        body.rule.guard !== 'inherit'
+      )
         rules.push(body.rule)
       await this.configure({ settings: { ...this.settings, rules } })
       return

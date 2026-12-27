@@ -41,18 +41,24 @@ export function popupRule(location: PopupLocation, rules: Rule[]) {
   const { page, group } = location
   const options = choices(location)
   const selector = options.find((s) => s.kind === 'scope') ?? options[0]
-  const primary = rules.find((r) => ruleKey(r) === ruleKey(selector))
+  const index = new Map(rules.map((r) => [ruleKey(r), r]))
+  const primary = index.get(ruleKey(selector))
   // Exact page overrides take precedence, including the source of a Reel.
-  const exact =
-    page.site === 'facebook.com' && (group || page.verified)
-      ? options
-          .filter((s) => s.kind === 'page')
-          .map((s) => rules.find((r) => ruleKey(r) === ruleKey(s)))
-          .find(Boolean)
-      : undefined
+  const exact = options
+    .filter((s) => s.kind === 'page')
+    .map((s) => index.get(ruleKey(s)))
+    .find(Boolean)
+  const rule = exact ?? primary
+  // The default option previews what removing this one category would do.
+  // A direct address without proof cannot predict the applied category yet.
+  const parent = selectors(page)
+    .map((s) => index.get(ruleKey(s)))
+    .find((r) => r !== rule && r?.category)
   return {
     selector,
-    rule: exact ?? primary,
+    rule,
+    inheritedCategory: group && !page.verified ? undefined : (parent?.category ?? 'unclassified'),
+    inheritedFrom: group && !page.verified ? undefined : parent?.kind,
     savedCategory: exact?.category ?? primary?.category ?? undefined,
   }
 }
@@ -67,6 +73,7 @@ export function canEditRule(current: PopupContext, draft: PopupLocation, rule: R
   const previous = rules.find((r) => ruleKey(r) === key)
   return (
     (!previous || previous.id === rule.id) &&
+    rule.nickname === previous?.nickname &&
     rule.guard === (previous?.guard ?? 'inherit') &&
     rule.feed === (previous?.feed ?? 'inherit')
   )

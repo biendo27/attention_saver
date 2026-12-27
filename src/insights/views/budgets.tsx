@@ -1,3 +1,4 @@
+import { Select } from '../../ui/select'
 import { useState } from 'react'
 import { Plus, ChevronRight } from 'lucide-react'
 import { counts, spent } from '../budgets'
@@ -44,7 +45,7 @@ function BudgetForm({ initial, close }: { initial?: Budget; close: () => void })
           <>
             <label>
               {t('Budget for', 'Hạn mức theo')}
-              <select
+              <Select
                 value={draft.kind}
                 disabled={!!initial}
                 onChange={(e) => {
@@ -54,7 +55,7 @@ function BudgetForm({ initial, close }: { initial?: Budget; close: () => void })
               >
                 <option value="site">{t('Site', 'Tên miền')}</option>
                 <option value="category">{t('Wasted category', 'Danh mục lãng phí')}</option>
-              </select>
+              </Select>
             </label>
             {draft.kind === 'site' ? (
               <label>
@@ -70,7 +71,7 @@ function BudgetForm({ initial, close }: { initial?: Budget; close: () => void })
             ) : (
               <label>
                 {t('Category', 'Danh mục')}
-                <select
+                <Select
                   disabled={!!initial}
                   value={draft.value}
                   onChange={(e) => setDraft({ ...draft, value: e.target.value })}
@@ -81,7 +82,7 @@ function BudgetForm({ initial, close }: { initial?: Budget; close: () => void })
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
           </>

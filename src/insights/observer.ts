@@ -1,12 +1,19 @@
 import { tabReply } from './tab-message'
 import type { AppState } from '../core/contracts'
-import { allowed, eligible, identify, samePage } from './context'
+import { allowed, eligible, identify, samePage, facebookHosts, youtubeHosts } from './context'
 import type { Observation, Probe } from './protocol'
 import { policy } from './rules'
 import type { Settings, Sample } from './types'
+import { address } from './source-address'
+import { displayName, type SourceNames } from './source-names'
 import { access } from './access'
 
-export async function foreground(settings: Settings, tracking = true) {
+export async function foreground(
+  settings: Settings,
+  tracking = true,
+  saved?: Set<string>,
+  names?: SourceNames,
+) {
   const window = await chrome.windows.getLastFocused()
   // Chrome can move OS focus to the action popup itself. Only the explicit
   // popup command may inspect its underlying active tab in that state.
@@ -21,9 +28,21 @@ export async function foreground(settings: Settings, tracking = true) {
   if (tab?.id === undefined || !tab.url || tab.incognito || tab.discarded) return
   const url = new URL(tab.url)
   if (!eligible(url) || (tracking && !allowed(url.hostname, settings))) return
+  // Request a heading on the existing probe only when a direct, saved
+  // source still needs a display name. The response must pass proof below.
+  const target =
+    tracking && saved?.size && (facebookHosts.includes(url.hostname) || youtubeHosts.includes(url.hostname))
+      ? address(url)
+      : undefined
+  const learn =
+    target?.scope &&
+    ['group', 'profile', 'channel'].includes(target.area) &&
+    saved?.has(target.scope) &&
+    !names?.[target.scope]
+  const label = !tracking || !!learn
   let observation = await tabReply<Observation>(tab.id, {
     kind: 'insights-probe',
-    label: !tracking,
+    label,
   } satisfies Probe)
   if (!observation && !tracking)
     observation = await tabReply<Observation>(tab.id, { kind: 'attention-probe' })
@@ -48,14 +67,18 @@ export async function foreground(settings: Settings, tracking = true) {
   if (focused.id !== window.id || (tracking && !focused.focused) || focused.state === 'minimized') return
   if (!current?.active || current.discarded || current.url !== url.href || current.windowId !== window.id)
     return
-  // Only the popup gets this transient label. Never put it in PageContext or history.
-  const sourceName =
-    !tracking && page.site === 'facebook.com' && page.verified ? observation?.sourceName : undefined
+  const sourceName = label && page.verified && page.scope ? displayName(observation?.sourceName) : undefined
   return { page, observation, tab: tab.id, url, observedAt, idle, sourceName }
 }
-export async function observe(settings: Settings, state: AppState, now: number) {
+export async function observe(
+  settings: Settings,
+  state: AppState,
+  now: number,
+  saved?: Set<string>,
+  names?: SourceNames,
+) {
   if (!settings.enabled || !(await access(settings)) || !chrome.idle) return
-  const current = await foreground(settings)
+  const current = await foreground(settings, true, saved, names)
   if (!current?.observation) return
   const { observation, page, tab, url, observedAt, idle } = current
   if (!idle || idle === 'locked' || (idle === 'idle' && observation.media !== 'playing')) return
@@ -77,5 +100,5 @@ export async function observe(settings: Settings, state: AppState, now: number) 
     scopeVersion: settings.scopeVersion,
     decision: policy(settings)(page).decision,
   }
-  return { sample, observedAt }
+  return { sample, observedAt, sourceName: current.sourceName }
 }

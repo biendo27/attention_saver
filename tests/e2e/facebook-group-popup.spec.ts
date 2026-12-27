@@ -1,11 +1,158 @@
 import type { Page } from '@playwright/test'
-import { expect, nativeKeys, protect, test } from './browser'
+import { clickToolbar, expect, nativeKeys, protect, test } from './browser'
 import { sourcePlayer } from './facebook-player'
-import { enable, rule, save, site, status } from './insights-support'
+import { identify } from '../../src/insights/context'
+import { midnight } from '../../src/insights/dates'
+import { policy } from '../../src/insights/rules'
+import {
+  chooseCategory as choose,
+  enable,
+  restart,
+  rule,
+  save,
+  seed,
+  site,
+  status,
+  today,
+} from './insights-support'
 import { expectLocked } from './facebook'
 
 const openPopup = (tab: Page) => tab.evaluate(() => chrome.action.openPopup())
 const closePopup = (tab: Page) => tab.evaluate(() => chrome.extension.getViews({ type: 'popup' })[0].close())
+
+test('a two-line group and its category picker fit in the real toolbar in both languages', async ({
+  app,
+}) => {
+  const { tab, context, open } = app
+  await protect(app)
+  const { settings } = await enable(tab)
+  const start = midnight(today)
+  const feed = identify(new URL(site))
+  const decision = policy(settings)(feed).decision
+  await seed(tab, [
+    {
+      id: 'past',
+      visit: 'past',
+      chain: 'past',
+      day: today,
+      start,
+      end: start + 138000,
+      offset: new Date(start).getTimezoneOffset(),
+      decision,
+      original: decision,
+      page: feed,
+      media: 'none',
+      scopeVersion: 1,
+    },
+  ])
+  await restart(tab, app.url)
+  const custom = {
+    id: 'study',
+    name: 'Khóa học thiết kế giao diện và trải nghiệm số',
+    group: 'valuable' as const,
+  }
+  await save(tab, {
+    ...settings,
+    categories: [custom],
+    onPage: false,
+    budgets: [{ ...settings.budgets[0], minutes: 2 }],
+    rules: [...settings.rules.slice(0, -1), { ...rule, guard: 'off' }],
+  })
+  await sourcePlayer(context)
+  const page = await open(site + '/groups/team')
+  const title = 'Design Studio Premium Lab & Playground'
+  await page.evaluate((name) => {
+    document.title = name + ' | Facebook'
+    document.querySelector('h1')!.textContent = name
+    document.querySelector('main a')!.textContent = name
+  }, title)
+  await openPopup(tab)
+  await expect.poll(() => toolbar(tab)).toMatchObject({ title, controls: 2 })
+  const layout = () =>
+    tab.evaluate(async () => {
+      const win = chrome.extension.getViews({ type: 'popup' })[0]
+      const doc = win.document
+      await doc.fonts.ready
+      const picker = doc.querySelector<HTMLSelectElement>('.rule-actions select')
+      const box = picker?.getBoundingClientRect()
+      const root = doc.documentElement
+      return {
+        titleLines: Math.round(doc.querySelector('.source-title')!.clientHeight / 21),
+        label:
+          picker?.querySelector('selectedcontent')?.textContent ?? picker?.selectedOptions[0]?.textContent,
+        enabled: !!picker && !picker.disabled,
+        over: !!doc.querySelector('.daily-usage progress[data-warning=true]'),
+        fits: !!box && box.height >= 44 && box.width >= 210 && box.right <= root.clientWidth,
+        oldButtons: doc.querySelectorAll('button[data-category]').length,
+        overflow: Math.max(root.scrollWidth - root.clientWidth, root.scrollHeight - root.clientHeight),
+        lastVisible:
+          doc.querySelector('.destinations button:last-child')!.getBoundingClientRect().bottom <=
+          win.innerHeight,
+      }
+    })
+  const expected = {
+    over: true,
+    titleLines: 2,
+    enabled: true,
+    fits: true,
+    oldButtons: 0,
+    overflow: 0,
+    lastVisible: true,
+  }
+  await expect.poll(layout).toEqual({ ...expected, label: 'Valuable' })
+  await expect
+    .poll(() => toolbar(tab))
+    .toMatchObject({ text: expect.stringContaining('Wasted today across all sites') })
+  await click(tab, '.language input[value=vi]')
+  await expect.poll(layout).toEqual({ ...expected, label: 'Hữu ích' })
+  await expect
+    .poll(() => toolbar(tab))
+    .toMatchObject({ text: expect.stringContaining('2 phút 18 giây / 2 phút') })
+  await clickToolbar(tab, '.rule-actions select')
+  await clickToolbar(tab, '.rule-actions select:last-child option[value=wasted]')
+  await expect.poll(layout).toEqual({ ...expected, label: 'Lãng phí' })
+  await click(tab, '[aria-label="Hoàn tác"]')
+  await expect.poll(layout).toEqual({ ...expected, label: 'Hữu ích' })
+  await choose(tab, custom.id)
+  await expect.poll(layout).toEqual({ ...expected, label: custom.name + ' · Hữu ích' })
+  const style = await tab.evaluate(() => {
+    const win = chrome.extension.getViews({ type: 'popup' })[0]
+    const select = win.document.querySelector<HTMLSelectElement>('.rule-actions select')!
+    const trigger = win.getComputedStyle(select)
+    const value = select.querySelector<HTMLElement>('.ui-selected')
+    const edge = select.getBoundingClientRect().right
+    const space = value && edge - value.getBoundingClientRect().right
+    return {
+      label: select.title,
+      overflow: value ? win.getComputedStyle(value).textOverflow : trigger.textOverflow,
+      clipped: value ? value.scrollWidth > value.clientWidth : trigger.backgroundImage !== 'none',
+      inset: space ?? parseFloat(trigger.paddingRight),
+    }
+  })
+  expect(style).toMatchObject({ label: custom.name, overflow: 'ellipsis', clipped: true })
+  expect(style.inset).toBeGreaterThanOrEqual(32)
+  await choose(tab, '')
+  await expect.poll(layout).toEqual({ ...expected, label: 'Lãng phí' })
+  const inherited = await tab.evaluate(() => {
+    const doc = chrome.extension.getViews({ type: 'popup' })[0].document
+    const picker = doc.querySelector<HTMLSelectElement>('.rule-actions select')!
+    return [
+      picker.title,
+      picker.getAttribute('aria-label'),
+      doc.querySelector('.undo-rule')?.textContent,
+      doc.querySelector('.over-budget')?.textContent,
+      doc.querySelector('.daily-usage progress')?.getAttribute('aria-valuetext'),
+    ]
+  })
+  expect(inherited).toEqual([
+    'Theo trang web (Lãng phí)',
+    'Danh mục · Theo trang web',
+    'Hoàn tác',
+    'Đã vượt',
+    'Vượt hạn mức 18 giây',
+  ])
+  expect((await status(tab)).settings.rules.at(-1)).toEqual({ ...rule, category: null, guard: 'off' })
+})
 
 function toolbar(tab: Page) {
   return tab.evaluate(() => {
@@ -14,19 +161,21 @@ function toolbar(tab: Page) {
     if (!root) return
     return {
       title: root.querySelector('.source-title')?.textContent,
-      category: root.querySelector('.source-category, .group-category [aria-pressed=true]')?.textContent,
-      choices: Array.from(root.querySelectorAll('.group-category button'), (b) => [
-        b.textContent,
-        b.getAttribute('aria-pressed'),
-      ]),
-      focus: popup?.activeElement?.getAttribute('data-category'),
+      category: root.querySelector(
+        '.source-category, .rule-actions select selectedcontent, .rule-actions select option:checked',
+      )?.textContent,
+      choices: Array.from(
+        root.querySelectorAll<HTMLOptionElement>('.rule-actions select option'),
+        (option) => [option.value, option.selected],
+      ),
+      focus: popup?.activeElement?.matches('.rule-actions select') ? 'category' : undefined,
       retry: !!root.querySelector('.source-pending button:enabled'),
       edit: !!root.querySelector('[aria-label="Edit rule"]:enabled'),
       undo: !!root.querySelector('[aria-label="Undo"]:enabled'),
       controls: root.querySelectorAll('[role=switch],fieldset').length,
       warning: root.querySelector('.source-pending')?.textContent,
       alert: root.querySelector('[role=alert]')?.textContent,
-      draft: root.querySelector<HTMLSelectElement>('select')?.value,
+      draft: root.querySelector<HTMLSelectElement>('form select')?.value,
       text: root.textContent,
     }
   })
@@ -34,18 +183,9 @@ function toolbar(tab: Page) {
 
 function click(tab: Page, selector: string) {
   return tab.evaluate((selector) => {
-    const root = chrome.extension.getViews({ type: 'popup' })[0].document.querySelector('.quick-rule')!
-    root.querySelector<HTMLButtonElement>(selector)!.click()
+    const root = chrome.extension.getViews({ type: 'popup' })[0].document
+    root.querySelector<HTMLElement>(selector)!.click()
   }, selector)
-}
-
-function choose(tab: Page, value: string) {
-  return tab.evaluate((value) => {
-    const popup = chrome.extension.getViews({ type: 'popup' })[0]
-    const field = popup.document.querySelector<HTMLSelectElement>('.quick-rule select')!
-    field.value = value
-    field.dispatchEvent(new Event('change', { bubbles: true }))
-  }, value)
 }
 
 test('a saved category is editable without proof and never unlocks a conflicting group', async ({ app }) => {
@@ -63,7 +203,7 @@ test('a saved category is editable without proof and never unlocks a conflicting
   await expect
     .poll(() => toolbar(tab))
     .toMatchObject({
-      title: '/groups/team',
+      title: expect.stringMatching(/^(Team|Design Lab)$/),
       category: 'Valuable',
       controls: 0,
       edit: true,
@@ -91,7 +231,7 @@ test('a saved category is editable without proof and never unlocks a conflicting
   expect((await toolbar(tab))?.text).not.toContain('Valuable')
 })
 
-test('the popup rechecks a loading group and switches its category in one click both ways', async ({
+test('the popup rechecks a loading group and switches its category in one menu both ways', async ({
   app,
 }) => {
   const { tab, open, context } = app
@@ -109,17 +249,23 @@ test('the popup rechecks a loading group and switches its category in one click 
     .toMatchObject({ title: 'Design Lab', category: 'Valuable', controls: 2 })
   await expect(page.locator('attention-video-gate')).toHaveCount(0)
   expect((await toolbar(tab))?.choices).toEqual([
-    ['Valuable', 'true'],
-    ['Wasted', 'false'],
+    ['', false],
+    ['valuable', true],
+    ['wasted', false],
+    ['neutral', false],
+    ['unclassified', false],
   ])
-  await click(tab, '[data-category=wasted]')
+  await choose(tab, 'wasted')
   await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Wasted', undo: true })
   await expectLocked(page)
   expect((await toolbar(tab))?.choices).toEqual([
-    ['Valuable', 'false'],
-    ['Wasted', 'true'],
+    ['', false],
+    ['valuable', false],
+    ['wasted', true],
+    ['neutral', false],
+    ['unclassified', false],
   ])
-  await click(tab, '[data-category=valuable]')
+  await choose(tab, 'valuable')
   await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Valuable', undo: true })
   await expect(page.locator('attention-video-gate')).toHaveCount(0)
   expect((await status(tab)).settings.rules.filter((r) => r.kind === 'scope')).toEqual([rule])
@@ -144,9 +290,9 @@ test('a group draft is rejected when another unverified group replaces its URL',
     .poll(() => toolbar(tab))
     .toMatchObject({ draft: 'wasted', alert: expect.stringMatching(/changed/) })
   expect((await status(tab)).settings.rules).toEqual(settings.rules)
-  await click(tab, 'form [type=button]')
-  await expect.poll(() => toolbar(tab)).toMatchObject({ title: '/groups/other', edit: true })
-  await click(tab, '.rule-actions button')
+  await click(tab, 'form > div [type=button]')
+  await expect.poll(() => toolbar(tab)).toMatchObject({ title: 'Other', edit: true })
+  await choose(tab, 'valuable')
   await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Valuable', controls: 0 })
   expect((await status(tab)).settings.rules.map((r) => r.value)).toEqual([
     '',
@@ -205,13 +351,13 @@ test('a direct group still offers its saved category before a page observer conn
   await expect
     .poll(() => toolbar(tab))
     .toMatchObject({
-      title: '/groups/team',
+      title: expect.stringMatching(/^(Team|Design Lab)$/),
       category: 'Valuable',
       edit: true,
       controls: 0,
       warning: expect.stringMatching(/Reload/),
     })
-  await click(tab, '[data-category=wasted]')
+  await choose(tab, 'wasted')
   await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Wasted', undo: true })
   expect((await status(tab)).settings.rules.at(-1)).toEqual({ ...rule, category: 'wasted' })
   await closePopup(tab)
@@ -237,16 +383,18 @@ test('a slow group can be rechecked, relabeled and undone from the keyboard', as
   await openPopup(tab)
   await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Valuable', controls: 0, retry: true })
   await page.evaluate(() => document.querySelector('[role=dialog]')!.remove())
-  await click(tab, '[aria-label="Check again"]')
+  await click(tab, '[aria-label="Retry"]')
   await expect.poll(() => toolbar(tab)).toMatchObject({ title: 'Design Lab', controls: 2, retry: false })
   await tab.evaluate(() => {
     const doc = chrome.extension.getViews({ type: 'popup' })[0].document
-    doc.querySelector<HTMLButtonElement>('[data-category=valuable]')!.focus()
+    doc.querySelector<HTMLSelectElement>('.rule-actions select')!.focus()
   })
-  nativeKeys('Tab')
-  await expect.poll(() => toolbar(tab)).toMatchObject({ focus: 'wasted', category: 'Valuable' })
-  nativeKeys('space')
-  await expect.poll(() => toolbar(tab)).toMatchObject({ focus: 'wasted', category: 'Wasted', undo: true })
+  nativeKeys('space', 'Down', 'Escape')
+  await expect
+    .poll(() => toolbar(tab))
+    .toMatchObject({ focus: 'category', category: 'Valuable', undo: false })
+  nativeKeys('space', 'Down', 'Return')
+  await expect.poll(() => toolbar(tab)).toMatchObject({ focus: 'category', category: 'Wasted', undo: true })
   await expectLocked(page)
   nativeKeys('Tab', 'Tab', 'Return')
   await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Valuable', undo: false })
@@ -267,7 +415,9 @@ test('a competing settings save cannot overwrite a group click or let an old Und
   const concurrent = await tab.evaluate(
     async (settings) => {
       const root = chrome.extension.getViews({ type: 'popup' })[0].document
-      root.querySelector<HTMLButtonElement>('[data-category=wasted]')!.click()
+      const picker = root.querySelector<HTMLSelectElement>('.rule-actions select')!
+      picker.value = 'wasted'
+      picker.dispatchEvent(new Event('change', { bubbles: true }))
       return chrome.runtime.sendMessage({ kind: 'insights', body: { op: 'save', change: { settings } } })
     },
     { ...settings, rules: settings.rules.map((r) => (r.id === rule.id ? { ...r, category: 'neutral' } : r)) },
@@ -284,7 +434,7 @@ test('a competing settings save cannot overwrite a group click or let an old Und
   expect(result.revision).toBe(settings.revision + 1)
   expect(result.rules.filter((r) => r.kind === 'scope')).toEqual([{ ...rule, category: final }])
   if (concurrent.ok) {
-    await click(tab, '[data-category=wasted]')
+    await choose(tab, 'wasted')
     await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Wasted', undo: true })
   }
   const latest = (await status(tab)).settings

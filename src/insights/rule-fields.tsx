@@ -1,3 +1,4 @@
+import { Select } from '../ui/select'
 import { valuableSource } from './rules'
 import type { Labels } from './labels'
 import { groups, type Rule, type Settings, type Control } from './types'
@@ -79,7 +80,7 @@ export function RuleFields({
     return (
       <label>
         {name}
-        <select
+        <Select
           disabled={disabled}
           value={rule[key]}
           onChange={(e) => onChange({ ...rule, [key]: e.target.value as Control })}
@@ -89,7 +90,7 @@ export function RuleFields({
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     )
   }
@@ -99,14 +100,14 @@ export function RuleFields({
     <>
       <label>
         {t('Category', 'Danh mục')}
-        <select
+        <Select
           disabled={disabled}
           value={rule.category ?? ''}
           onChange={(e) => onChange({ ...rule, category: e.target.value || null })}
         >
           {filters && <option value="">{t('Inherit', 'Kế thừa')}</option>}
           <Choices copy={copy} settings={settings} />
-        </select>
+        </Select>
       </label>
       {!categoryOnly && filters && control('feed')}
       {!categoryOnly && facebook && control('guard')}

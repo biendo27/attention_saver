@@ -52,11 +52,14 @@ it('keeps the direct edit address separate from effective permissions and histor
     feed: 'inherit',
     guard: 'inherit',
   })
+  expect(pending.inheritedCategory).toBeUndefined()
   expect(pending.page).toEqual({ site: 'facebook.com', area: 'group', verified: false })
   expect(JSON.stringify(pending)).not.toMatch(/private|anchor/)
   expect(unknownSource(pending)).toBe(false)
   const active = context('/groups/team', 'group:team')
   expect(samePopupLocation(active, pending)).toBe(true)
+  expect(active.inheritedCategory).toBe('wasted')
+  expect(active.inheritedFrom).toBe('site')
   expect(active).toMatchObject({ rule: group, category: 'valuable', feed: 'off', guard: 'off' })
   for (const path of [
     '/',
@@ -92,6 +95,7 @@ it('only permits a category change on the same tab and group while proof is unav
     expect(canEditRule(current, draft, change, [group])).toBe(true)
     for (const invalid of [
       { ...change, id: 'new' },
+      { ...change, nickname: 'Misleading' },
       { ...change, guard: 'on' },
       { ...change, feed: 'inherit' },
       { ...change, kind: 'area', value: 'group' },
@@ -123,4 +127,27 @@ it('preserves exact overrides and identifies inherited categories independently'
     expect(home.guard).toBe(proof ? 'on' : 'inherit')
     expect(canEditRule(home, home, { ...exact, category: 'wasted' }, [group, exact])).toBe(true)
   }
+})
+
+it('shows the specific YouTube video rule and previews the inherited channel label', () => {
+  const channel: Rule = {
+    ...group,
+    site: 'youtube.com',
+    id: 'channel',
+    value: 'channel:@design',
+    guard: 'inherit',
+  }
+  const video: Rule = {
+    ...channel,
+    kind: 'page',
+    id: 'watch',
+    value: '/watch?v=01234567890',
+    category: 'neutral',
+  }
+  const current = context('https://youtube.com' + video.value, channel.value, [video, channel])
+  expect(current.rule).toEqual(video)
+  expect(current.inheritedCategory).toBe('valuable')
+  expect(current.inheritedFrom).toBe('scope')
+  expect(current.category).toBe('neutral')
+  expect(current.savedCategory).toBe(current.category)
 })

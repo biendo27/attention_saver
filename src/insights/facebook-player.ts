@@ -202,7 +202,9 @@ function createPlayer() {
     selected = {
       from,
       playerId: id,
-      sourceName: id && from.verified ? sourceLabel(from, document) : undefined,
+      // Carry the verified heading through both linked and unlinked viewers.
+      // It is display text only. The media checks below still gate the handoff.
+      sourceName: from.verified ? sourceLabel(from, document) : undefined,
       path: url.pathname,
       origin: video,
       duration: video.duration,

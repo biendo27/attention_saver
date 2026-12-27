@@ -31,6 +31,16 @@ export async function command<T>(tab: Page, body: Command): Promise<T> {
   expect(reply, reply?.error).toMatchObject({ ok: true })
   return reply.data
 }
+export function chooseCategory(tab: Page, value: string) {
+  return tab.evaluate((value) => {
+    const popup = chrome.extension.getViews({ type: 'popup' })[0]
+    const field = popup.document.querySelector<HTMLSelectElement>('.quick-rule select:enabled')!
+    field.value = value
+    if (field.selectedIndex < 0) throw new Error('Unknown category')
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+  }, value)
+}
+
 export const status = (tab: Page) => command<InsightStatus>(tab, { op: 'status' })
 export const today = dayKey(Date.now())
 export const ledger = (tab: Page) =>

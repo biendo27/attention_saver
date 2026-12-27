@@ -1,3 +1,4 @@
+import { Select } from '../../ui/select'
 import { useMemo, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { exportRows, serialize } from '../export'
@@ -68,14 +69,14 @@ export function Privacy({ eraseOnly = false }: { eraseOnly?: boolean }) {
           <h3>{t('Export activity', 'Xuất hoạt động')}</h3>
           <p>
             {t(
-              'Only the selected dates. Includes domains, sections, times, groups, Focus and video state. No notes, motives, IDs, URLs or titles. Downloads are outside the extension and will not be deleted automatically.',
-              'Chỉ xuất các ngày đã chọn. Gồm tên miền, khu vực, giờ, nhóm, trạng thái tập trung và phát video. Bỏ ghi chú, lý do, ID, URL và tiêu đề. Tệp tải xuống nằm ngoài tiện ích và không tự xóa.',
+              'Only the selected dates. Includes domains, sections, times, groups, Focus and video state. Excludes notes, reasons, source names, IDs, URLs and titles. Downloads are outside the extension and will not be deleted automatically.',
+              'Chỉ xuất các ngày đã chọn. Gồm tên miền, khu vực, giờ, nhóm, trạng thái tập trung và phát video. Bỏ ghi chú, lý do, tên nguồn, mã định danh, liên kết và tiêu đề. Tệp tải xuống nằm ngoài tiện ích và không tự xóa.',
             )}
           </p>
           <div className="ai-row">
             <label>
               {t('Site', 'Tên miền')}
-              <select
+              <Select
                 value={source}
                 onChange={(e) => {
                   setSource(e.target.value)
@@ -86,14 +87,14 @@ export function Privacy({ eraseOnly = false }: { eraseOnly?: boolean }) {
                 {sites.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               {t('Format', 'Định dạng')}
-              <select value={format} onChange={(e) => setFormat(e.target.value === 'csv' ? 'csv' : 'json')}>
+              <Select value={format} onChange={(e) => setFormat(e.target.value === 'csv' ? 'csv' : 'json')}>
                 <option value="csv">CSV</option>
                 <option value="json">JSON</option>
-              </select>
+              </Select>
             </label>
             <button className="ai-soft" disabled={!rows.length} onClick={() => setPreview(true)}>
               {t('Preview export', 'Xem trước')}
@@ -133,7 +134,7 @@ export function Privacy({ eraseOnly = false }: { eraseOnly?: boolean }) {
         >
           <label>
             {t('Delete by', 'Phạm vi xóa')}
-            <select
+            <Select
               value={scope}
               onChange={(e) => {
                 setScope(e.target.value)
@@ -143,7 +144,7 @@ export function Privacy({ eraseOnly = false }: { eraseOnly?: boolean }) {
               <option value="day">{t('One day', 'Một ngày')}</option>
               <option value="site">{t('One site, all days', 'Một trang, mọi ngày')}</option>
               <option value="all">{t('All activity', 'Toàn bộ hoạt động')}</option>
-            </select>
+            </Select>
           </label>
           {scope === 'day' && (
             <label>

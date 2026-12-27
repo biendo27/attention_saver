@@ -1,4 +1,5 @@
 import type { Aggregate, Delivery, History, Range, Segment, Settings } from './types'
+import type { SourceNames } from './source-names'
 import { initialSettings } from './rules'
 import { dayKey, shift } from './dates'
 import type { Cursor, Tick } from './tracker'
@@ -17,7 +18,7 @@ type Checkpoint = {
   weekly?: string
   prompted?: string
 }
-export type Snapshot = { settings: Settings; checkpoint: Checkpoint }
+export type Snapshot = { settings: Settings; checkpoint: Checkpoint; sourceNames?: SourceNames }
 function result<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
@@ -123,8 +124,14 @@ export class Ledger {
   async load(): Promise<Snapshot> {
     return this.run(false, async (tx) => ({
       settings: (await result(tx.objectStore('meta').get('settings'))) ?? initialSettings,
+      sourceNames: (await result(tx.objectStore('meta').get('sourceNames'))) ?? {},
       checkpoint: await checkpoint(tx),
     }))
+  }
+  async saveSourceNames(names: SourceNames) {
+    return this.run(true, async (tx) => {
+      tx.objectStore('meta').put(names, 'sourceNames')
+    })
   }
   async prune(now: number) {
     const today = dayKey(now)
@@ -249,6 +256,7 @@ export class Ledger {
     update: (rows: Segment[]) => Segment[],
     options: {
       settings?: Settings
+      sourceNames?: SourceNames
       visit?: string
       stop?: boolean
       partialDay?: string
@@ -278,6 +286,7 @@ export class Ledger {
       }
       if (options.settings) {
         tx.objectStore('meta').put(options.settings, 'settings')
+        if (options.sourceNames) tx.objectStore('meta').put(options.sourceNames, 'sourceNames')
         delete c.paused
       }
       if (options.partialDay) markPartial(c, [options.partialDay])
