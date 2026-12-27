@@ -49,7 +49,8 @@ export function proofChanged(records: MutationRecord[]) {
     }
     if (r.attributeName !== 'style' && r.attributeName !== 'class') return true
     const el = r.target as Element
-    const evidence = 'a[href],h1,[role="dialog"],[role="main"],ytd-watch-flexy,ytd-browse'
+    const evidence =
+      'a[href],h1,[role="tablist"],[role="tab"][aria-selected=true],[role="dialog"],[role="main"],ytd-watch-flexy,ytd-browse'
     return el.matches(evidence) || !!el.querySelector(evidence)
   })
 }
@@ -91,12 +92,65 @@ function facebookTitle(doc: Document) {
     return doc.title
       .replace(/^\(\d+\)\s*/, '')
       .replace(/\s*\|\s*Facebook\s*$/i, '')
+      .replace(/\s+/g, ' ')
       .trim()
 }
 
-// While scrolling a group Facebook can strip every tab href and fade its
-// alternate title panel at the same time. Require the exact link in that
-// switcher, its live selection, and matching page and document headings.
+// A class change is observed at the beginning of a CSS transition. Check
+// its final state too, even if the page makes no further DOM changes.
+export function watchGroupHeader(signal: AbortSignal, changed: () => void) {
+  function settled(event: TransitionEvent) {
+    if (event.propertyName !== 'opacity' && event.propertyName !== 'visibility') return
+    const el = event.target
+    if (!(el instanceof Element) || !location.pathname.startsWith('/groups/') || el.closest(embedded)) return
+    const header = 'h1,[role=tablist],[role=tab][aria-selected=true],a[href*="/groups/"]'
+    if (el.matches(header) || el.querySelector(header)) changed()
+  }
+  document.addEventListener('transitionend', settled, { capture: true, signal })
+  document.addEventListener('transitioncancel', settled, { capture: true, signal })
+}
+
+function fadingOut(panel: Element) {
+  return panel
+    .getAnimations?.()
+    .some(
+      (animation) =>
+        animation instanceof CSSTransition &&
+        animation.transitionProperty === 'opacity' &&
+        animation.effect instanceof KeyframeEffect &&
+        animation.effect.getKeyframes().at(-1)?.opacity === '0',
+    )
+}
+
+// In a scrolled group Facebook can fade BOTH sibling panels and mark every
+// tab aria-hidden. Only the panels may be transparent. Never treat a retired
+// switcher, an embedded link or a hidden root as proof of the current group.
+function foldedGroupTabs(switcher: Element, bar: Element, selected: Element, main: Element) {
+  const view = main.ownerDocument.defaultView!
+  const tabs = bar.querySelectorAll('[role=tab]')
+  if (
+    tabs.length < 2 ||
+    !Array.from(tabs).every((tab) => tab.matches('a[aria-hidden=true]')) ||
+    switcher.querySelectorAll('a[href]').length !== 1 ||
+    selected.matches('[hidden],[inert]') ||
+    selected.parentElement?.closest('[hidden],[inert],[aria-hidden=true]')
+  )
+    return false
+  for (let el: Element | null = selected; el && el !== switcher; el = el.parentElement) {
+    const style = view.getComputedStyle(el)
+    if (style.display === 'none' || style.visibility !== 'visible') return false
+    if (el.parentElement === switcher) {
+      if (style.opacity !== '0' && !fadingOut(el)) return false
+    } else if (style.opacity === '0') return false
+  }
+  for (let el: Element | null = switcher; el && el !== main; el = el.parentElement) {
+    if (view.getComputedStyle(el).position === 'sticky') return true
+  }
+  return false
+}
+
+// Require the exact group link in the switcher, its unique selection, and
+// matching page and document headings even when the title panel fades.
 function collapsedGroupLink(link: Element, main: Element, title: string) {
   const view = link.ownerDocument.defaultView
   if (
@@ -113,24 +167,30 @@ function collapsedGroupLink(link: Element, main: Element, title: string) {
     if (style.position !== 'absolute' || !switcher || switcher === main || !isVisible(switcher)) return false
     const bars = switcher.querySelectorAll('[role=tablist]')
     if (bars.length !== 1 || el.contains(bars[0]) || bars[0].querySelector('[role=tab][href]')) return false
-    const selected = bars[0].querySelectorAll('a[role=tab][aria-selected=true]')
-    return selected.length === 1 && isVisible(selected[0]) && !selected[0].closest(embedded)
+    const selected = bars[0].querySelectorAll('[role=tab][aria-selected=true]')
+    if (selected.length !== 1 || !selected[0].matches('a') || selected[0].closest(embedded)) return false
+    return isVisible(selected[0]) || foldedGroupTabs(switcher, bars[0], selected[0], main)
   }
   return false
 }
 
 // Some Facebook layouts replace the active tab with a sticky title link on scroll.
 // Only a matching top-level heading and same-origin canonical link can substitute.
-function compactSource(main: Element, url: URL, area: 'group' | 'profile') {
-  const titles = visible(main, 'h1').filter((el) => !el.closest(embedded))
-  if (titles.length !== 1) return
-  const title = headingText(titles[0])
+function compactSource(main: Element, url: URL, area: 'group' | 'profile', heading: Element) {
+  const title = headingText(heading)
   if (!title) return
   const path = url.pathname.replace(/\/$/, '')
   const firstPost = main.querySelector('[role="feed"],[role="article"],article')
-  for (const link of main.querySelectorAll('a[href]')) {
-    if (firstPost && firstPost.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING) break
+  // Walk only the header. A scrolled feed can contain thousands of links
+  // that must never be collected or considered for group verification.
+  const header = main.ownerDocument.createTreeWalker(main, NodeFilter.SHOW_ELEMENT)
+  for (let node = header.nextNode(); node && node !== firstPost; node = header.nextNode()) {
+    const link = node as Element
+    if (link.localName !== 'a' || !link.hasAttribute('href')) continue
     if (link.closest(embedded) || headingText(link) !== title) continue
+    // A query or fragment on its own resolves against the current URL and
+    // cannot confirm that this is the header for the active route.
+    if (!/^(?:https?:\/\/[^/]+)?\//i.test(link.getAttribute('href') ?? '')) continue
     const source = href(link, url)
     if (!source || source.pathname.replace(/\/$/, '') !== path) continue
     if (!isVisible(link) && (area !== 'group' || !collapsedGroupLink(link, main, title))) continue
@@ -150,11 +210,13 @@ function facebook(url: URL, doc: Document) {
   if (roots.length !== 1) return
   const main = roots[0]
   if (area === 'group' || area === 'profile') {
-    if (dialogs.length || !visible(main, 'h1').length) return
+    if (dialogs.length) return
+    const headings = visible(main, 'h1').filter((el) => !el.closest(embedded))
+    if (!headings.length) return
     const tabs = visible(main, '[role="tablist"] [role="tab"][aria-selected="true"][href]').filter(
-      (a) => !a.closest('[role="feed"],[role="article"]'),
+      (a) => !a.closest(embedded),
     )
-    if (!tabs.length) return compactSource(main, url, area)
+    if (!tabs.length) return headings.length === 1 ? compactSource(main, url, area, headings[0]) : undefined
     if (tabs.length !== 1) return
     const selected = href(tabs[0], url)
     if (!selected || identify(selected).area !== area) return

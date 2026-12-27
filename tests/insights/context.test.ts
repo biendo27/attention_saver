@@ -259,6 +259,56 @@ it('requires a matching live group header when the alternate navigation panel fa
   document.title = ''
 })
 
+it('recognizes only the paired sticky panels when Facebook hides the entire group tab strip', () => {
+  const url = new URL('https://web.facebook.com/groups/12345')
+  const markup =
+    '<main role="main"><h1>Design Lab</h1><div style="position:sticky"><header>' +
+    '<div style="opacity:0"><nav role="tablist">' +
+    '<a role="tab" aria-hidden="true" aria-selected="false">About</a>' +
+    '<a role="tab" aria-hidden="true" aria-selected="true">Discussion</a></nav></div>' +
+    '<div style="position:absolute;opacity:0"><a href="/groups/12345/">Design Lab</a></div>' +
+    '</header></div><div role="feed"></div></main>'
+  document.title = '(4) Design Lab | Facebook'
+  try {
+    document.body.innerHTML = markup
+    expect(pageProof(url, document)).toBe('group:12345')
+    document.title = '(4) Design\u00a0Lab | Facebook'
+    expect(pageProof(url, document)).toBe('group:12345')
+    expect(pageProof(new URL('/groups/other', url), document)).toBeUndefined()
+    for (const change of [
+      markup.replace('position:sticky', 'position:relative'),
+      markup.replace('<header>', '<header hidden>'),
+      markup.replace('<header>', '<header inert>'),
+      markup.replace('<header>', '<header style="opacity:0">'),
+      markup.replace('<header>', '<header role="article">'),
+      markup.replace('role="tablist"', 'role="tablist" aria-hidden="true"'),
+      markup.replace('role="tablist"', 'role="tablist" style="display:none"'),
+      markup.replace('opacity:0', 'visibility:hidden'),
+      markup.replace('aria-selected="true"', 'aria-selected="false"'),
+      markup.replace('aria-selected="false"', 'aria-selected="true"'),
+      markup.replace('aria-hidden="true"', 'aria-hidden="false"'),
+      markup.replace('role="tab"', 'role="tab" href="/groups/other/"'),
+      markup.replace('12345/', 'other/'),
+      markup.replace('/groups/12345/', '?ref=feed'),
+      markup.replace('/groups/12345/', 'https://other.example/groups/12345/'),
+      markup.replace('Design Lab</a>', 'Another</a>'),
+      markup.replace('</header>', '<a href="/groups/other/">Design Lab</a></header>'),
+      markup.replace('</header>', '<nav role="tablist"></nav></header>'),
+      markup.replace('</main>', '<h1>Another</h1></main>'),
+      markup + '<div role="dialog">Other</div>',
+    ]) {
+      document.body.innerHTML = change
+      expect(pageProof(url, document), change).toBeUndefined()
+    }
+    document.body.innerHTML = markup
+    document.title = 'Other | Facebook'
+    expect(pageProof(url, document)).toBeUndefined()
+  } finally {
+    document.body.replaceChildren()
+    document.title = ''
+  }
+})
+
 it('corroborates a query-only Facebook post link only inside a matching source dialog', () => {
   const path = '/groups/team/posts/42'
   const heading = '<h2><a href="/groups/team/">Team</a></h2>'

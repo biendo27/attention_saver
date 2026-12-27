@@ -1,7 +1,7 @@
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 import { identify, facebookHosts, youtubeHosts } from '../insights/context'
 import { watchPlayer } from '../insights/facebook-player'
-import { pageProof, proofAttributes, proofChanged, sourceLabel } from '../insights/proof'
+import { pageProof, proofAttributes, proofChanged, sourceLabel, watchGroupHeader } from '../insights/proof'
 import type { InsightMessage, Notice, Observation, Probe } from '../insights/protocol'
 import { showNotice, placeNotice, nativeVisibility } from '../insights/notice'
 import { heartbeatMs } from '../insights/tracker'
@@ -172,6 +172,7 @@ export default defineUnlistedScript(() => {
     }
     confirm(!!node && reachable(node))
   }
+  if (facebookHosts.includes(location.hostname)) watchGroupHeader(abort.signal, changed)
   const watcher = new MutationObserver((records) => {
     if (!pending && proofChanged(records)) changed()
   })

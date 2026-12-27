@@ -1,6 +1,6 @@
 import { identify, samePage } from '../insights/context'
 import { watchPlayer } from '../insights/facebook-player'
-import { pageProof, proofAttributes, proofChanged, sourceLabel } from '../insights/proof'
+import { pageProof, proofAttributes, proofChanged, sourceLabel, watchGroupHeader } from '../insights/proof'
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 import { mountFeed } from '../feeds'
 import { mountVideoGuard } from '../video'
@@ -80,6 +80,7 @@ export default defineUnlistedScript(() => {
     if (current.protection) render({ ...current, protection: undefined })
     void refresh()
   }
+  if (facebook) watchGroupHeader(abort.signal, checkContext)
   const observer = new MutationObserver((records) => {
     if (proofChanged(records)) checkContext()
   })
