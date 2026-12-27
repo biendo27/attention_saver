@@ -113,15 +113,30 @@ export function sourceNames(
     const { title, detail } = describe(r)
     return r.kind === 'site' ? title : title + ' · ' + detail
   }
-  function page(p: PageContext, mode?: 'search') {
+  function page(p: PageContext) {
     const namedPage =
-      p.page && exact.has(p.site + p.page)
+      exact.size && p.page && exact.has(p.site + p.page)
         ? describe({ site: p.site, kind: 'page', value: p.page }).title
         : undefined
     const source = p.scope ? describe({ site: p.site, kind: 'scope', value: p.scope }) : undefined
     const name = namedPage || source?.title
-    const text = name ? name + ' · ' + specific(p) : p.site + ' · ' + area(p.area)
-    return mode === 'search' ? searchText(text) : text
+    return name ? name + ' · ' + specific(p) : p.site + ' · ' + area(p.area)
   }
-  return { describe, selector, page }
+  function searchPages(rows: { page: PageContext }[]) {
+    // Thousands of visits can share a displayed source. Normalize it once
+    // per section during this pass. Never retain addresses between searches.
+    const sections: Partial<Record<Area, Map<string, string>>> = {}
+    return rows.map(({ page: p }) => {
+      const labels = (sections[p.area] ??= new Map<string, string>())
+      let key = p.scope || p.site
+      // Canonical paths start with / and neither a site nor a scope can contain |.
+      if (exact.size && p.page && exact.has(p.site + p.page)) key += '|' + p.site + p.page
+      const hit = labels.get(key)
+      if (hit !== undefined) return hit
+      const text = searchText(page(p))
+      labels.set(key, text)
+      return text
+    })
+  }
+  return { describe, selector, page, searchPages }
 }

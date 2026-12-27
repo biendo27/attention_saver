@@ -196,6 +196,62 @@ test('previews a history change, keeps manual edits and remaps a deleted categor
   expect((await ledger(tab)).segments).toHaveLength(3)
 })
 
+test('review links show only matching wasted visits and refresh when the period changes', async ({ app }) => {
+  const { tab, open, url } = app
+  const { settings } = await enable(tab)
+  await save(tab, {
+    ...settings,
+    dailyReview: false,
+    weeklyDay: -1,
+    budgets: [{ ...settings.budgets[0], minutes: 2 }],
+  })
+  const yesterday = shift(today, -1)
+  const useful = entry(today, 'useful', 'groups/team', 1, 5)
+  useful.decision = policy(settings)(useful.page).decision
+  useful.original = useful.decision
+  const first = shift(today, -2)
+  const archived = shift(today, -90)
+  await seed(tab, [entry(archived, 'expired-id', 'reel/39', 0, 4)], [], true)
+  await restart(tab, url)
+  await seed(tab, [
+    entry(first, 'at-limit', 'reel/40', 0, 2),
+    entry(yesterday, 'over', 'reel/42', 0, 3),
+    entry(today, 'under', 'reel/43'),
+    useful,
+  ])
+  const page = await open('newtab.html#insights/review')
+  const period = page.getByRole('combobox', { name: 'Period', exact: true })
+  await period.selectOption('custom')
+  await page.getByLabel('From', { exact: true }).fill(first)
+  const source = page.getByRole('button', { name: /Top source/ })
+  const over = page.getByRole('button', { name: /Days above/ })
+  const items = page.locator('.ai-item')
+  const back = button(page, 'Back to Review')
+  await expect(source).toContainText('6m')
+  await source.click()
+  await expect(items).toHaveCount(3)
+  await expect(items.filter({ hasText: 'Reels' })).toHaveCount(3)
+  await back.click()
+  await over.click()
+  await expect(items).toHaveCount(1)
+  await expect(items).toContainText(yesterday)
+  await back.click()
+  await period.selectOption('today')
+  await expect(source).toContainText('1m')
+  await expect(over).toBeDisabled()
+  await source.click()
+  await expect(items).toHaveCount(1)
+  await expect(items).toContainText(today)
+  await back.click()
+  await period.selectOption('custom')
+  await page.getByLabel('From', { exact: true }).fill(archived)
+  await expect(source).toContainText('10m')
+  await expect(source).toBeDisabled()
+  await expect(over).toContainText('2 / 4')
+  await expect(over).toBeDisabled()
+  await expect(page.locator('.ai-number')).toBeDisabled()
+})
+
 test('measured week can be traced from overview, heatmap, patterns and review at narrow widths', async ({
   app,
 }) => {

@@ -4,7 +4,7 @@ import { budgetFact, feedback, projection, workdays } from '../feedback'
 import { dayMs, localClock, minute, previous } from '../dates'
 import { counts } from '../budgets'
 import { duration, wasted } from '../metrics'
-import { effectiveness, patterns, visitEvidence } from '../patterns'
+import { patterns, visitEvidence } from '../patterns'
 import { insights } from '../protocol'
 import type { Delivery, Segment } from '../types'
 import { incompleteDays, useReport } from './report'
@@ -147,15 +147,16 @@ export function Review() {
   const week = Date.parse(range.to) - Date.parse(range.from) === 6 * dayMs
   const one = range.from === range.to
   const targetAlert = target?.type === 'alert' ? data.deliveries.find((d) => d.id === target.id) : undefined
-  const wastedRows = rows.filter(wasted)
+  const wastedRows = summaries.waste
   const ms = stats.byGroup.wasted
   const share = percent(ms, stats.tracked)
   const primary = summaries.sites.find((r) => r.byGroup.wasted > 0)
   const limit = settings.budgets.find((b) => b.kind === 'all')!.minutes * minute
   const over = new Set(days.filter((d) => d.waste > limit).map((d) => d.day))
-  const { shown, clicked, returned, ms: after, after: extra } = effectiveness(rows, data.deliveries)
+  const { shown, clicked, returned, ms: after, after: extra, unanswered } = summaries.review
   const improved = comparison !== undefined && comparison < 0
-  const repeated = improved || after ? [] : patterns(rows).reopens.filter(wasted)
+  const repeated =
+    improved || after || summaries.sites.length < 2 ? [] : patterns(rows).reopens.filter(wasted)
   const commentEvidence = improved
     ? [...prior.segments, ...rows].filter(wasted)
     : after
@@ -198,15 +199,16 @@ export function Review() {
     settings,
     Math.floor(Date.parse(range.to) / dayMs) + shown.length,
   )
-  const unanswered = rows.filter((s) => !s.reflection?.motive && !s.reflection?.skipped)
   const awaiting =
     unanswered.length === rows.length ? stats.visits : new Set(unanswered.map((s) => s.visit)).size
-  function link(name: string, result: string, list: Segment[]) {
+  function link(name: string, result: string, list: Segment[], matches?: (s: Segment) => boolean) {
+    // Only materialize a link's evidence if the user opens it.
+    const available = matches ? list.some(matches) : list.length > 0
     return (
-      <button disabled={!list.length} onClick={() => inspect(name, list)}>
+      <button disabled={!available} onClick={() => inspect(name, matches ? list.filter(matches) : list)}>
         <span>{name}</span>
         <strong>{result}</strong>
-        {!!list.length && <ChevronRight aria-hidden />}
+        {available && <ChevronRight aria-hidden />}
       </button>
     )
   }
@@ -244,7 +246,8 @@ export function Review() {
           link(
             t('Top source', 'Trang gây lãng phí nhất') + ' · ' + primary.name,
             time(primary.byGroup.wasted),
-            primary.visits === null ? [] : primary.rows.filter(wasted),
+            primary.visits === null ? [] : primary.rows,
+            wasted,
           )}
         {!!rows.length &&
           link(
@@ -264,7 +267,8 @@ export function Review() {
         {link(
           t('Days above today’s limit', 'Ngày vượt hạn mức hiện tại') + ' · ' + time(limit),
           over.size + ' / ' + days.length,
-          data.totals.length ? [] : wastedRows.filter((s) => over.has(s.day)),
+          data.totals.length || !over.size ? [] : wastedRows,
+          (s) => over.has(s.day),
         )}
         {!!rows.length &&
           link(t('Visits awaiting a reason', 'Lượt chưa ghi lý do'), String(awaiting), unanswered)}

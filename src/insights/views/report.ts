@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { dayKey, previous, shift } from '../dates'
-import { comparable, daily, filterHistory, metrics, previousVisits, rankSites } from '../metrics'
+import { comparable, daily, filterHistory, metrics, previousVisits, rankSites, wasted } from '../metrics'
+import { effectiveness } from '../patterns'
 import { insights, type Change, type InsightStatus } from '../protocol'
 import type { Labels } from '../labels'
 import type { History, PageContext, Range, Rule, Segment, Settings } from '../types'
@@ -39,13 +40,26 @@ export type Report = Labels & {
 export const ReportContext = createContext<Report | null>(null)
 export const useReport = () => useContext(ReportContext)!
 
+function reviewSummary({ segments, deliveries }: History) {
+  const unanswered = segments.filter((s) => !s.reflection?.motive && !s.reflection?.skipped)
+  return { ...effectiveness(segments, deliveries), unanswered }
+}
+
 // Derive rows on demand and share them only within the current snapshot.
 // Loading another range or erasing history releases the derived rows with it.
 function summaries(data: History) {
   let sites: ReturnType<typeof rankSites> | undefined
   let days: ReturnType<typeof daily> | undefined
   let visits: ReturnType<typeof previousVisits> | undefined
+  let waste: Segment[] | undefined
+  let review: ReturnType<typeof reviewSummary> | undefined
   return {
+    get waste() {
+      return (waste ??= data.segments.filter(wasted))
+    },
+    get review() {
+      return (review ??= reviewSummary(data))
+    },
     get sites() {
       return (sites ??= rankSites(data))
     },

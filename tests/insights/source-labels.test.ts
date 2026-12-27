@@ -74,7 +74,7 @@ it('separates a nickname from the source name, decision and original address', (
   const saved = { [group.value]: 'Design Club' }
   const copy = labels('vi', settings, saved)
   expect(copy.describe(source)).toEqual({ title: 'Thiết kế', detail: 'Nhóm Facebook' })
-  expect(copy.page(page, 'search')).toBe('thiet ke · nhom facebook')
+  expect(copy.searchPages([{ page }])).toEqual(['thiet ke · nhom facebook'])
   expect(copy.selector({ ...source, kind: 'page', value: page.page! })).toContain('Thiết kế')
   expect(labels('en', { ...settings, rules: [group] }, saved).page(page)).toBe('Design Club · Facebook group')
   const outcome = policy(settings)(page)
@@ -84,6 +84,29 @@ it('separates a nickname from the source name, decision and original address', (
   expect(targetPage(source)).toEqual(page)
   expect(policy(settings)(identify(url)).guard).toBe('inherit')
   expect(outcome.guard).toBe('off')
+})
+
+it('keeps search labels separate across posts, sections, sources and rule changes', () => {
+  const post = identify(new URL(url.href + '/posts/876543210'), group.value)
+  const another = identify(new URL(url.href + '/posts/876543211'), group.value)
+  const home = identify(url, group.value)
+  const other = identify(new URL('https://www.facebook.com/groups/987654321'), 'group:987654321')
+  const nickname: Rule = { ...group, id: 'post', kind: 'page', value: post.page!, nickname: 'Cà phê' }
+  const settings = { ...initialSettings, rules: [group, nickname] }
+  const names = { [group.value]: 'Xưởng Đồ hoạ' }
+  const rows = [post, another, home, other, another, post].map((page) => ({ page }))
+  const copy = labels('vi', settings, names)
+  expect(copy.searchPages(rows)).toEqual([
+    'ca phe · bai viet facebook',
+    'xuong do hoa · bai viet facebook',
+    'xuong do hoa · nhom facebook',
+    'nhom chua dat ten · nhom facebook',
+    'xuong do hoa · bai viet facebook',
+    'ca phe · bai viet facebook',
+  ])
+  const cleared = labels('vi', initialSettings).searchPages(rows)
+  expect(cleared.join(' ')).not.toMatch(/ca phe|xuong|\d{6}/)
+  expect(cleared[0]).toBe(cleared[1])
 })
 
 it('disambiguates identical names independently of filtering or rule order', () => {

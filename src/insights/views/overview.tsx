@@ -1,7 +1,7 @@
 import { Select } from '../../ui/select'
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight, Compass, Timer } from 'lucide-react'
-import { rank, wasted } from '../metrics'
+import { rank } from '../metrics'
 import { previous, localClock, minute } from '../dates'
 import { groups } from '../types'
 import { incompleteDays, useReport } from './report'
@@ -228,9 +228,9 @@ function TodayBudget() {
   )
 }
 export function Overview() {
-  const { stats: s, t, time, percent, group, data, inspect, go, range, today } = useReport()
+  const { stats: s, summaries, t, time, percent, group, data, inspect, go, range, today } = useReport()
   const rows = data.segments
-  const waste = rows.filter(wasted)
+  const waste = summaries.waste
   if (!s.tracked) return <Empty />
   return (
     <div className="ai-stack">

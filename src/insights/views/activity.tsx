@@ -143,7 +143,8 @@ function VisitEditor({ row, prior }: { row: Segment; prior?: Segment }) {
 
 const size = 20
 export function Activity({ selection, clear }: { selection?: Selection; clear: () => void }) {
-  const { t, data, stats, summaries, time, page, group, category, target, dates, language } = useReport()
+  const { t, data, stats, summaries, time, page, searchPages, group, category, target, dates, language } =
+    useReport()
   const [search, setSearch] = useState('')
   const [focus, setFocus] = useState(false)
   const [filter, setFilter] = useState('')
@@ -156,8 +157,8 @@ export function Activity({ selection, clear }: { selection?: Selection; clear: (
   const query = searchText(search.trim())
   const searching = !!query
   const text = useMemo(
-    () => (searching ? data.segments.map((s) => page(s.page, 'search')) : undefined),
-    [data, page, searching],
+    () => (searching ? searchPages(data.segments) : undefined),
+    [data, searchPages, searching],
   )
   const { rows, totals, value } = useMemo(() => {
     if (!focus && !filter && !bounds && !target && !query) {

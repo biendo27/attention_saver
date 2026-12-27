@@ -351,10 +351,10 @@ it('searches exactly the displayed activity labels in either language, including
   for (const language of ['vi', 'en'] as const) {
     const copy = labels(language, initialSettings)
     const pages = areas.map((area) => ({ area, site: 'example.org', verified: false }))
-    for (const page of [...pages, group, handle, mixed]) {
-      expect(copy.page(page, 'search')).toBe(searchText(copy.page(page)))
-    }
-    expect(copy.page(handle, 'search')).toContain('@duc.tran')
+    const legacy = ['first.example', 'second.example'].map((site) => ({ ...pages[0], site, scope: '' }))
+    const entries = [...pages, group, handle, mixed, ...legacy].map((page) => ({ page }))
+    expect(copy.searchPages(entries)).toEqual(entries.map(({ page }) => searchText(copy.page(page))))
+    expect(copy.searchPages([{ page: handle }])[0]).toContain('@duc.tran')
     expect(copy.page(mixed)).toContain('YouTube')
     expect(copy.page(mixed)).not.toContain(channel)
     expect(mixed.scope).toBe('channel:' + channel)
