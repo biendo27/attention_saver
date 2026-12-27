@@ -14,6 +14,8 @@ import { domain, siteKey, identify } from './context'
 import { displayName } from './source-names'
 import { targetPage } from './source-address'
 
+export const ruleLimit = 1000
+
 export const initialSettings: Settings = {
   revision: 0,
   enabled: false,
@@ -101,7 +103,7 @@ export function validateSettings(input: Settings): Settings {
     categoryIds.add(c.id)
   }
   unique(s.categories, (c) => c.name.trim().toLowerCase())
-  check(s.rules.length <= 1000)
+  check(s.rules.length <= ruleLimit, 'Rule limit')
   for (const r of s.rules) {
     only(r, ['id', 'site', 'kind', 'value', 'category', 'feed', 'guard', 'nickname'])
     if (r.nickname !== undefined) {

@@ -400,6 +400,10 @@
 .ai .ai-rules > button {
   grid-template-columns: minmax(0, 1fr) fit-content(38%) min-content;
 }
+.ai .ai-section h3[tabindex='-1'] {
+  justify-self: start;
+  border-radius: 4px;
+}
 .ai .ai-rule-category {
   display: inline-flex;
   align-items: center;

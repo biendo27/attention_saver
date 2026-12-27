@@ -13,6 +13,7 @@ export type Selection = {
   compared?: Range
 }
 export type RuleEdit = { rule?: Rule; page?: PageContext }
+export type RuleOrigin = { query: string; browse: number; matches: number; top: number; id?: string }
 export type Report = Labels & {
   status: InsightStatus
   generation: number
@@ -28,7 +29,8 @@ export type Report = Labels & {
   target?: { type: 'alert' | 'visit'; id: string }
   go: (view: View) => void
   inspect: (title: string, rows: Segment[], combined?: Range) => void
-  edit: (options: RuleEdit) => void
+  ruleOrigin?: RuleOrigin
+  edit: (options: RuleEdit, origin?: RuleOrigin) => void
   save: (settings: Settings, options?: Omit<Change, 'settings'>) => Promise<void>
   run: (fn: () => Promise<void>) => Promise<void>
   changed: () => void

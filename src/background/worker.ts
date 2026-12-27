@@ -209,7 +209,7 @@ export function installWorker() {
           ok: false,
           error:
             message.kind === 'insights' &&
-            ['Conflict', 'Permission denied', 'Duplicate rule or budget'].includes(reason)
+            ['Conflict', 'Permission denied', 'Duplicate rule or budget', 'Rule limit'].includes(reason)
               ? reason
               : 'Unavailable',
         }

@@ -50,7 +50,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
         edit.current)
     target?.focus()
   }, [busy, draft, picker])
-  const [error, setError] = useState<'conflict' | 'failed'>()
+  const [error, setError] = useState<'conflict' | 'limit' | 'failed'>()
   useEffect(() => {
     let live = true
     void insights({ op: 'popup' })
@@ -100,7 +100,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
       if (e instanceof Error && e.message === 'Conflict') {
         setError(draft ? 'conflict' : 'failed')
         setData(await insights({ op: 'popup' }).catch(() => null))
-      } else setError('failed')
+      } else setError(e instanceof Error && e.message === 'Rule limit' ? 'limit' : 'failed')
     } finally {
       setBusy(false)
     }
@@ -365,7 +365,12 @@ export function QuickRule({ language, revision }: { language: Language; revision
       ) : (
         error && (
           <p role="alert">
-            {t('Check the rule or reopen this popup.', 'Kiểm tra quy tắc hoặc mở lại cửa sổ này.')}
+            {error === 'limit'
+              ? t(
+                  'Rule list full. Remove a rule in Insights › Settings › Rules.',
+                  'Danh sách đã đầy. Xóa bớt quy tắc trong Thống kê › Cài đặt › Quy tắc.',
+                )
+              : t('Check the rule or reopen this popup.', 'Kiểm tra quy tắc hoặc mở lại cửa sổ này.')}
           </p>
         )
       )}

@@ -31,6 +31,7 @@ import {
   unavailableHistory,
   type Report,
   type RuleEdit,
+  type RuleOrigin,
   type Selection,
   type View,
 } from './report'
@@ -64,6 +65,7 @@ export default function Insights({ language, close }: { language: Language; clos
   const [selection, select] = useState<Selection & { origin: Origin }>()
   const restore = useRef<Origin | undefined>(undefined)
   const [editor, setEditor] = useState<RuleEdit>()
+  const [ruleOrigin, setRuleOrigin] = useState<RuleOrigin>()
   const [settingsTab, setSettingsTab] = useState(0)
   const [refresh, setRefresh] = useState(0)
   const [version, update] = useState(0)
@@ -122,6 +124,7 @@ export default function Insights({ language, close }: { language: Language; clos
   }
   function reset() {
     restore.current = undefined
+    setRuleOrigin(undefined)
     setSaved(false)
     setError('')
     setTarget(undefined)
@@ -159,12 +162,18 @@ export default function Insights({ language, close }: { language: Language; clos
     focus?.focus({ preventScroll: true })
     dialog.scrollTop = origin.top
   }, [view, content])
+  // The editor replaces the list, and saving also reloads the report. Keep
+  // the return position only until the list has mounted again.
+  useLayoutEffect(() => {
+    if (ruleOrigin && !editor && content?.value) setRuleOrigin(undefined)
+  }, [ruleOrigin, editor, content])
   async function load(first = false) {
     const [state, review] = await Promise.all([insights({ op: 'status' }), insights({ op: 'due' })])
     if (generation.current !== undefined && generation.current !== state.generation) {
       select(undefined)
       setTarget(undefined)
       setEditor(undefined)
+      setRuleOrigin(undefined)
     }
     generation.current = state.generation
     setStatus(state)
@@ -283,6 +292,9 @@ export default function Insights({ language, close }: { language: Language; clos
       op: 'save',
       change: { settings: next, ...options, generation: content?.value?.generation },
     })
+    // This new generation belongs to our own save. A later, external change
+    // still discards stale editor state in load().
+    generation.current = result.generation
     setStatus(result)
     if (next.enabled && !settings.enabled) {
       setOffer(next.notifications && !result.system)
@@ -333,7 +345,11 @@ export default function Insights({ language, close }: { language: Language; clos
               rows: rows.map(({ id, start, end }) => ({ id, start, end })),
             })
           },
-          edit: (options) => {
+          ruleOrigin,
+          edit: (options, origin) => {
+            setSaved(false)
+            setError('')
+            setRuleOrigin(origin)
             setEditor(options)
             top()
           },

@@ -1,109 +1,19 @@
 import { Select } from '../../ui/select'
-import { useState } from 'react'
-import { Plus, ChevronRight, ExternalLink, Search, ChevronDown } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Plus, ExternalLink } from 'lucide-react'
 import { domain, siteKey } from '../context'
-import { searchText } from '../../ui/search'
 import { parseSource, targetLink, targetScope } from '../source-address'
 import { displayName } from '../source-names'
 import { insights } from '../protocol'
-import { groupFor, ruleKey, selectors, validSelector } from '../rules'
+import { groupFor, ruleKey, ruleLimit, selectors, validSelector } from '../rules'
 import { Choices, RuleFields } from '../rule-fields'
 import { areas, groups, type Group, type Rule, type Settings } from '../types'
 import { type RuleEdit, useReport } from './report'
 
-export function Rules() {
-  const { settings, t, selector, describe, category, edit, busy, run, save } = useReport()
-  const [query, setQuery] = useState('')
-  const [savingNames, setSavingNames] = useState<boolean>()
-  const search = searchText(query.trim())
-  const options = settings.rules.filter((rule) =>
-    searchText(selector(rule) + ' ' + rule.site + ' ' + rule.value).includes(search),
-  )
-  return (
-    <div className="ai-stack ai-section">
-      <h3>{t('Classification rules', 'Quy tắc phân loại')}</h3>
-      <p>
-        {t(
-          'Choose how to count time and filter content on each site.',
-          'Chọn cách tính thời gian và lọc nội dung trên từng trang.',
-        )}
-      </p>
-      <div className="ai-row">
-        <label className="ai-grow ai-search">
-          <Search aria-hidden />
-          <span className="visually-hidden">{t('Find a rule', 'Tìm quy tắc')}</span>
-          <input
-            type="search"
-            placeholder={t(
-              'Find a site, group, profile or channel',
-              'Tìm trang, nhóm, trang cá nhân hoặc kênh',
-            )}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <button className="ai-primary" onClick={() => edit({})}>
-          <Plus />
-          {t('Add rule', 'Thêm quy tắc')}
-        </button>
-      </div>
-      <div className="ai-list ai-rules">
-        {options.map((rule) => (
-          <button key={rule.id} onClick={() => edit({ rule })}>
-            <span>
-              <strong dir="auto">{describe(rule).title}</strong>
-              <small>{describe(rule).detail}</small>
-            </span>
-            <span className="ai-rule-category">
-              {rule.category && <i aria-hidden data-group={groupFor(settings, rule.category)} />}
-              {rule.category ? category(rule.category) : t('Default', 'Mặc định')}
-            </span>
-            <ChevronRight />
-          </button>
-        ))}
-        {!options.length && <p>{t('No matching rules.', 'Không có quy tắc phù hợp.')}</p>}
-      </div>
-      <details className="ai-rule-help">
-        <summary>
-          <ChevronDown aria-hidden />
-          {t('Which rule applies?', 'Quy tắc nào được áp dụng?')}
-        </summary>
-        <p>
-          {t(
-            'Your edits to individual visits come first. Attention then checks the exact page, verified group, profile or channel, section and finally the whole site. Each filter uses its first matching setting. Visits with no category stay unclassified.',
-            'Ưu tiên nhãn bạn đặt cho từng lượt. Tiếp theo là trang cụ thể, nhóm, trang cá nhân hoặc kênh đã xác minh, khu vực rồi toàn bộ trang web. Mỗi bộ lọc dùng cài đặt khớp đầu tiên. Lượt chưa có nhãn sẽ ở mục Chưa phân loại.',
-          )}
-        </p>
-      </details>
-      <div className="ai-names">
-        <label className="ai-check">
-          <input
-            type="checkbox"
-            checked={savingNames ?? settings.rememberNames !== false}
-            disabled={busy}
-            aria-describedby="ai-remember-names"
-            onChange={(e) => {
-              const rememberNames = e.currentTarget.checked
-              setSavingNames(rememberNames)
-              void run(() => save({ ...settings, rememberNames })).finally(() => setSavingNames(undefined))
-            }}
-          />
-          {t('Remember source names on this device', 'Ghi nhớ tên nguồn trên thiết bị này')}
-        </label>
-        <small id="ai-remember-names">
-          {t(
-            'Only for saved rules. Turn this off to forget names read from Facebook and YouTube. Names you enter stay with their rules.',
-            'Chỉ áp dụng cho quy tắc đã lưu. Tắt để xóa tên tự nhận từ Facebook và YouTube. Tên bạn tự đặt vẫn được giữ trong quy tắc.',
-          )}
-        </small>
-      </div>
-    </div>
-  )
-}
-
 export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () => void }) {
   const report = useReport()
   const { settings, t, kind, selector, area, run, busy, save } = report
+  const heading = useRef<HTMLHeadingElement>(null)
   const choices = options.page ? selectors(options.page) : []
   function draftFor(selection?: Pick<Rule, 'site' | 'kind' | 'value'>): Rule {
     const current = selection && settings.rules.find((r) => ruleKey(r) === ruleKey(selection))
@@ -128,6 +38,13 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
   const [deleting, setDelete] = useState(false)
   const [count, setCount] = useState<number>()
   const existing = settings.rules.some((r) => r.id === draft.id)
+  useLayoutEffect(() => heading.current?.focus(), [deleting])
+  function close() {
+    if (!deleting) return cancel()
+    setCount(undefined)
+    setDelete(false)
+  }
+  const full = !existing && settings.rules.length >= ruleLimit
   const enteringLink = !options.rule && !options.page && draft.kind === 'scope'
   const target = enteringLink ? parseSource(link) : undefined
   const site = enteringLink ? (target?.site ?? '') : siteKey(domain(draft.site))
@@ -159,14 +76,18 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
   const duplicate = settings.rules.some((r) => r.id !== rule.id && ruleKey(r) === ruleKey(rule))
   const invalid =
     !deleting &&
-    (invalidName ||
+    (full ||
+      invalidName ||
       !validSelector(rule) ||
       duplicate ||
       (!rule.nickname && !rule.category && rule.feed === 'inherit' && rule.guard === 'inherit'))
   const needsPreview = apply && count === undefined
   async function submit() {
-    const rules = settings.rules.filter((r) => r.id !== rule.id)
-    if (!deleting) rules.push(rule)
+    const rules = deleting
+      ? settings.rules.filter((r) => r.id !== rule.id)
+      : existing
+        ? settings.rules.map((r) => (r.id === rule.id ? rule : r))
+        : [...settings.rules, rule]
     const next = { ...settings, rules }
     const applyRule = apply ? rule.id : undefined
     if (needsPreview) {
@@ -188,13 +109,25 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
   return (
     <form
       className="ai-stack ai-section"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
+        if (CSS.supports('selector(select:open)') && event.currentTarget.querySelector('select:open')) return
+        event.preventDefault()
+        if (!busy && !event.repeat) close()
+      }}
       onSubmit={(e) => {
         e.preventDefault()
         if (!invalid && !busy) void run(submit)
       }}
     >
-      <h3>{existing ? t('Edit rule', 'Sửa quy tắc') : t('Add rule', 'Thêm quy tắc')}</h3>
-      {!!choices.length ? (
+      <h3 ref={heading} tabIndex={-1}>
+        {deleting
+          ? t('Remove this rule?', 'Xóa quy tắc này?')
+          : existing
+            ? t('Edit rule', 'Sửa quy tắc')
+            : t('Add rule', 'Thêm quy tắc')}
+      </h3>
+      {!deleting && !!choices.length ? (
         <label>
           {t('Apply to', 'Phạm vi')}
           <Select
@@ -208,7 +141,7 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
             ))}
           </Select>
         </label>
-      ) : options.rule ? (
+      ) : options.rule || deleting ? (
         <div className="ai-row ai-rule-target">
           <span>
             <strong dir="auto">{title}</strong>
@@ -323,13 +256,26 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
                   ? t('Original name', 'Tên gốc') + ' · ' + original
                   : t('Leave blank to keep the original name.', 'Để trống để giữ tên gốc.')
                 : rule.kind === 'scope' && settings.rememberNames !== false
-                  ? t(
-                      'Attention can learn the name when you open this source after saving.',
-                      'Sau khi lưu, Attention có thể tự nhận tên khi bạn mở trang này.',
-                    )
+                  ? nickname
+                    ? t(
+                        'Your name takes priority over the original.',
+                        'Attention ưu tiên tên bạn đặt, kể cả khi tên gốc thay đổi.',
+                      )
+                    : t(
+                        'Leave blank to use the original name once Attention can verify it.',
+                        'Để trống để dùng tên gốc khi Attention xác minh được nguồn.',
+                      )
                   : t('Use a name you’ll recognize in Activity.', 'Đặt tên dễ nhận ra trong Hoạt động.')}
           </small>
         </label>
+      )}
+      {full && !duplicate && (
+        <p role="alert">
+          {t(
+            'Rule list full. Remove a rule in Settings › Rules or choose an existing rule.',
+            'Danh sách đã đầy. Xóa bớt quy tắc trong Cài đặt › Quy tắc hoặc chọn quy tắc có sẵn.',
+          )}
+        </p>
       )}
       {duplicate && !deleting && (
         <p role="alert">
@@ -352,25 +298,12 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
           {fb && (rule.kind === 'scope' || rule.kind === 'page') && (
             <p>
               {t(
-                'Auto allows videos on a verified Facebook source marked Valuable. Choose Block to keep the guard on. Feed settings stay unchanged.',
-                'Khi bạn đánh dấu một nguồn Facebook đã xác minh là Hữu ích, chế độ Tự động cho phép video ở đó. Chọn Chặn để giữ khóa video. Bảng tin vẫn được lọc như trước.',
+                'Valuable allows videos on verified Facebook sources by default. Choose Block to keep them locked. The feed follows its own setting.',
+                'Nguồn Facebook đã xác minh và được đánh dấu Hữu ích sẽ tự mở khóa video. Chọn Chặn để giữ khóa. Bảng tin có cài đặt riêng.',
               )}
             </p>
           )}
         </>
-      )}
-      {existing && (
-        <label className="ai-check">
-          <input
-            type="checkbox"
-            checked={deleting}
-            onChange={(e) => {
-              setDelete(e.target.checked)
-              setCount(undefined)
-            }}
-          />
-          {t('Remove this rule', 'Xóa quy tắc này')}
-        </label>
       )}
       <label className="ai-check">
         <input
@@ -381,19 +314,25 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
             setCount(undefined)
           }}
         />
-        {t('Also update matching history (up to 90 days)', 'Cập nhật cả lịch sử phù hợp (tối đa 90 ngày)')}
+        {t(
+          'Also update matching history (up to 90 days)',
+          'Áp dụng cho cả lịch sử khớp với quy tắc này (tối đa 90 ngày)',
+        )}
       </label>
       <p>
         {apply
           ? t(
               'Keeps manual edits. Recalculates time and budgets. Past filter behavior is unchanged.',
-              'Giữ sửa tay. Tính lại thời gian và hạn mức. Không đổi hành vi lọc trong quá khứ.',
+              'Tính lại thời gian và hạn mức. Giữ nguyên nhãn bạn tự sửa và cách lọc đã áp dụng trước đây.',
             )
-          : t('Only future activity changes.', 'Chỉ đổi hoạt động từ bây giờ.')}
+          : t('Leave unchecked to keep past visits unchanged.', 'Nếu bỏ trống, lịch sử sẽ được giữ nguyên.')}
       </p>
       {count !== undefined && (
         <strong role="status">
-          {count} {t('segments will change.', 'khoảng thời gian sẽ thay đổi.')}
+          {t(
+            count === 1 ? '1 segment will change.' : count + ' segments will change.',
+            'Sẽ cập nhật ' + count + ' khoảng thời gian.',
+          )}
         </strong>
       )}
       <div className="ai-row">
@@ -404,9 +343,22 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
               ? t('Confirm removal', 'Xác nhận xóa')
               : t('Save rule', 'Lưu quy tắc')}
         </button>
-        <button type="button" onClick={cancel}>
+        <button type="button" onClick={close} disabled={busy}>
           {t('Cancel', 'Hủy')}
         </button>
+        {existing && !deleting && (
+          <button
+            className="ai-end ai-danger"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setCount(undefined)
+              setDelete(true)
+            }}
+          >
+            {t('Remove rule', 'Xóa quy tắc')}
+          </button>
+        )}
       </div>
     </form>
   )

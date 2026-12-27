@@ -168,7 +168,7 @@ test('previews a history change, keeps manual edits and remaps a deleted categor
   await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('course')
   await page.getByText('Also update matching history', { exact: false }).click()
   await button(page, 'Preview changes').click()
-  await expect(page.getByText('1 segments will change.')).toBeVisible()
+  await expect(page.getByText('1 segment will change.')).toBeVisible()
   await button(page, 'Save rule').click()
   await expect
     .poll(async () => (await ledger(tab)).segments.map((s) => s.decision.category))

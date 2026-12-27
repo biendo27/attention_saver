@@ -46,7 +46,11 @@ export function RuleFields({
     const choices: [Control, string][] = [
       [
         'inherit',
-        !inlineControls && automatic ? t('Auto · Allow', 'Tự động · Cho phép') : t('Auto', 'Tự động'),
+        inlineControls
+          ? t('Auto', 'Tự động')
+          : automatic
+            ? t('Auto · Allow', 'Tự động · Cho phép')
+            : t('Use defaults', 'Theo cài đặt'),
       ],
       ['off', guard ? t('Allow', 'Cho phép') : t('Show all', 'Hiện đủ')],
       ['on', guard ? t('Block', 'Chặn') : t('Filter', 'Lọc')],
