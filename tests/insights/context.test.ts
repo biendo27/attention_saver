@@ -222,6 +222,43 @@ it('matches the compact Facebook heading when selected tabs lose their links, ne
   }
 })
 
+it('requires a matching live group header when the alternate navigation panel fades away', () => {
+  const url = new URL('https://web.facebook.com/groups/team')
+  const markup =
+    '<main role="main"><h1>Design Lab</h1><header>' +
+    '<div role="tablist"><a role="tab" aria-selected="true">Discussion</a></div>' +
+    '<div style="position:absolute;opacity:0"><a href="/groups/team/">Design Lab</a></div></header>' +
+    '<div role="feed">Posts</div></main>'
+  document.title = '(3) Design Lab | Facebook'
+  document.body.innerHTML = markup
+  expect(pageProof(url, document)).toBe('group:team')
+  for (const change of [
+    markup.replace('position:absolute;', ''),
+    markup.replace('opacity:0', 'opacity:0;display:none'),
+    markup.replace('opacity:0', 'visibility:hidden'),
+    markup.replace('<header>', '<header hidden>'),
+    markup.replace('<header>', '<header aria-hidden="true">'),
+    markup.replace('<header>', '<header inert>'),
+    markup.replace('role="tablist"', 'role="tablist" hidden'),
+    markup.replace('aria-selected="true"', 'aria-selected="false"'),
+    markup.replace('aria-selected="true"', 'aria-selected="true" href="/groups/other"'),
+    markup.replace('team/', 'other/'),
+    markup.replace('Design Lab</a>', 'Another</a>'),
+    markup.replace('<header>', '<header role="article">'),
+    markup.replace('</header>', '</header><div role="dialog">Other</div>'),
+    markup.replace('role="tablist"', 'role="group"'),
+  ]) {
+    document.body.innerHTML = change
+    expect(pageProof(url, document), change).toBeUndefined()
+  }
+  document.body.innerHTML = markup
+  expect(pageProof(new URL('/groups/other', url), document)).toBeUndefined()
+  document.title = 'Other | Facebook'
+  expect(pageProof(url, document)).toBeUndefined()
+  document.body.replaceChildren()
+  document.title = ''
+})
+
 it('corroborates a query-only Facebook post link only inside a matching source dialog', () => {
   const path = '/groups/team/posts/42'
   const heading = '<h2><a href="/groups/team/">Team</a></h2>'

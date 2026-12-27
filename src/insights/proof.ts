@@ -45,7 +45,7 @@ export function proofChanged(records: MutationRecord[]) {
     ) {
       const target = r.target instanceof Element ? r.target : r.target.parentElement
       if (target?.localName === 'style') return true
-      return !!target?.closest('h1, a[href]') && !target.closest(embedded)
+      return !!target?.closest('h1, a[href], title') && !target.closest(embedded)
     }
     if (r.attributeName !== 'style' && r.attributeName !== 'class') return true
     const el = r.target as Element
@@ -86,6 +86,39 @@ function headingText(el: Element) {
   return el.textContent?.replace(/\s+/g, ' ').trim()
 }
 
+function facebookTitle(doc: Document) {
+  if (doc.title.endsWith(' | Facebook'))
+    return doc.title
+      .replace(/^\(\d+\)\s*/, '')
+      .replace(/\s*\|\s*Facebook\s*$/i, '')
+      .trim()
+}
+
+// While scrolling a group Facebook can strip every tab href and fade its
+// alternate title panel at the same time. Require the exact link in that
+// switcher, its live selection, and matching page and document headings.
+function collapsedGroupLink(link: Element, main: Element, title: string) {
+  const view = link.ownerDocument.defaultView
+  if (
+    !view ||
+    link.closest('[hidden],[aria-hidden="true"],[inert]') ||
+    facebookTitle(link.ownerDocument) !== title
+  )
+    return false
+  for (let el: Element | null = link; el && el !== main; el = el.parentElement) {
+    const style = view.getComputedStyle(el)
+    if (style.display === 'none' || style.visibility !== 'visible') return false
+    if (style.opacity !== '0') continue
+    const switcher = el.parentElement
+    if (style.position !== 'absolute' || !switcher || switcher === main || !isVisible(switcher)) return false
+    const bars = switcher.querySelectorAll('[role=tablist]')
+    if (bars.length !== 1 || el.contains(bars[0]) || bars[0].querySelector('[role=tab][href]')) return false
+    const selected = bars[0].querySelectorAll('a[role=tab][aria-selected=true]')
+    return selected.length === 1 && isVisible(selected[0]) && !selected[0].closest(embedded)
+  }
+  return false
+}
+
 // Some Facebook layouts replace the active tab with a sticky title link on scroll.
 // Only a matching top-level heading and same-origin canonical link can substitute.
 function compactSource(main: Element, url: URL, area: 'group' | 'profile') {
@@ -97,9 +130,10 @@ function compactSource(main: Element, url: URL, area: 'group' | 'profile') {
   const firstPost = main.querySelector('[role="feed"],[role="article"],article')
   for (const link of main.querySelectorAll('a[href]')) {
     if (firstPost && firstPost.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING) break
-    if (link.closest(embedded) || headingText(link) !== title || !isVisible(link)) continue
+    if (link.closest(embedded) || headingText(link) !== title) continue
     const source = href(link, url)
     if (!source || source.pathname.replace(/\/$/, '') !== path) continue
+    if (!isVisible(link) && (area !== 'group' || !collapsedGroupLink(link, main, title))) continue
     const id = path === '/profile.php' ? source.searchParams.get('id') : path.split('/').at(-1)
     if (!id) continue
     const key = area + ':' + id.toLowerCase()
@@ -265,10 +299,7 @@ export function sourceLabel(page: PageContext, doc: Document) {
         const ref = identify(link, page.scope)
         return ref.verified && (ref.area === 'group' || ref.area === 'profile')
       })
-  const title =
-    source && doc.title.endsWith(' | Facebook')
-      ? doc.title.replace(/^\(\d+\)\s*/, '').replace(/\s*\|\s*Facebook\s*$/i, '')
-      : undefined
+  const title = source ? facebookTitle(doc) : undefined
   return ((name && headingText(name)) || title)?.trim().slice(0, 100) || undefined
 }
 
