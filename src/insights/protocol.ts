@@ -11,11 +11,19 @@ export type InsightStatus = {
   storageError?: boolean
   due?: number
 }
-export type PopupContext = {
-  sourceName?: string
-  daily?: { used: number; limit: number; warning: number }
+export type PopupLocation = {
+  tab: number
   page: PageContext
+  // An edit address, never proof for measurement or video permissions.
+  group?: string
+}
+export type PopupContext = PopupLocation & {
+  sourceName?: string
+  disconnected: boolean
+  daily?: { used: number; limit: number; warning: number }
   category: string
+  savedCategory?: string
+  selector: Pick<Rule, 'site' | 'kind' | 'value'>
   rule?: Rule
   feed: Control
   guard: Control
@@ -47,8 +55,8 @@ export type Command =
       generation: number
     }
   | { op: 'erase'; day?: string; site?: string; expected: number; generation: number }
-  | { op: 'popup' }
-  | { op: 'quick'; rule: Rule; revision: number; page: PageContext }
+  | { op: 'popup'; recheck?: boolean }
+  | ({ op: 'quick'; rule: Rule; revision: number } & PopupLocation)
   | { op: 'review-open' }
   | { op: 'due' }
 export type InsightMessage =

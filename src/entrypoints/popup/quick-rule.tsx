@@ -1,17 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Pencil, Check, BadgeCheck, Video, VideoOff, ListFilter, Undo2 } from 'lucide-react'
+import { Pencil, Check, BadgeCheck, Video, VideoOff, ListFilter, Undo2, Link2 } from 'lucide-react'
 import type { Language } from '../../core/contracts'
-import { insights, type PopupContext } from '../../insights/protocol'
+import { insights, type PopupContext, type PopupLocation } from '../../insights/protocol'
 import { labels } from '../../insights/labels'
-import { selectors, valuableSource } from '../../insights/rules'
-import { samePage } from '../../insights/context'
+import { valuableSource } from '../../insights/rules'
+import { samePopupLocation, unknownSource } from '../../insights/popup-rule'
 import type { Rule } from '../../insights/types'
 import { RuleFields } from '../../insights/rule-fields'
+import { GroupCategory, PendingGroup } from './group-category'
 
 function shortcut(data: PopupContext): Rule {
   if (data.rule) return data.rule
-  const choices = selectors(data.page)
-  const key = choices.find((s) => s.kind === 'scope') ?? choices[0]
+  const key = data.selector
   return {
     ...key,
     id: crypto.randomUUID(),
@@ -25,7 +25,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
   // Keep the original revision and page with the draft, even if language or
   // site access changes refresh the rest of the popup in the meantime.
   const [draft, setDraft] = useState<{ base: PopupContext; rule: Rule }>()
-  const [undo, setUndo] = useState<{ rule: Rule; revision: number; page: PopupContext['page'] }>()
+  const [undo, setUndo] = useState<{ rule: Rule; revision: number; location: PopupLocation }>()
   const [busy, setBusy] = useState(false)
   const [picker, setPicker] = useState(0)
   const edit = useRef<HTMLButtonElement>(null)
@@ -63,7 +63,8 @@ export function QuickRule({ language, revision }: { language: Language; revision
   const { t } = copy
   const rule = draft?.rule ?? shortcut(data)
   const info = draft?.base ?? data
-  const stale = !!draft && (info.revision !== data.revision || error === 'conflict')
+  const sameLocation = samePopupLocation(info, data)
+  const stale = !!draft && (!sameLocation || info.revision !== data.revision || error === 'conflict')
   function cancel() {
     rememberFocus()
     setDraft(undefined)
@@ -75,15 +76,16 @@ export function QuickRule({ language, revision }: { language: Language; revision
     setBusy(true)
     setError(undefined)
     try {
-      await insights({ op: 'quick', page: info.page, revision: info.revision, rule: value })
+      const { page, group, tab, revision } = info
+      await insights({ op: 'quick', tab, group, page, revision, rule: value })
       const update = new BroadcastChannel('insights-changed')
       update.postMessage(true)
       update.close()
       const next = await insights({ op: 'popup' }).catch(() => null)
       const previous: Rule = info.rule ?? { ...value, category: null, feed: 'inherit', guard: 'inherit' }
       setUndo(
-        !reverting && next && next.revision === info.revision + 1 && samePage(next.page, info.page)
-          ? { rule: previous, revision: next.revision, page: next.page }
+        !reverting && next && next.revision === info.revision + 1 && samePopupLocation(next, info)
+          ? { rule: previous, revision: next.revision, location: next }
           : undefined,
       )
       setData(next)
@@ -97,15 +99,16 @@ export function QuickRule({ language, revision }: { language: Language; revision
       setBusy(false)
     }
   }
-  const explicit = data.rule?.category === 'valuable'
+  const pending = !!info.group && !info.page.verified
+  const current = sameLocation ? data : info
+  const category = pending ? current.savedCategory : current.category
+  const explicit = current.rule?.category === 'valuable'
+  const showBadge = info.group ? !explicit && current.rule?.category !== 'wasted' : !explicit
   const facebook = info.page.site === 'facebook.com'
   const scoped = facebook && info.page.verified && (rule.kind === 'scope' || rule.kind === 'page')
   const exact = rule.kind === 'page'
-  const uncertain =
-    facebook &&
-    !info.page.verified &&
-    ['groups', 'group', 'profile', 'post', 'member'].includes(info.page.area)
-  const group = info.page.scope?.startsWith('group:')
+  const uncertain = unknownSource(info)
+  const group = !!info.group || info.page.scope?.startsWith('group:')
   const scopeLabel = exact
     ? t('This page only', 'Chỉ trang này')
     : group
@@ -114,23 +117,35 @@ export function QuickRule({ language, revision }: { language: Language; revision
   const allow = info.guard === 'off'
   const showFeed = info.feed === 'off'
   const byCategory = rule.guard === 'inherit' && valuableSource(rule) && allow
-  const restore = undo?.revision === data.revision && samePage(undo.page, data.page) ? undo.rule : null
+  const restore =
+    undo?.revision === data.revision && samePopupLocation(undo.location, data) ? undo.rule : null
   const badge = (
-    <span className="source-category" data-valuable={data.category === 'valuable'}>
-      {copy.category(data.category)}
+    <span className="source-category" data-valuable={category === 'valuable'}>
+      {info.group && category && !current.rule?.category && t('Inherited · ', 'Kế thừa · ')}
+      {category ? copy.category(category) : t('Inherit', 'Kế thừa')}
     </span>
   )
   return (
     <section className="quick-rule" aria-busy={busy}>
-      {scoped ? (
+      {scoped || pending ? (
         <>
           <small className="source-kind">
-            <BadgeCheck aria-hidden />
-            {scopeLabel}
-            {(!explicit || draft) && badge}
+            {pending ? <Link2 aria-hidden /> : <BadgeCheck aria-hidden />}
+            {pending && current.rule
+              ? exact
+                ? t('Saved page rule', 'Quy tắc trang đã lưu')
+                : t('Saved group rule', 'Quy tắc nhóm đã lưu')
+              : scopeLabel}
+            {(showBadge || draft) && badge}
           </small>
-          <strong className="source-title" title={copy.selector(rule)}>
-            {info.sourceName || (exact ? rule.value : rule.value.split(':')[1])}
+          <strong
+            className="source-title"
+            data-compact={!!info.sourceName && !draft}
+            title={[info.sourceName, copy.selector(rule)].filter(Boolean).join(' · ')}
+          >
+            {pending
+              ? '/groups/' + info.group
+              : info.sourceName || (exact ? rule.value : rule.value.split(':')[1])}
           </strong>
         </>
       ) : (
@@ -152,13 +167,21 @@ export function QuickRule({ language, revision }: { language: Language; revision
       ) : !draft ? (
         <>
           <div className="rule-actions">
-            {scoped && explicit && badge}
-            {!explicit && (
+            {info.group ? (
+              <GroupCategory
+                data={current}
+                copy={copy}
+                busy={busy}
+                choose={(category) => save({ ...rule, category })}
+              />
+            ) : !explicit ? (
               <button disabled={busy} onClick={() => save({ ...rule, category: 'valuable' })}>
                 <Check aria-hidden />
                 {busy ? t('Saving…', 'Đang lưu…') : t('Mark valuable', 'Đánh dấu hữu ích')}
               </button>
-            )}
+            ) : scoped ? (
+              badge
+            ) : null}
             <button
               disabled={busy}
               ref={edit}
@@ -171,7 +194,9 @@ export function QuickRule({ language, revision }: { language: Language; revision
               }}
             >
               <Pencil aria-hidden />
-              {explicit && t('Edit rule', 'Sửa quy tắc')}
+              {info.group
+                ? !restore && <span>{t('Edit', 'Sửa')}</span>
+                : explicit && t('Edit rule', 'Sửa quy tắc')}
             </button>
             {restore && (
               <button
@@ -184,6 +209,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
               </button>
             )}
           </div>
+          {pending && <PendingGroup data={info} copy={copy} busy={busy} onVerified={setData} />}
           {scoped && (
             <section className="source-controls">
               {info.filter ? (
@@ -230,7 +256,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
                     : t('Only on this source', 'Chỉ tại nguồn này')}
                 {info.filter &&
                   (byCategory
-                    ? t(' · From the Valuable rule', ' · Theo nhãn Hữu ích')
+                    ? t(' · Set by category', ' · Theo nhãn đã chọn')
                     : rule.guard !== 'inherit'
                       ? allow
                         ? t(' · Videos allowed', ' · Đã mở video')
@@ -267,6 +293,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
           <RuleFields
             key={picker}
             inlineControls
+            categoryOnly={pending}
             disabled={busy}
             rule={draft.rule}
             copy={labels(language, info)}
@@ -274,10 +301,15 @@ export function QuickRule({ language, revision }: { language: Language; revision
             onChange={(value) => setDraft({ ...draft, rule: value })}
           />
           <small>
-            {t(
-              'Future visits only. Filters need site access.',
-              'Chỉ áp dụng từ giờ. Bộ lọc cần quyền truy cập trang.',
-            )}
+            {pending
+              ? t(
+                  'This rule applies once the group is verified.',
+                  'Quy tắc có hiệu lực khi xác minh được nhóm.',
+                )
+              : t(
+                  'Future visits only. Filters need site access.',
+                  'Chỉ áp dụng từ giờ. Bộ lọc cần quyền truy cập trang.',
+                )}
           </small>
           <div>
             <button
@@ -318,8 +350,8 @@ export function QuickRule({ language, revision }: { language: Language; revision
       {stale && !busy ? (
         <p role="alert">
           {t(
-            'Settings changed. Cancel to load the latest rule.',
-            'Cài đặt đã thay đổi. Nhấn Hủy để tải quy tắc mới nhất.',
+            'The page or settings changed. Cancel to load the latest rule.',
+            'Trang hoặc cài đặt đã thay đổi. Nhấn Hủy để tải quy tắc mới nhất.',
           )}
         </p>
       ) : (

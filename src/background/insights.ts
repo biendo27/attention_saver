@@ -20,7 +20,8 @@ import { dayKey, shift, validDay, minute } from '../insights/dates'
 import { foreground } from '../insights/observer'
 import { Recorder } from '../insights/recorder'
 import type { Change, Command, InsightMessage, PopupContext } from '../insights/protocol'
-import { policy, ruleKey, selectors } from '../insights/rules'
+import { policy, ruleKey } from '../insights/rules'
+import { canEditRule, popupLocation, popupRule } from '../insights/popup-rule'
 import type { PageContext } from '../insights/types'
 
 type Serial = <T>(work: () => Promise<T>) => Promise<T>
@@ -275,25 +276,17 @@ export class InsightsWorker extends Recorder {
     const filter = !!site && this.state.sites[site.id].enabled
     if (!filter && !allowed(url.hostname, this.settings)) return null
     const { decision, feed, guard } = policy(this.settings)(page)
-    const choices = selectors(page)
-    const selector = choices.find((s) => s.kind === 'scope') ?? choices[0]
-    // Show an existing exact-page override instead of editing a shadowed group rule.
-    const exact =
-      page.site === 'facebook.com' && page.verified && page.page
-        ? (this.settings.rules.find(
-            (r) => r.kind === 'page' && r.site === page.site && r.value === page.page,
-          ) ??
-          this.settings.rules.find((r) => r.kind === 'page' && r.site === page.site && r.value === page.via))
-        : undefined
-    const rule = exact ?? this.settings.rules.find((r) => ruleKey(r) === ruleKey(selector))
+    const location = popupLocation(current.tab, page, url)
     const budget =
       includeBudget && this.settings.enabled && !this.storageError
         ? this.settings.budgets.find((b) => b.kind === 'all')
         : undefined
     const day = budget ? await this.today(Date.now()).catch(() => undefined) : undefined
     return {
-      page,
+      ...location,
+      ...popupRule(location, this.settings.rules),
       sourceName: current.sourceName,
+      disconnected: !current.observation,
       daily:
         budget && day
           ? {
@@ -303,7 +296,6 @@ export class InsightsWorker extends Recorder {
             }
           : undefined,
       category: decision.category,
-      rule,
       feed,
       guard,
       revision: this.settings.revision,
@@ -324,10 +316,14 @@ export class InsightsWorker extends Recorder {
     await this.ready(now, recovery)
     if (body.op === 'popup' || body.op === 'quick') {
       check(popup)
-      const data = await this.popup(body.op === 'popup')
+      const data = await this.popup(body.op === 'popup' && !body.recheck)
       if (body.op === 'popup') return data
-      check(data && samePage(data.page, body.page) && body.revision === this.settings.revision, 'Conflict')
-      check(selectors(data.page).some((selector) => ruleKey(selector) === ruleKey(body.rule)))
+      check(
+        data &&
+          body.revision === this.settings.revision &&
+          canEditRule(data, body, body.rule, this.settings.rules),
+        'Conflict',
+      )
       const rules = this.settings.rules.filter((r) => ruleKey(r) !== ruleKey(body.rule))
       if (body.rule.category !== null || body.rule.feed !== 'inherit' || body.rule.guard !== 'inherit')
         rules.push(body.rule)
@@ -446,7 +442,7 @@ export class InsightsWorker extends Recorder {
     )
     check(sender.tab.active)
     const current = await foreground(this.settings)
-    check(current && current.tab === sender.tab.id)
+    check(current?.observation && current.tab === sender.tab.id)
     // A banner can outlive a visit when Chrome lost focus. Require proof from
     // the current top document that it still hosts this exact notice.
     const cursor = this.checkpoint.cursor

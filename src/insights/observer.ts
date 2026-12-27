@@ -27,9 +27,16 @@ export async function foreground(settings: Settings, tracking = true) {
   } satisfies Probe)
   if (!observation && !tracking)
     observation = await tabReply<Observation>(tab.id, { kind: 'attention-probe' })
-  if (!observation?.visible || !observation.document || !observation.navigation) return
-  const page = identify(url, observation.page.scope, observation.page.via)
-  if (!samePage(page, observation.page)) return
+  if (
+    observation &&
+    (!observation.visible || !observation.document || !observation.navigation || !observation.page)
+  )
+    return
+  const page = identify(url, observation?.page?.scope, observation?.page?.via)
+  // An existing tab can outlive its content script during an extension
+  // reload. Only the toolbar can still address a direct group rule.
+  if (!observation && (tracking || page.area !== 'group')) return
+  if (observation && !samePage(page, observation.page)) return
   // A blur, switch or lock queued while Chrome resolves these calls must
   // still be able to close this observation at the time of the event.
   const observedAt = Date.now()
@@ -43,13 +50,13 @@ export async function foreground(settings: Settings, tracking = true) {
     return
   // Only the popup gets this transient label. Never put it in PageContext or history.
   const sourceName =
-    !tracking && page.site === 'facebook.com' && page.verified ? observation.sourceName : undefined
+    !tracking && page.site === 'facebook.com' && page.verified ? observation?.sourceName : undefined
   return { page, observation, tab: tab.id, url, observedAt, idle, sourceName }
 }
 export async function observe(settings: Settings, state: AppState, now: number) {
   if (!settings.enabled || !(await access(settings)) || !chrome.idle) return
   const current = await foreground(settings)
-  if (!current) return
+  if (!current?.observation) return
   const { observation, page, tab, url, observedAt, idle } = current
   if (!idle || idle === 'locked' || (idle === 'idle' && observation.media !== 'playing')) return
   const timer = state.timer

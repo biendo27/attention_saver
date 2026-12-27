@@ -27,6 +27,7 @@ export function RuleFields({
   onChange,
   disabled,
   inlineControls,
+  categoryOnly,
 }: {
   rule: Rule
   settings: Catalog
@@ -34,6 +35,7 @@ export function RuleFields({
   onChange: (r: Rule) => void
   disabled?: boolean
   inlineControls?: boolean
+  categoryOnly?: boolean
 }) {
   const { t } = copy
   function control(key: 'feed' | 'guard') {
@@ -106,8 +108,8 @@ export function RuleFields({
           <Choices copy={copy} settings={settings} />
         </select>
       </label>
-      {filters && control('feed')}
-      {facebook && control('guard')}
+      {!categoryOnly && filters && control('feed')}
+      {!categoryOnly && facebook && control('guard')}
     </>
   )
 }

@@ -303,10 +303,15 @@ test('a verified source in the real popup can change filtering without pinning a
             !root.querySelector('form :is(button, select, input):enabled')
           return
         }
-        const mark = root.querySelector<HTMLButtonElement>(':scope > div > button')
+        const mark = root.querySelector<HTMLButtonElement>('.group-category [data-category=valuable]')
         clearTimeout(timer)
         observer.disconnect()
-        resolve(locked && !!mark?.textContent?.includes('Mark valuable') && !mark.disabled)
+        resolve(
+          locked &&
+            mark?.textContent === 'Valuable' &&
+            !mark.disabled &&
+            mark.getAttribute('aria-pressed') === 'false',
+        )
       })
       const timer = setTimeout(() => {
         observer.disconnect()
@@ -340,7 +345,7 @@ test('a verified source in the real popup can change filtering without pinning a
     popup.querySelector<HTMLButtonElement>('.quick-rule [aria-label="Undo"]')!.click()
   })
   await expect.poll(() => popupSwitch(tab, 'Show full feed')).toBe('true')
-  await expect.poll(read).toContain('Mark valuable')
+  await expect.poll(read).toContain('Inherited · Wasted')
   await tab.evaluate(() => {
     const popup = chrome.extension.getViews({ type: 'popup' })[0].document
     popup.querySelector<HTMLButtonElement>('.quick-rule button')!.click()

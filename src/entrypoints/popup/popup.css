@@ -325,6 +325,12 @@ p {
   line-height: 1.3;
   text-wrap: balance;
 }
+.quick-rule .source-title[data-compact='true'] {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .source-category {
   display: inline-block;
   padding: 3px 9px;
@@ -339,6 +345,94 @@ p {
 }
 .rule-actions {
   margin-top: 10px;
+}
+.quick-rule .rule-actions:has(.group-category) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  gap: 6px;
+}
+.group-category {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ui-subtle);
+}
+.quick-rule .group-category button {
+  gap: 3px;
+  padding-inline: 3px;
+  color: var(--ui-muted);
+  font-size: var(--ui-small);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.quick-rule .group-category button[aria-pressed='true'] {
+  color: var(--ui-accent);
+  background: var(--ui-field);
+  font-weight: 650;
+  box-shadow: 0 1px 4px #061d1726;
+}
+.quick-rule .group-category button[data-category='wasted'][aria-pressed='true'] {
+  color: var(--ui-danger);
+}
+.group-category svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.5;
+}
+.group-category + button:last-child {
+  grid-column: span 2;
+}
+@media (forced-colors: active) {
+  .group-category button[aria-pressed='true'] {
+    border: 2px solid Highlight;
+  }
+}
+.group-category[data-long='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 302px) {
+  .quick-rule .rule-actions:has(.group-category) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .group-category {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 275px) {
+  .quick-rule .rule-actions:has(.group-category[data-long='true']) {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .group-category[data-long='true'] {
+    grid-row: span 2;
+    grid-column: 1;
+  }
+  .group-category[data-long='true'] + button:last-child {
+    grid-column: auto;
+    grid-row: span 2;
+  }
+  .group-category[data-long='true'] + button span {
+    display: none;
+  }
+}
+@media (max-width: 210px) {
+  .group-category {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.source-pending {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space);
+  background: var(--ui-subtle);
+  padding: 8px 4px 8px 10px;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+.source-pending button {
+  flex: none;
+  color: var(--ui-accent);
 }
 .source-controls {
   margin-top: 12px;
