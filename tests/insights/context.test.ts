@@ -300,7 +300,11 @@ it('recognizes only the paired sticky panels when Facebook hides the entire grou
       document.body.innerHTML = change
       expect(pageProof(url, document), change).toBeUndefined()
     }
-    document.body.innerHTML = markup
+    document.body.innerHTML = markup.replaceAll('Design Lab', '(2) Design Lab')
+    document.title = '(2) Design Lab | Facebook'
+    expect(pageProof(url, document)).toBe('group:12345')
+    document.title = '(7) (2) Design Lab | Facebook'
+    expect(pageProof(url, document)).toBe('group:12345')
     document.title = 'Other | Facebook'
     expect(pageProof(url, document)).toBeUndefined()
   } finally {

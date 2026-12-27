@@ -253,3 +253,45 @@ test('a slow group can be rechecked, relabeled and undone from the keyboard', as
   expect((await status(tab)).settings.rules).toEqual(settings.rules)
   await expect(page.locator('attention-video-gate')).toHaveCount(0)
 })
+
+test('a competing settings save cannot overwrite a group click or let an old Undo clobber a newer rule', async ({
+  app,
+}) => {
+  const { tab, open, context } = app
+  await protect(app)
+  const { settings } = await enable(tab)
+  await sourcePlayer(context)
+  const page = await open(site + '/groups/team')
+  await openPopup(tab)
+  await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Valuable', controls: 2 })
+  const concurrent = await tab.evaluate(
+    async (settings) => {
+      const root = chrome.extension.getViews({ type: 'popup' })[0].document
+      root.querySelector<HTMLButtonElement>('[data-category=wasted]')!.click()
+      return chrome.runtime.sendMessage({ kind: 'insights', body: { op: 'save', change: { settings } } })
+    },
+    { ...settings, rules: settings.rules.map((r) => (r.id === rule.id ? { ...r, category: 'neutral' } : r)) },
+  )
+  const final = concurrent.ok ? 'neutral' : 'wasted'
+  if (!concurrent.ok) expect(concurrent.error).toBe('Conflict')
+  await expect
+    .poll(async () => (await status(tab)).settings.rules.find((r) => r.id === rule.id)?.category)
+    .toBe(final)
+  await expect
+    .poll(() => toolbar(tab))
+    .toMatchObject({ category: concurrent.ok ? 'Neutral' : 'Wasted', undo: !concurrent.ok })
+  const result = (await status(tab)).settings
+  expect(result.revision).toBe(settings.revision + 1)
+  expect(result.rules.filter((r) => r.kind === 'scope')).toEqual([{ ...rule, category: final }])
+  if (concurrent.ok) {
+    await click(tab, '[data-category=wasted]')
+    await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Wasted', undo: true })
+  }
+  const latest = (await status(tab)).settings
+  const fresh = { ...rule, category: 'neutral', feed: 'off' as const }
+  await save(tab, { ...latest, rules: latest.rules.map((r) => (r.id === rule.id ? fresh : r)) })
+  await click(tab, '[aria-label="Undo"]')
+  await expect.poll(() => toolbar(tab)).toMatchObject({ category: 'Neutral', undo: false })
+  expect((await status(tab)).settings.rules.at(-1)).toEqual(fresh)
+  await expectLocked(page)
+})

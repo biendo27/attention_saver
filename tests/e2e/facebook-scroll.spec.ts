@@ -105,6 +105,7 @@ test('a scrolled group keeps its category, toolbar and video when both sticky pa
   const page = await open(site + '/groups/team')
   const video = page.locator('video')
   await expect(video).toHaveCSS('opacity', '1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await mountSwitcher(page)
   await expect.poll(async () => (await ledger(tab)).segments.at(-1)?.decision.group).toBe('valuable')
   const scrolledAt = await collapseTabs(page)

@@ -87,13 +87,13 @@ function headingText(el: Element) {
   return el.textContent?.replace(/\s+/g, ' ').trim()
 }
 
-function facebookTitle(doc: Document) {
-  if (doc.title.endsWith(' | Facebook'))
-    return doc.title
-      .replace(/^\(\d+\)\s*/, '')
-      .replace(/\s*\|\s*Facebook\s*$/i, '')
-      .replace(/\s+/g, ' ')
-      .trim()
+function facebookTitle(doc: Document, heading?: string) {
+  const title = doc.title.replace(/\s+/g, ' ').trim()
+  const suffix = ' | Facebook'
+  if (!title.endsWith(suffix)) return
+  const name = title.slice(0, -suffix.length).trim()
+  // A group name can itself begin with a number in parentheses.
+  return name === heading ? name : name.replace(/^\(\d+\)\s*/, '')
 }
 
 // A class change is observed at the beginning of a CSS transition. Check
@@ -156,7 +156,7 @@ function collapsedGroupLink(link: Element, main: Element, title: string) {
   if (
     !view ||
     link.closest('[hidden],[aria-hidden="true"],[inert]') ||
-    facebookTitle(link.ownerDocument) !== title
+    facebookTitle(link.ownerDocument, title) !== title
   )
     return false
   for (let el: Element | null = link; el && el !== main; el = el.parentElement) {
