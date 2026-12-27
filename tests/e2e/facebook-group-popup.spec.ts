@@ -113,6 +113,33 @@ test('a two-line group and its category picker fit in the real toolbar in both l
   await expect.poll(layout).toEqual({ ...expected, label: 'Lãng phí' })
   await click(tab, '[aria-label="Hoàn tác"]')
   await expect.poll(layout).toEqual({ ...expected, label: 'Hữu ích' })
+  await choose(tab, 'unclassified')
+  await expect.poll(layout).toEqual({ ...expected, label: 'Chưa phân loại' })
+  // A flex item can split every letter without overflowing the popup.
+  // Inspect the actual text lines at half the normal toolbar width.
+  const narrow = await tab.evaluate(async () => {
+    const win = chrome.extension.getViews({ type: 'popup' })[0]
+    const doc = win.document
+    const button = doc.querySelector<HTMLElement>('.undo-rule')!
+    const picker = doc.querySelector<HTMLSelectElement>('.rule-actions select')!
+    const value = picker.querySelector<HTMLElement>('.ui-selected') ?? picker
+    const range = doc.createRange()
+    range.selectNodeContents(button.lastChild!)
+    doc.body.style.width = '156px'
+    doc.documentElement.style.fontSize = '20px'
+    try {
+      await new Promise((done) => win.requestAnimationFrame(() => win.requestAnimationFrame(done)))
+      return {
+        undoLines: range.getClientRects().length,
+        undoFits: button.scrollWidth <= button.clientWidth && button.clientHeight >= 44,
+        categoryFits: value.scrollWidth <= value.clientWidth && value.clientWidth > 0,
+      }
+    } finally {
+      doc.body.style.removeProperty('width')
+      doc.documentElement.style.removeProperty('font-size')
+    }
+  })
+  expect(narrow).toEqual({ undoLines: 1, undoFits: true, categoryFits: true })
   await choose(tab, custom.id)
   await expect.poll(layout).toEqual({ ...expected, label: custom.name + ' · Hữu ích' })
   const style = await tab.evaluate(() => {

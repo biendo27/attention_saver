@@ -41,12 +41,13 @@ export function QuickCategory({
   // Keep the category on its own line. Only the expanded menu needs both
   // pieces of text together, e.g. "Site rule (Wasted)".
   const inherited = !selected ? fallback.value : undefined
-  const label =
-    pending && (selected || inherited)
-      ? t('Saved category', 'Danh mục đã lưu')
-      : inherited
-        ? t('Category · ', 'Danh mục · ') + fallback.basis
-        : t('Category', 'Danh mục')
+  const saved = pending && (selected || inherited)
+  const label = saved
+    ? t('Saved category', 'Danh mục đã lưu')
+    : inherited
+      ? t('Category · ', 'Danh mục · ') + fallback.basis
+      : t('Category', 'Danh mục')
+  const compact = saved ? t('Saved as', 'Đã lưu') : inherited ? fallback.basis : undefined
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLSelectElement>(null)
   const list = useRef<HTMLSelectElement>(null)
@@ -99,6 +100,11 @@ export function QuickCategory({
   return (
     <section className="quick-category" data-valuable={!pending && selected === 'valuable'}>
       <span aria-hidden>{label}</span>
+      {compact && (
+        <span aria-hidden className="compact-caption">
+          {compact}
+        </span>
+      )}
       <Select
         ref={trigger}
         aria-expanded={legacy() ? open : undefined}
