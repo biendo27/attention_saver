@@ -57,6 +57,9 @@ export default defineUnlistedScript(() => {
     if (!state) return
     const policy = current?.protection
     const matched = state.page?.via && policy && samePage(policy.page, state.page)
+    // A matching worker decision finishes the wait. If the user later
+    // revokes it, show the lock immediately instead of waiting again.
+    if (matched) state.pending = false
     if (state.video && (state.manual || (matched && policy.guard === 'off')))
       return { video: state.video, muted: state.muted }
     if (state.pending && !matched) return 'pending' as const

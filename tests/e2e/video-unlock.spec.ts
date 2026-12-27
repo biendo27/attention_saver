@@ -1,6 +1,12 @@
 import { test, expect, accessible, protect, focusPlayer } from './browser'
 import { site } from './insights-support'
-import { openPlayer, sourcePlayer, expectPlaying, expectViewerLocked } from './facebook-player'
+import {
+  openPlayer,
+  sourcePlayer,
+  expectPlaying,
+  expectViewerLocked,
+  stackPlayerControls,
+} from './facebook-player'
 
 test('the manual unlock follows only the same video from an inline player to the viewer', async ({ app }) => {
   test.setTimeout(245000)
@@ -9,6 +15,7 @@ test('the manual unlock follows only the same video from an inline player to the
   const start = Date.now()
   const page = await app.open(site + '/groups/team/')
   const guard = page.locator('attention-video-gate')
+  await stackPlayerControls(page)
   const ui = await accessible(page)
   await focusPlayer(page, ui.session)
   await expect(guard).toHaveCount(1)

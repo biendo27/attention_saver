@@ -14,6 +14,11 @@ const allowed = [
   'worker video',
   'untitled worker video',
   'untitled delayed ID',
+  'untitled slow dialog',
+  'untitled slow policy',
+  'untitled fading dialog',
+  'untitled late posters',
+  'untitled preloaded neighbor',
 ]
 const blocked = [
   'different source',
@@ -29,6 +34,10 @@ const blocked = [
   'untitled next clip',
   'untitled wrong origin',
   'untitled shared ID',
+  'untitled canceled dialog',
+  'untitled expired dialog',
+  'untitled late wrong origin',
+  'untitled ID alone',
 ]
 
 for (const variant of [...allowed, ...blocked]) {
@@ -70,6 +79,21 @@ for (const variant of [...allowed, ...blocked]) {
       )
       .toBe(true)
 
+    if (variant === 'untitled slow policy') {
+      // Preserve Chrome's permission decision but delay its delivery, as on
+      // a cold worker. A temporary fullscreen gate can steal the player's focus.
+      await context.serviceWorkers()[0].evaluate(() => {
+        const contains = chrome.permissions.contains
+        const ready = Date.now() + 2100
+        chrome.permissions.contains = (async (query: chrome.permissions.Permissions) => {
+          const value = await contains(query)
+          const wait = ready - Date.now()
+          if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
+          chrome.permissions.contains = contains
+          return value
+        }) as typeof chrome.permissions.contains
+      })
+    }
     const opened = await openPlayer(page, variant)
     if (blocked.includes(variant)) return expectViewerLocked(page)
     await expectPlaying(page)

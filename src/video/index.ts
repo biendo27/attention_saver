@@ -1,7 +1,16 @@
 import type { VideoView } from '../core/contracts'
-import { createCover } from './cover'
+import { createCover, verificationStatus } from './cover'
 import styles from './guard.css?inline'
-import { area, excludedRoute, dedicated, exempt, identity, itemAttributes, replaced } from './media'
+import {
+  area,
+  excludedRoute,
+  dedicated,
+  exempt,
+  identity,
+  inlineFrame,
+  itemAttributes,
+  replaced,
+} from './media'
 
 const duration = 180_000
 const visible = 'data-attention-visible'
@@ -11,7 +20,7 @@ type Player = {
   originalMute: boolean
   cover?: Cover
   positioned?: number[]
-  layout?: { score: number; size?: number[] }
+  layout?: { score: number; size?: number[]; frame?: HTMLElement }
 }
 type Session = {
   player: Player
@@ -42,6 +51,7 @@ export type OpenedVideo = { video: HTMLVideoElement; muted?: boolean }
 export function mountVideoGuard(initial: VideoView, opened?: () => OpenedVideo | 'pending' | undefined) {
   const sheet = document.createElement('style')
   sheet.textContent = styles
+  const checking = verificationStatus()
   let view = initial
   let active: Session | undefined
   let continued: HTMLVideoElement | undefined
@@ -67,9 +77,16 @@ export function mountVideoGuard(initial: VideoView, opened?: () => OpenedVideo |
     const full = dedicated()
     for (const player of players.values()) {
       const { video } = player
+      const score = area(video)
+      const frame = !full && score ? inlineFrame(video) : undefined
       player.layout = {
-        score: area(video),
-        size: full ? undefined : [video.offsetLeft, video.offsetTop, video.offsetWidth, video.offsetHeight],
+        score,
+        frame,
+        size: full
+          ? undefined
+          : frame
+            ? [0, 0, frame.clientWidth, frame.clientHeight]
+            : [video.offsetLeft, video.offsetTop, video.offsetWidth, video.offsetHeight],
       }
     }
   }
@@ -133,6 +150,7 @@ export function mountVideoGuard(initial: VideoView, opened?: () => OpenedVideo |
 
   function render(full: boolean) {
     const selection = full ? opened?.() : undefined
+    checking(selection === 'pending', view.language)
     const allowed =
       selection && selection !== 'pending' && players.has(selection.video) ? selection : undefined
     if (continued !== allowed?.video) continued = undefined
@@ -171,8 +189,10 @@ export function mountVideoGuard(initial: VideoView, opened?: () => OpenedVideo |
       if (!player.layout?.size) continue
       const cover = (player.cover ??= makeCover(player))
       const host = cover.host
-      if (host.parentElement !== video.parentElement) video.after(host)
-      const { size } = player.layout
+      const { size, frame } = player.layout
+      if (frame?.contains(video)) {
+        if (host.parentElement !== frame) frame.append(host)
+      } else if (host.parentElement !== video.parentElement) video.after(host)
       if (size.some((value, i) => value !== player.positioned?.[i])) {
         player.positioned = size
         for (const [i, key] of (['left', 'top', 'width', 'height'] as const).entries()) {
@@ -405,6 +425,7 @@ export function mountVideoGuard(initial: VideoView, opened?: () => OpenedVideo |
       document.documentElement?.removeAttribute('data-attention-guard')
       window.clearInterval(interval)
       fullCover?.remove()
+      checking(false)
       for (const player of players.values()) {
         player.cover?.host.remove()
         player.video.removeAttribute(visible)

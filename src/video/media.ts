@@ -80,6 +80,26 @@ export function identity(video: HTMLVideoElement) {
   }
 }
 
+// The poster and play controls can be in a sibling stacking context above
+// the video. Lift the cover only to their shared, player-sized frame.
+export function inlineFrame(video: HTMLVideoElement) {
+  const owner = video.closest('[data-video-id]')
+  const controls = owner?.querySelector('[role=group] > [role=presentation]')
+  if (!owner || !controls || owner.querySelectorAll('video').length !== 1) return
+  let frame = controls.parentElement
+  while (frame && frame !== owner && !frame.contains(video)) frame = frame.parentElement
+  if (!frame || frame === video.parentElement || getComputedStyle(frame).position === 'static') return
+  const box = video.getBoundingClientRect()
+  const target = frame.getBoundingClientRect()
+  if (
+    Math.abs(box.left - target.left) < 2 &&
+    Math.abs(box.top - target.top) < 2 &&
+    Math.abs(box.width - target.width) < 2 &&
+    Math.abs(box.height - target.height) < 2
+  )
+    return frame
+}
+
 export function area(video: HTMLVideoElement) {
   const box = video.getBoundingClientRect()
   const w = Math.min(innerWidth, box.right) - Math.max(0, box.left)

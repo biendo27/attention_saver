@@ -19,6 +19,31 @@ const warning = {
   },
 } satisfies Record<string, Labels>
 
+// Fast player swaps need no overlay. On a slow network explain the pause
+// without taking focus, obscuring the whole viewer or intercepting Back.
+export function verificationStatus() {
+  const status = document.createElement('attention-video-status')
+  status.setAttribute('role', 'status')
+  let delay = 0
+  return (pending: boolean, language?: VideoView['language']) => {
+    if (!pending) {
+      if (delay) clearTimeout(delay)
+      delay = 0
+      if (status.isConnected) status.remove()
+      return
+    }
+    if (language && status.lang !== language) {
+      status.lang = language
+      status.textContent = language === 'vi' ? 'Đang xác minh video…' : 'Checking video…'
+    }
+    if (delay || status.isConnected) return
+    delay = window.setTimeout(() => {
+      delay = 0
+      document.documentElement?.append(status)
+    }, 750)
+  }
+}
+
 export function createCover(full: boolean, leave: () => void, choose: () => void) {
   const host = document.createElement('attention-video-gate')
   host.style.cssText = full ? 'position:fixed;inset:0;z-index:2147483647' : 'position:absolute;z-index:10'

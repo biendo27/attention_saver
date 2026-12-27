@@ -96,7 +96,7 @@ function playerId(video: HTMLVideoElement) {
 }
 
 function sourceMatches(video: HTMLVideoElement, selection: Selection) {
-  const { from, link, poster, file, duration, destination } = selection
+  const { from, link, file, duration, destination } = selection
   // A copied poster cannot outweigh a conflicting clip ID or duration.
   const id = video.closest('[data-reel-id]')?.getAttribute('data-reel-id')
   if (id && /^\d+$/.test(id) && destination !== '/reel/' + id) return false
@@ -109,6 +109,16 @@ function sourceMatches(video: HTMLVideoElement, selection: Selection) {
   }
   if (Number.isFinite(duration) && Number.isFinite(video.duration) && Math.abs(duration - video.duration) > 1)
     return false
+  // A worker-backed player may receive its poster after the click. Both
+  // wrappers must still identify the chosen clip before reading it again.
+  const poster =
+    selection.poster ||
+    (currentId &&
+    selection.playerId === currentId &&
+    selection.origin.isConnected &&
+    playerId(selection.origin) === currentId
+      ? selection.origin.poster
+      : '')
   const sameMedia =
     (!!poster && video.poster === poster) || (!!file && (video.currentSrc || video.src) === file)
   if (!sameMedia && (!link || (!!poster && !!video.poster))) return false
@@ -152,11 +162,16 @@ function createPlayer() {
   let candidate: HTMLVideoElement | undefined
   let expiry = 0
   let frame = 0
+  let retry = 0
+  let waitingForDialog = false
   const notify = () => listeners.forEach((l) => l.change())
   function clear() {
     const previous = viewer
     selected = viewer = candidate = undefined
     clearTimeout(expiry)
+    clearTimeout(retry)
+    retry = 0
+    waitingForDialog = false
     cancelAnimationFrame(frame)
     frame = 0
     observer.disconnect()
@@ -182,8 +197,8 @@ function createPlayer() {
         : undefined
     const link = target?.area === 'reels' ? target.page : undefined
     const file = video.currentSrc || video.src
-    if (!link && !file && !video.poster) return
     const id = playerId(video)
+    if (!link && !file && !video.poster && !id) return
     selected = {
       from,
       playerId: id,
@@ -216,7 +231,22 @@ function createPlayer() {
     }
     if (!video || !sourceMatches(video, selected)) {
       candidate = undefined
-      if (viewer?.video) clear()
+      if (viewer?.video) return clear()
+      // On a cold navigation Facebook may mount the dialog several seconds
+      // after pushState. Once a visible candidate exists, bound the time it
+      // can take to supply the missing evidence, even if it keeps changing.
+      if (waitingForDialog && video) {
+        waitingForDialog = false
+        clearTimeout(expiry)
+        expiry = window.setTimeout(clear, 3000)
+      }
+      // Visibility can change solely through an animation. There may be
+      // no mutation or media event when the viewer becomes measurable.
+      if (dialog.length && !video && !retry)
+        retry = window.setTimeout(() => {
+          retry = 0
+          schedule()
+        }, 200)
       return
     }
     if (viewer?.video) {
@@ -229,6 +259,9 @@ function createPlayer() {
       return schedule()
     }
     const { from, permission, muted } = selected
+    clearTimeout(retry)
+    retry = 0
+    waitingForDialog = false
     const page = identify(new URL(location.href), from.scope, from.page)
     if (page.page !== selected.destination || (!page.verified && permission !== 'timer')) return clear()
     clearTimeout(expiry)
@@ -245,9 +278,10 @@ function createPlayer() {
     // A missing response must still bring back the normal countdown.
     if (viewer.pending)
       expiry = window.setTimeout(() => {
-        if (viewer) viewer.pending = false
+        if (!viewer?.pending) return
+        viewer.pending = false
         notify()
-      }, 1000)
+      }, 4000)
     notify()
   }
   function schedule() {
@@ -272,7 +306,8 @@ function createPlayer() {
     selected.destination = target.page
     viewer = { pending: !!selected.permission }
     clearTimeout(expiry)
-    expiry = window.setTimeout(clear, 3000)
+    waitingForDialog = !!(selected.permission && selected.playerId)
+    expiry = window.setTimeout(clear, waitingForDialog ? 12000 : 3000)
     observer.observe(document, {
       childList: true,
       subtree: true,
@@ -324,7 +359,7 @@ function createPlayer() {
   window.addEventListener('popstate', navigate, options)
   window.addEventListener('resize', schedule, options)
   document.addEventListener('scroll', schedule, { ...options, passive: true })
-  for (const type of ['emptied', 'loadstart', 'loadedmetadata', 'play'])
+  for (const type of ['emptied', 'loadstart', 'loadedmetadata', 'durationchange', 'play'])
     document.addEventListener(type, mediaChanged, options)
   return {
     listeners,
