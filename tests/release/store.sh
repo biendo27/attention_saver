@@ -13,6 +13,7 @@ curl() {
   case "$url" in
     *:fetchStatus)
       case "$scenario" in
+        live) response='{"publishedItemRevisionStatus":{"state":"PUBLISHED","distributionChannels":[{"crxVersion":"1.7.3"}]}}' ;;
         duplicate) response='{"submittedItemRevisionStatus":{"state":"PENDING_REVIEW","distributionChannels":[{"crxVersion":"1.7.3"}]}}' ;;
         pending) response='{"submittedItemRevisionStatus":{"state":"PENDING_REVIEW"}}' ;;
         warning) response='{"warned":true}' ;;
@@ -53,3 +54,12 @@ check rejected fetchStatus,upload,publish fail
 check async fetchStatus,upload,fetchStatus,publish pass
 OPERATION=upload check draft fetchStatus,upload pass
 OPERATION=status check status fetchStatus pass
+export GITHUB_OUTPUT="$dir/output" OPERATION=monitor
+check pending fetchStatus fail
+check duplicate fetchStatus pass
+check warning fetchStatus fail
+check rejected fetchStatus fail
+test ! -s "$GITHUB_OUTPUT"
+check live fetchStatus pass
+grep -qx 'published=true' "$GITHUB_OUTPUT"
+TAG=v1.7.4 check live fetchStatus fail

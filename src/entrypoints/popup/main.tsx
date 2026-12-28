@@ -1,11 +1,20 @@
 import '@fontsource-variable/inter/index.css'
 import './popup.css'
-import { ArrowUpRight, ChevronDown, ListFilter, Quote, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { QuickRule } from './quick-rule'
+import {
+  ChartNoAxesCombined,
+  ArrowUpRight,
+  ChevronDown,
+  ListFilter,
+  Quote,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { usePopup } from '../../browser/client'
 import { FilterNotice } from '../../feeds/filter-notice'
 import { sites } from '../../feeds/catalog'
+import type { Language } from '../../core/contracts'
 
 const copy = {
   en: {
@@ -44,10 +53,14 @@ const copy = {
 
 function Popup() {
   const { state, unavailable, reload, read, dispatch, toggleSite } = usePopup()
-  const [busy, setBusy] = useState(false)
+  const [working, setWorking] = useState(false)
+  const [choice, setChoice] = useState<Language>()
+  const latestChoice = useRef(0)
+  const busy = working || choice !== undefined
   const [expanded, setExpanded] = useState(false)
+  const chooser = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState<'failed' | 'denied' | 'tabFailed' | null>(null)
-  const language = state?.language ?? 'en'
+  const language = choice ?? state?.language ?? 'en'
   const t = copy[language]
   const now = Date.now()
   const enabled = Object.values(state?.sites ?? {}).filter((site) => site.enabled)
@@ -59,57 +72,67 @@ function Popup() {
   }, [language])
 
   async function run(action: () => Promise<unknown>, failure: 'failed' | 'tabFailed' = 'failed') {
-    setBusy(true)
+    setWorking(true)
     setError(null)
     try {
       await action()
     } catch (reason) {
       setError(reason instanceof Error && reason.message === 'Permission denied' ? 'denied' : failure)
     } finally {
-      setBusy(false)
+      setWorking(false)
     }
   }
 
-  function changeLanguage(value: 'en' | 'vi') {
-    if (value !== language) void run(() => dispatch({ type: 'language', value }))
+  async function changeLanguage(value: Language) {
+    if (working || value === language) return
+    // Send each choice immediately, even if the popup closes before a reply.
+    // The worker serializes writes and the client accepts increasing revisions.
+    const id = ++latestChoice.current
+    setChoice(value)
+    setError(null)
+    try {
+      await dispatch({ type: 'language', value })
+    } catch {
+      if (id === latestChoice.current) setError('failed')
+    } finally {
+      if (id === latestChoice.current) setChoice(undefined)
+    }
   }
 
-  function openPanel(panel: 'feeds' | 'quotes') {
+  function openPanel(panel: 'feeds' | 'quotes' | 'insights') {
     void run(() => chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html#' + panel) }), 'tabFailed')
   }
 
   return (
-    <main>
+    <main
+      onKeyDown={(e) => {
+        if (!expanded || e.key !== 'Escape' || e.target instanceof HTMLSelectElement) return
+        e.preventDefault()
+        setExpanded(false)
+        chooser.current?.focus()
+      }}
+    >
       <header>
         <h1>
           <img src="/icon/mark.svg" width="26" height="26" alt="" />
           Attention
         </h1>
         {state && !unavailable && (
-          <label className="language">
-            <select
-              aria-label={t.language}
-              value={language}
-              disabled={busy}
-              onChange={(event) => changeLanguage(event.target.value === 'vi' ? 'vi' : 'en')}
-              onKeyDown={(event) => {
-                // Keep single-key switching when base-select would open the picker instead.
-                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-                if (!CSS.supports('appearance: base-select') || event.currentTarget.matches(':open')) return
-                event.preventDefault()
-                changeLanguage(event.key === 'ArrowDown' ? 'vi' : 'en')
-              }}
-            >
-              <option value="en" lang="en">
-                English
-              </option>
-              <option value="vi" lang="vi">
-                Tiếng Việt
-              </option>
-            </select>
-            <ChevronDown aria-hidden />
-          </label>
+          <div className="language" role="radiogroup" aria-label={t.language} aria-busy={busy}>
+            {(['en', 'vi'] as const).map((value) => (
+              <label key={value} lang={value}>
+                <input
+                  type="radio"
+                  name="language"
+                  value={value}
+                  checked={language === value}
+                  aria-disabled={working}
+                  onChange={() => void changeLanguage(value)}
+                />
+                <span>{value === 'en' ? 'English' : 'Tiếng Việt'}</span>
+              </label>
+            ))}
+          </div>
         )}
       </header>
       {reload ? (
@@ -124,6 +147,7 @@ function Popup() {
       ) : (
         <>
           <button
+            ref={chooser}
             className="summary"
             aria-labelledby="site-summary"
             aria-expanded={expanded}
@@ -176,7 +200,13 @@ function Popup() {
               )
             })}
           </div>
+          <QuickRule language={language} revision={state.revision} />
           <div className="destinations">
+            <button disabled={busy} onClick={() => openPanel('insights')}>
+              <ChartNoAxesCombined aria-hidden />
+              {language === 'vi' ? 'Thống kê' : 'Insights'}
+              <ArrowUpRight aria-hidden />
+            </button>
             <button className="settings" disabled={busy} onClick={() => openPanel('feeds')}>
               <SlidersHorizontal aria-hidden />
               {t.feeds}
@@ -194,4 +224,19 @@ function Popup() {
   )
 }
 
+// A native action popup can disappear without a matching tab or window
+// focus event. A port gives the worker a close signal without polling.
+function watchToolbar(retry = true) {
+  const port = chrome.runtime.connect({ name: 'attention-toolbar' })
+  const close = () => port.disconnect()
+  window.addEventListener('pagehide', close, { once: true })
+  port.onDisconnect.addListener(() => {
+    // If the worker stopped while the popup was open, reconnect once.
+    // Never keep a missing or disabled worker awake with a retry loop.
+    void chrome.runtime.lastError
+    window.removeEventListener('pagehide', close)
+    if (retry && chrome.runtime.id && !document.hidden) watchToolbar(false)
+  })
+}
+watchToolbar()
 createRoot(document.getElementById('root')!).render(<Popup />)

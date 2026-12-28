@@ -5,13 +5,23 @@ export const excludedRoute = () =>
   /^\/(?:messages|messenger|calls?|videochat|videocall|rooms|search)(?:\/|$)/i.test(location.pathname)
 
 export function exempt(video: HTMLVideoElement) {
-  return (
-    excludedRoute() ||
-    (typeof MediaStream !== 'undefined' && video.srcObject instanceof MediaStream) ||
-    !!video.closest(
-      '[contenteditable="true"],form,[role="dialog"]:has([contenteditable="true"][role="textbox"]):has(input[type=file]),[data-pagelet*="Chat"],[data-pagelet*="Messenger"],[data-pagelet*="Composer"],[data-pagelet*="Call"]',
+  if (excludedRoute() || (typeof MediaStream !== 'undefined' && video.srcObject instanceof MediaStream))
+    return true
+  if (
+    video.closest(
+      '[contenteditable="true"],form,[data-pagelet*="Chat"],[data-pagelet*="Messenger"],[data-pagelet*="Composer"],[data-pagelet*="Call"]',
     )
   )
+    return true
+  // Facebook post dialogs include one or more reply forms. File pickers in
+  // those forms belong to comments and cannot exempt the post's player.
+  const dialog = video.closest('[role="dialog"]')
+  if (!dialog) return false
+  const composerContains = (selector: string) =>
+    Array.from(dialog.querySelectorAll(selector)).some(
+      (field) => field.closest('form,[role="form"],[role="dialog"]') === dialog,
+    )
+  return composerContains('[contenteditable="true"][role="textbox"]') && composerContains('input[type=file]')
 }
 
 export const itemAttributes = [
@@ -68,6 +78,26 @@ export function identity(video: HTMLVideoElement) {
       ? loaded && typeof MediaSourceHandle !== 'undefined' && provider instanceof MediaSourceHandle
       : !!(declared || (video.currentSrc && loaded)),
   }
+}
+
+// The poster and play controls can be in a sibling stacking context above
+// the video. Lift the cover only to their shared, player-sized frame.
+export function inlineFrame(video: HTMLVideoElement) {
+  const owner = video.closest('[data-video-id]')
+  const controls = owner?.querySelector('[role=group] > [role=presentation]')
+  if (!owner || !controls || owner.querySelectorAll('video').length !== 1) return
+  let frame = controls.parentElement
+  while (frame && frame !== owner && !frame.contains(video)) frame = frame.parentElement
+  if (!frame || frame === video.parentElement || getComputedStyle(frame).position === 'static') return
+  const box = video.getBoundingClientRect()
+  const target = frame.getBoundingClientRect()
+  if (
+    Math.abs(box.left - target.left) < 2 &&
+    Math.abs(box.top - target.top) < 2 &&
+    Math.abs(box.width - target.width) < 2 &&
+    Math.abs(box.height - target.height) < 2
+  )
+    return frame
 }
 
 export function area(video: HTMLVideoElement) {

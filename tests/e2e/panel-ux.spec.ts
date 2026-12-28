@@ -1,4 +1,4 @@
-import { button, capture, expect, setGoal, state, test } from './browser'
+import { chooseVietnamese, button, capture, expect, setGoal, state, test } from './browser'
 
 test('corner panels keep the dashboard still and controls within reach', async ({ app: { tab, open } }) => {
   await setGoal(tab, 'Send the proposal')
@@ -28,7 +28,7 @@ test('corner panels keep the dashboard still and controls within reach', async (
   for (const lang of ['en', 'vi']) {
     if (lang === 'vi') {
       const popup = await open('popup.html')
-      await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+      await chooseVietnamese(popup)
       await popup.close()
       await tab.bringToFront()
       await expect(button(tab, 'Cài đặt')).toBeVisible()

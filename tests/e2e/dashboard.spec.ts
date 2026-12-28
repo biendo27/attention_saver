@@ -1,4 +1,4 @@
-import { test, expect, button, openSettings, capture, setGoal, state } from './browser'
+import { chooseVietnamese, test, expect, button, openSettings, capture, setGoal, state } from './browser'
 
 test('the two left corners keep one icon each and the quote stays centered', async ({ app: { tab } }) => {
   const launch = tab.locator('.ad-launchers button')
@@ -99,7 +99,7 @@ test('new tab, focus, a work destination and the language chosen only from the t
   await button(tab, 'Mark incomplete').click()
   const popup = await open('popup.html')
   await popup.setViewportSize({ width: 312, height: 320 })
-  await expect(popup.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+  await expect(popup.getByRole('radio', { name: 'English' })).toBeChecked()
   await expect
     .poll(() =>
       popup.evaluate(
@@ -110,7 +110,7 @@ test('new tab, focus, a work destination and the language chosen only from the t
     )
     .toBe(true)
   await capture(popup, 'popup')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await expect(tab.getByRole('heading', { name: goal })).toBeVisible()

@@ -4,24 +4,52 @@ import { brandLabel } from '../ui/brand'
 import style from './cover.css?inline'
 
 const warning = {
-  title: { vi: 'Tỉnh con mẹ mày lại!', en: 'Wake the fuck up!' },
+  title: { vi: 'Đáng 3 phút đời mày không?', en: 'Worth 3 minutes of your life?' },
   active: {
-    vi: 'Mày có 3 phút đứng chờ xem rác mà đéo có 3 phút bắt tay vào việc này à?',
-    en: 'You can wait 3 minutes for this shit but can’t give this task 3 fucking minutes?',
+    vi: 'Chịu chờ 3 phút chỉ để xem video mà đéo dành nổi 3 phút cho việc này à? Quay lại làm ngay.',
+    en: 'You’ll wait 3 minutes for a video. Can’t spare 3 damn minutes for this goal? Get back to it now.',
   },
   empty: {
-    vi: 'Việc hôm nay còn đéo chọn nổi mà mày đã sẵn sàng chờ 3 phút để xem rác à?',
-    en: 'You’ve got 3 minutes for this crap but haven’t picked one damn thing to do today?',
+    vi: 'Định đem 3 phút cuộc đời đổi lấy quyền xem video khi còn chưa chọn mục tiêu à? Chọn mẹ một việc. Làm ngay.',
+    en: 'Trade 3 minutes of your life for a video before you’ve even picked a goal? Pick one damn task. Start it.',
   },
   done: {
-    vi: 'Xong một việc là mày đem cả buổi còn lại cúng mẹ cho thuật toán à?',
-    en: 'One task done. Now you’re handing the rest of your day to a fucking algorithm?',
+    vi: 'Việc xong rồi. Mày cần nghỉ hay cần ngồi chờ 3 phút để xem tiếp? Tắt mẹ video. Đứng dậy nghỉ.',
+    en: 'Task done. Need a break or a 3-minute wait for another video? Close the damn thing. Take a real break.',
   },
 } satisfies Record<string, Labels>
+
+// Fast player swaps need no overlay. On a slow network explain the pause
+// without taking focus, obscuring the whole viewer or intercepting Back.
+export function verificationStatus() {
+  const status = document.createElement('attention-video-status')
+  status.setAttribute('role', 'status')
+  let delay = 0
+  return (pending: boolean, language?: VideoView['language']) => {
+    if (!pending) {
+      if (delay) clearTimeout(delay)
+      delay = 0
+      if (status.isConnected) status.remove()
+      return
+    }
+    if (language && status.lang !== language) {
+      status.lang = language
+      status.textContent = language === 'vi' ? 'Đang xác minh video…' : 'Checking video…'
+    }
+    if (delay || status.isConnected) return
+    delay = window.setTimeout(() => {
+      delay = 0
+      document.documentElement?.append(status)
+    }, 750)
+  }
+}
 
 export function createCover(full: boolean, leave: () => void, choose: () => void) {
   const host = document.createElement('attention-video-gate')
   host.style.cssText = full ? 'position:fixed;inset:0;z-index:2147483647' : 'position:absolute;z-index:10'
+  // The isolated tracking script can mount an alert inside this modal.
+  // The closed shadow tree and its contents stay inaccessible to the site.
+  const isolated = globalThis as typeof globalThis & { __attentionVideoDialog?: HTMLDialogElement }
   const root = host.attachShadow({ mode: 'closed' })
   const sheet = document.createElement('style')
   sheet.textContent = style
@@ -32,6 +60,10 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
     full && typeof HTMLDialogElement.prototype.showModal === 'function'
       ? document.createElement('dialog')
       : null
+  // Older Chrome can close the tab if the site removes a shadow host
+  // containing a native modal. Keep the modal outside on those versions.
+  // The goal, prompt and controls still live in the closed shadow root.
+  const shell = modal && !('closedBy' in HTMLDialogElement.prototype) ? modal : null
   section.setAttribute('aria-labelledby', 'title')
   const article = document.createElement('article')
   const title = document.createElement('strong')
@@ -51,24 +83,37 @@ export function createCover(full: boolean, leave: () => void, choose: () => void
   article.append(title, prompt, goal, footer)
   section.append(landscape(), article)
   if (modal) {
-    modal.setAttribute('aria-labelledby', 'title')
+    if (shell) {
+      shell.setAttribute('aria-label', 'Attention')
+      shell.style.cssText =
+        'all:initial!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important'
+    } else modal.setAttribute('aria-labelledby', 'title')
     modal.setAttribute('closedby', 'none')
     modal.addEventListener('cancel', (event) => event.preventDefault())
+    // Keep the site's bubbling player shortcuts from acting on dialog keys.
+    // Native button activation, Tab and browser shortcuts still work.
+    for (const event of ['keydown', 'keypress', 'keyup']) {
+      root.addEventListener(event, (key) => key.stopPropagation())
+    }
     section.tabIndex = -1
     section.autofocus = true
-    modal.append(section)
+    modal.append(shell ? host : section)
   }
-  root.append(sheet, modal ?? section)
+  root.append(sheet, shell ? section : (modal ?? section))
 
   function showFull() {
-    if (!host.isConnected) document.documentElement.append(host)
+    if (shell && !shell.isConnected) document.documentElement.append(shell)
+    if (!host.isConnected) (shell ?? document.documentElement).append(host)
     if (modal && !modal.matches(':modal')) {
       if (modal.open) modal.close()
       modal.showModal()
+      isolated.__attentionVideoDialog = modal
     }
   }
   function remove() {
+    if (isolated.__attentionVideoDialog === modal) delete isolated.__attentionVideoDialog
     if (modal?.open) modal.close()
+    shell?.remove()
     host.remove()
   }
   root.addEventListener('click', (e) => {

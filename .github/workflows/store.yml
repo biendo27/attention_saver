@@ -13,9 +13,9 @@ on:
       operation:
         type: choice
         required: true
-        options: [status, upload, submit]
+        options: [status, monitor, upload, submit]
       tag:
-        description: Published GitHub release tag (required for upload and submit)
+        description: Published GitHub release tag (required except for status)
         type: string
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Verify public release and corresponding source
-        if: inputs.operation != 'status'
+        if: inputs.operation == 'upload' || inputs.operation == 'submit'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
@@ -68,6 +68,7 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Run Store operation
+        id: operation
         env:
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
@@ -78,3 +79,6 @@ jobs:
           TAG: ${{ inputs.tag }}
           OPERATION: ${{ inputs.operation }}
         run: bash scripts/chrome-store.sh
+      - name: Confirm publication ${{ inputs.tag }}
+        if: inputs.operation == 'monitor' && steps.operation.outputs.published == 'true'
+        run: echo "Published version confirmed." >> "$GITHUB_STEP_SUMMARY"

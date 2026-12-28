@@ -1,4 +1,4 @@
-import { test, expect, protect, setGoal, accessible, capture } from './browser'
+import { test, expect, protect, setGoal, accessible, capture, focusPlayer } from './browser'
 import { facebook, facebookPages, expectLocked } from './facebook'
 
 test('requires all 180 seconds in foreground, then a real click for only one video', async ({ app }) => {
@@ -9,8 +9,8 @@ test('requires all 180 seconds in foreground, then a real click for only one vid
   const start = Date.now()
   const video = await app.open(facebook + '/reel/111/')
   const ui = await accessible(video)
-  await ui.session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
   await expectLocked(video)
+  await focusPlayer(video, ui.session)
   await expect.poll(ui.names).toContain('Get back to work')
   await expect.poll(ui.seconds).toBeGreaterThanOrEqual(178)
   await capture(video, 'gate-en')

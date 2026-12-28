@@ -126,6 +126,16 @@ it('rejects forged callers, cross-role commands and ungranted enables', async ()
   expect(state().language).toBe('vi')
 })
 
+it('does not revoke a committed filter after a later enable request fails validation', async () => {
+  const { send, state, permissions } = startBrowser()
+  permissions.contains.mockResolvedValue(true)
+  await send(enable)
+  const invalid = { ...enable, action: { ...enable.action, patch: { enabled: true, unexpected: true } } }
+  expect(await send(invalid)).toMatchObject({ ok: false })
+  expect(state().sites.facebook.enabled).toBe(true)
+  expect(permissions.remove).not.toHaveBeenCalled()
+})
+
 it('keeps private data local, injects on grant and detaches after withdrawal', async () => {
   const { send, state, scripts, permissions, scripting, tabs } = startBrowser()
   vi.useFakeTimers()

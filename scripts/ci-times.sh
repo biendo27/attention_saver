@@ -14,7 +14,8 @@ for id in "$@"; do
       def seconds: if .completed_at and .started_at then
         (.completed_at|fromdate) - (.started_at|fromdate) else "-" end;
       .jobs[] | select(.name == "Verify extension" or .name == "Draft verification" or .name == "Develop verification" or
-        .name == "Manual verification" or
+        .name == "Manual verification" or .name == "Scheduled verification" or
+        .name == "Production verification" or .name == "Plan and build" or
         (.name | startswith("browser ("))) | select(.conclusion != "skipped") |
       [$id, .name, (.conclusion // .status), seconds,
        ([.steps[] | select(.name=="Run make e2e" or .name=="Measure browser suite") |

@@ -22,3 +22,9 @@ playwright-report/
 
 # Private planning notes and reports
 /plans/
+
+# Local pipeline reports
+/browser-plan.json
+/browser-report.json
+/browser-times.json
+__pycache__/

@@ -1,5 +1,11 @@
 import type { Action, AppState, DisplayQuote, QuoteChoice } from '../core/contracts'
-import type { PopupView, UiMessage, SiteMessage, SiteSnapshot } from '../core/protocol'
+import {
+  uiVersion,
+  type PopupView,
+  type UiMessage,
+  type SiteMessage,
+  type SiteSnapshot,
+} from '../core/protocol'
 import { themeAt } from '../core/theme'
 import { sites } from '../feeds/catalog'
 
@@ -99,6 +105,7 @@ export function popupView(state: AppState, now: number): PopupView {
   const { theme, next } = themeAt(state.prefs, now)
   return {
     schemaVersion,
+    uiVersion,
     revision,
     language,
     theme,

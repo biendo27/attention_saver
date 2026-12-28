@@ -82,6 +82,12 @@ export function button(page: Page | Locator, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
+export async function chooseVietnamese(popup: Page) {
+  const vietnamese = popup.getByRole('radio', { name: 'Tiếng Việt' })
+  await vietnamese.click()
+  await expect(vietnamese).toBeChecked()
+}
+
 export async function openSettings(page: Page) {
   await button(page, 'Settings').click()
   await button(page.getByRole('dialog'), 'Settings').click()
@@ -101,15 +107,45 @@ export async function setGoal(page: Page, text: string, url?: string) {
   await expect(button(page, 'Start now')).toBeVisible()
 }
 
-export function nativeKeys(...keys: string[]) {
+function nativeInput(...args: string[]) {
   if (
     process.env.ATTENTION_TEST_DISPLAY !== 'isolated' ||
     !process.env.DISPLAY ||
     process.env.WAYLAND_DISPLAY
   ) {
-    throw Error('Permission prompts require the isolated test display')
+    throw Error('Native input requires the isolated test display')
   }
-  execFileSync('xdotool', ['key', '--delay', '90', ...keys], { timeout: 2500 })
+  execFileSync('xdotool', args, { timeout: 2500 })
+}
+
+export function nativeKeys(...keys: string[]) {
+  nativeInput('key', '--delay', '90', ...keys)
+}
+
+// A browser action is a separate native window, outside the Playwright page.
+export async function clickToolbar(tab: Page, selector: string) {
+  const point = () =>
+    tab.evaluate((selector) => {
+      const win = chrome.extension.getViews({ type: 'popup' })[0]
+      const el = win?.document.querySelector(selector)
+      const rect = el?.getBoundingClientRect()
+      if (!rect?.width || !rect.height) return
+      const x = rect.left + rect.width / 2
+      const y = rect.top + rect.height / 2
+      if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight) return
+      return [Math.round(win.screenX + x), Math.round(win.screenY + y)]
+    }, selector)
+  await expect.poll(point).toBeDefined()
+  const [x, y] = (await point())!
+  nativeInput('mousemove', String(x), String(y), 'click', '1')
+}
+
+// A programmatically opened tab can leave the address bar selected.
+// Require real page focus before timing a foreground video.
+export async function focusPlayer(page: Page, session: CDPSession) {
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
+  if (!(await page.evaluate(() => document.hasFocus()))) nativeKeys('Escape')
+  await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true)
 }
 
 // Neither Chrome UI nor a closed shadow tree can be controlled with a page locator.

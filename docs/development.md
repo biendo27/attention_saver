@@ -42,22 +42,55 @@ git push -u origin HEAD
 gh pr create --draft --base develop
 ```
 
-Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. The [Branch policy workflow](../.github/workflows/gitflow.yml) refreshes open PRs when CI is requested and completed. If two PRs share a commit and one blocks the other, close the invalid PR and run `gh workflow run gitflow.yml --ref develop` to refresh. Run `bash tests/release/gitflow.sh` to check branch policy offline.
+Use a Conventional Commit title. Include the checks run and any permission, storage or sharing changes. Review the diff, resolve conversations, mark ready, and wait for **Gitflow / <target>** and **Verify extension** on the latest revision. Merge with a merge commit to preserve ancestry. Never squash, rebase a shared branch, or push directly to protected branches. Delete the short-lived branch after merge. Preserve both long-lived branches. The [Branch policy workflow](../.github/workflows/gitflow.yml) checks PRs sharing a head when CI is requested. Target pushes, daily reconciliation and manual dispatch refresh all open PRs. The trusted script comes from main, so the head filter takes effect after its production release. If two PRs share a commit and one blocks the other, close the invalid PR and run `gh workflow run gitflow.yml --ref develop` to refresh. Run `bash tests/release/gitflow.sh` to check branch policy offline.
 
 ### Choose CI coverage
 
 The [CI workflow](../.github/workflows/ci.yml) runs a separate **Draft verification** check. Mark the PR ready to request **Verify extension** on the merge result. Editing a title or description leaves any running verification alone. Changing the target branch requests a fresh check.
 
 - On develop, [scope selection](../scripts/ci-scope.sh) checks both sides of renames. Documentation and community changes get local link and configuration checks. Pages changes also render the privacy policy with Pandoc and check both pages at mobile and desktop widths in Chrome.
-- Other develop drafts run the tooling checks, unit tests and ZIP verification. Ready PRs and develop pushes also run the browser suite for those changes. Unrecognized files default to extension coverage.
-- Apply `full-ci` to a draft or ready PR for a full run with downloadable packages and Store previews. Remove it before the next push to restore automatic selection. Draft results never replace the Ready check.
-- Production, release targets, tags and manual runs retain full verification. Live checks remain opt-in. If verification fails on a version bump, retry the original run after resolving a transient failure. A same-version follow-up push cannot publish that missed release. A code fix needs a new authorized version.
+- Changes confined to PR titles, labels or dependency branch automation run workflow and policy checks. Other develop drafts run tooling checks, unit tests and ZIP verification. A ready PR or develop push also gets browser coverage. New test files, changes to the selector, mixed changes and unknown dependencies default to the full suite.
+- A narrow [allowlist](../scripts/ci/impact.py) covers dashboard styles, video, quote data and [specific dependency updates](../scripts/ci/dependency.rb). CI builds the base in isolation and compares extracted file hashes. Only a tool update with an unchanged package can omit the browser suite. Unexpected outputs, lifecycle changes or new dependency edges restore full coverage. Dependabot groups low-risk minor and patch releases by purpose. A grouped change that cannot be classified runs the full suite.
+- Each runner checks the same ZIP and verifies the exact Playwright IDs assigned to it. Skipped, missing, retried and duplicate tests fail verification. Apply `full-ci` to request all tests, the packages and Store previews. Remove it before the next push to restore automatic selection.
+- A develop merge always rebuilds the ZIP for product changes. It can reuse [PR evidence](../scripts/ci/evidence.py) only for eligible same-repository merges with matching parents, tree, inventory, toolchain and selected tests. A first-attempt green ready check must be less than 24 hours old. Missing evidence triggers fresh tests. CI never executes a downloaded PR artifact with write permissions.
+- Main, release targets, tags and manual runs retain full verification. Live checks remain opt-in. Retry the original run after transient failures on a version bump. A same-version push cannot publish a missed release. Code fixes require another authorized version.
+
+### Run the checks locally
+
+Run `make help` to see every target. Install Python 3.10+, Ruby, jq, ShellCheck and Bash alongside the build tools. Use actionlint 1.7.12 for `make ci-lint`. CI verifies the download checksum and ignores only the unsupported concurrency queue key. Use Chrome and Pandoc for `make pages`.
+
+| Command | Purpose |
+| --- | --- |
+| `make community`, `make pages` | Check local links, issue forms and rendered pages |
+| `make ci-lint ci-rules` | Lint workflows and test shell, Store and Gitflow behavior offline |
+| `make setup ci-quick` | Include Playwright discovery, format, types, unit tests and ZIP checks |
+| `make ci-scope BASE=origin/develop` | Preview the coverage tier for committed changes |
+| `make package ci-plan BASE=origin/develop` | Generate a local browser plan from a clean checkout without remote evidence |
+| `make ci-browser` | Install Chromium and any missing Xvfb tools on Ubuntu |
+| `make ci-shard SHARD=1/2 PLAN=browser-plan.json` | Run one of two planned shards. Repeat with 2/2. Omit PLAN for all specs. |
+| `make ci`, `make candidate` | Run the full suite serially, optionally including Store screenshots |
 
 ### Measure browser performance
 
-Apply `benchmark-ci` to a PR or dispatch [Browser benchmark](../.github/workflows/benchmark.yml) on demand. It tests the same ZIP on three isolated runners, once serially and once split across two shards. The benchmark cannot publish. Leave regular verification serial until matched runs show at least a 25% median wall-time reduction with the same inventory and no increase in failures.
+Use `make ci-times RUNS="123 456"` for job and browser seconds, status and attempt. Omit RUNS for recent history. `make ci-health` summarizes failures, retries, median and p95 duration, queue time and runner seconds. These reports require an authenticated GitHub CLI. Scheduled CI also reports trends and runs the full inventory on a changed develop commit. A failed scheduled check disables selective coverage and reuse until the next successful audit.
 
-Run `bash scripts/ci-times.sh` with GitHub Actions run IDs, or omit IDs for recent CI history. Columns are run ID, job, result, job seconds, browser seconds and attempt. Compare serial duration to the slower shard and include setup and queue differences when assessing the whole workflow. Sum both runner durations to assess resource use. Check the logs of reruns for intermittent failures.
+Use `make benchmark` on a pushed branch or apply `benchmark-ci` to compare one through four runners on one ZIP. `make benchmark-history` or the `benchmark-history` PR label uses five first-parent revisions and 50 browser jobs. The [benchmark](../.github/workflows/benchmark.yml) cannot publish. Use `make benchmark-report RUN=123` for matched first-attempt results. Compare the longest job per revision against serial, and the sum of runner seconds for cost. Queue delays are separate.
+
+Set repository variable `CI_SERIAL=true` to force full serial checks. Limit parallelism with `CI_MAX_SHARDS` from 1 to 4. Set `CI_SELECTIVE=off`, `CI_REUSE=off` or `CI_TIMINGS=off` to disable impact selection, post-merge reuse or adaptive timing weights independently. Remove overrides to restore defaults.
+
+### Configure bot branches
+
+The default back-merge uses the workflow token. Check the run summary for approvals. To trigger downstream runs automatically, install a GitHub App limited to this repository with Contents and Pull requests read/write. Set the Actions variable `CI_APP_CLIENT_ID` and secret `CI_APP_PRIVATE_KEY` for the installation token action. Keep ruleset bypass disabled. With the App configured, a develop version change can update stale Dependabot branches at their observed head SHA. The [refresh script](../scripts/ci/refresh-dependencies.sh) skips forks, drafts, unsigned commits and branches edited by people. Without the App it only warns. Review the resulting PR and its checks as usual.
+
+### Merge low-risk Dependabot updates
+
+Set the Actions repository variable `DEPENDABOT_AUTO_MERGE=true` to enable [automatic dependency merges](../.github/workflows/dependabot-merge.yml). Set it to `false` or remove it to stop new operations. Cancel an already running job separately. Add the label `hold` or `do-not-merge` to keep a PR open for review.
+
+After successful Dependabot PR CI, and every six hours for missed events, the trusted develop workflow inspects signed bot commits and the actual diff without executing PR code. It handles one eligible PR per run. Stale branches receive an update at the inspected SHA and must pass CI again. Only clean PRs with resolved discussions, green checks and the expected head are merged by the App using a merge commit. Existing branch rules still apply. Check the develop CI run after merging.
+
+- Eligible npm changes are stable minor or patch upgrades within one [allowed family](../scripts/ci/dependency.rb). The [policy](../scripts/ci/upgrades.py) compares the complete remaining lock graph and verifies registry integrity and install hooks.
+- Eligible Actions changes only replace full SHA pins with matching stable releases of known upstream actions in the same major. Unverifiable tags, major versions, core framework changes, mixed diffs, manual commits and conflicts require review. If GitHub refuses a workflow change, review it manually without bypassing protection.
+- Use `make dependabot-check` from a current develop checkout for read-only inspection. The Actions dispatch defaults to a dry run. Use `make dependabot-scan` to request one live operation when enabled. Append `PR_NUMBER=28` to either command to inspect only that PR.
 
 ### Cut a release or hotfix
 
@@ -96,6 +129,8 @@ file release/store-assets/*.png
 
 In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), check that Attention is free, **Public** and available in **All regions**. Keep the **Mature** rating while the reminders contain strong language. Complete the release checks before submitting and select automatic publication after approval. Once the dashboard shows **Published**, verify the listing and installation with an eligible account outside the publisher team before adding the Store link to the [user guide](./README.md#install-attention).
 
+For builds with Insights, check the privacy disclosure and Store permission justifications before submission. Describe optional local browsing activity, page context, interactions, idle status and the reasons or notes a person can enter. Explain why a user can choose specific domains or all HTTP and HTTPS sites, how to stop and delete records, and how much history remains after 90 days. Explain the optional notifications grant and lock-screen language. Check the actual manifest and [policy](./privacy.md#optional-insights) against the Store form and publish the policy before releasing. Do not attach profile exports, private plans or account screenshots.
+
 ### Chrome Web Store automation
 
 Create the initial listing and disclosures in the Developer Dashboard. Restrict the GitHub environment `chrome-web-store` to main and configure `CWS_PUBLISHER_ID` and `CWS_EXTENSION_ID` there. Use a dedicated Google Cloud project with IAM, IAM Credentials, STS and Chrome Web Store APIs enabled.
@@ -107,6 +142,7 @@ Create the initial listing and disclosures in the Developer Dashboard. Restrict 
 
 With GitHub CLI authenticated for write access, run `make store-status` and check the **Chrome Web Store** run in Actions. Choose one operation for a published stable release, replacing the example tag.
 
+- `make store-monitor TAG=v1.7.0` checks the exact published or pending version without uploading. When auto-submit is enabled, daily CI checks the latest release for seven days or until publication is confirmed. Monitoring starts once main supports this operation. Inspect the dashboard if the expected version is absent or still pending after a week.
 - `make store-upload TAG=v1.7.0` replaces the Store draft. Review it and submit manually in the dashboard.
 - `make store-submit TAG=v1.7.0` uploads the ZIP and requests review with automatic publication after approval. Avoid editing the draft during the run.
 
@@ -166,7 +202,7 @@ Once an eligible account outside the publisher team can install the published it
 - **Browser.** On Linux, install Xvfb, xauth, xdotool and Chromium's system libraries. Use `PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium --no-shell` to install Chromium while preserving other cached versions. Run `pnpm e2e` after a production build or `ATTENTION_BUNDLE=release/attention pnpm e2e` after packaging.
 - **Public sites.** Opt in to network access with `pnpm test:live`. The [live suite](../tests/public/live.spec.ts) checks public pages and looks up a sample city. Inspect each `Public` line for HTTP failures, login walls, missing regions and misplaced cards even if the run succeeds. Follow the [manual checks](./README.md#check-filtering-on-your-own-account) for signed-in layouts.
 
-The [browser harness](../tests/e2e/browser.ts) uses temporary profiles, real permission prompts and an [isolated display](../scripts/test-browser.sh). The [Playwright configuration](../playwright.config.ts) runs one worker. Ordinary tests block DNS and supply local pages, so a passing fixture cannot establish the current layout of a live site. Allow the real-time video waits and Pomodoro checks to finish.
+The [browser harness](../tests/e2e/browser.ts) uses temporary profiles, real permission prompts and an [isolated display](../scripts/test-browser.sh). Install `dbus-run-session` to isolate Chrome's lock detection and notifications from your desktop during tests. The [Playwright configuration](../playwright.config.ts) runs one worker. Ordinary tests block DNS and supply local pages, so a passing fixture cannot establish the current layout of a live site. Allow the real-time video waits and Pomodoro checks to finish.
 
 Set `CHROMIUM_PATH` for a compatible Chrome for Testing executable or `ATTENTION_SCREENSHOTS` for a private output directory. Review screenshots for sensitive data before sharing.
 
@@ -176,21 +212,35 @@ Run the [performance suite](../playwright.performance.config.ts) separately from
 
 ```sh
 ak host gate -- pnpm build
-ak host gate -- env ATTENTION_BUNDLE="$previous" pnpm e2e --config playwright.performance.config.ts
+ak host gate -- env ATTENTION_BUNDLE="$previous" pnpm e2e --config playwright.performance.config.ts tests/performance/views.spec.ts tests/performance/scroll.spec.ts
 ak host gate -- env ATTENTION_BUNDLE="$candidate" ATTENTION_PREVIOUS="$previous" pnpm e2e --config playwright.performance.config.ts
 ```
 
 Set `previous` and `candidate` to absolute unpacked directories. The optional upgrade test reopens a disposable profile after clearing its service worker cache to avoid the command-line loader reusing an obsolete worker. It keeps extension storage and grants. The other checks print JSON samples for startup, editing, saves and scrolling. The three idle and scroll measurements are document query count, script milliseconds and layout milliseconds. Compare medians and p95, keeping warm and cold starts separate.
 
+To compare two builds that both include Insights, run [the report benchmarks](../tests/performance/insights.spec.ts) against each unpacked directory. The fixture holds 9,000 segments and 360 alert records across 90 local dates. `HISTORY` logs query, page, search and receipt counts. `REVIEW` times the first visit in each of 20 fresh tabs and a repeat visit in each tab with a 4× renderer slowdown. It counts two animation frames after layout and reports the longest observed main-thread task. The browser and worker can already be warm. These local samples do not measure a physical input event or a cold browser start.
+
 ## State, privacy and time
 
-**Concurrent edits.** The [worker](../src/background/worker.ts) serializes application changes. Task and link patches include previous values for edited fields. Quote writes compare one original list by ID. Goal and notes writes compare the expected goal or original notes. A hidden dashboard catches up on activation. The popup receives only version, language, resolved theme and site toggle and pause information. Reordering needs only item and anchor IDs, which also keeps task text and URLs out of a drag payload. Exercise [state conflicts](../tests/core/state.test.ts), [notes](../tests/dashboard/notes.test.tsx) and [cross-tab edits](../tests/e2e/tools.spec.ts).
+**Concurrent edits.** The [worker](../src/background/worker.ts) serializes application changes. Task and link patches include previous values for edited fields. Quote writes compare one original list by ID. Goal and notes writes compare the expected goal or original notes. A hidden dashboard catches up on activation. The popup receives version, language, resolved theme and site toggle and pause information. Its separate rule request can return a verified page context, active controls, category choices and the matching rule. It cannot read visit history or notes. Reordering needs only item and anchor IDs, which also keeps task text and URLs out of a drag payload. Exercise [state conflicts](../tests/core/state.test.ts), [notes](../tests/dashboard/notes.test.tsx) and [cross-tab edits](../tests/e2e/tools.spec.ts).
 
 **Upgrades.** Preserve unknown newer data. Add migration fixtures for older state when changing the [storage contract](../src/core/contracts.ts). Check [validation](../src/core/state-validation.ts) and [restoration](../src/core/state-restore.ts) before bumping the schema. Version 1.7 moves schema 1 to schema 2 and requires fresh opt-in for filters and forecasts. The worker unregisters inactive scripts. A legacy registration containing only `attention.js` exits before inspecting the page. Current registrations first run [the marker](../public/site-opt-in.js) in the isolated world. The [client protocol](../src/core/protocol.ts) rejects old worker snapshots so an unpacked update cannot start weather before a reload. Verify updates in a disposable profile with existing goals, permissions and settings.
 
-**Site access.** Validate the sender in [background messages](../src/background/messages.ts) before returning a site-specific view. Keep full workspace data in trusted extension contexts. Request only the HTTPS origins a site needs and [remove scripts](../src/background/scripts.ts) when access ends. Cover [permission denial and revocation](../tests/e2e/protection.spec.ts), including a site already open when permissions change. Recheck the privacy policy if the payload or recipients change.
+**Workspace storage.** Use [the profile store](../src/background/app-storage.ts) for workspace data and quote visibility. Restrict local storage to trusted contexts where supported. Chrome 120 needs a separate extension-origin IndexedDB database. A migration marker keeps that database authoritative across worker restarts and browser upgrades. Finish the initial write before deleting either original key. A missing record after migration must fail closed. A pre-1.8 build cannot read a migrated workspace. Preserve the database and its marker when fixing an update. Ship a higher patch with the migration reader and verify the same profile across a restart. Run [the migration test](../tests/e2e/private-profile.spec.ts) on both browser versions. Keep personal fields out of change signals and the Insights database.
+
+**Site access.** Validate the sender in [background messages](../src/background/messages.ts) before returning a site-specific view. Keep full workspace data in trusted extension contexts. Filters request only the supported HTTPS origins. Insights requests optional site and idle access through onboarding. Keep their registrations independent and [remove scripts](../src/background/scripts.ts) when access ends. Cover [permission denial and revocation](../tests/e2e/protection.spec.ts), including a site already open when permissions change. Recheck the privacy policy if the payload or recipients change.
 
 **Time boundaries.** The [four o’clock boundary](../src/core/state-clock.ts) uses device time. [Sunrise and sunset](../src/core/theme.ts) follow the selected city’s solar day because two sunsets can fall on one UTC date. Keep the polar-day fallback and test [transitions](../tests/core/theme.test.ts) and [worker restarts](../tests/e2e/lifecycle.spec.ts). A saved city works offline for the theme. Both pickers request the [geocoding origin](../src/core/protocol.ts) only on Find. Request the forecast host separately when a city and Weather are both selected. Revoking forecast access clears the Weather switch and preserves the saved city. Keep [city searches and forecast traffic](../src/browser/weather.ts) separate in [browser checks](../tests/e2e/theme.spec.ts).
+
+### Insights recording and reports
+
+The [Insights worker](../src/background/insights.ts) shares the application queue. It validates extension-page commands, probes the selected top document and rechecks focus before measuring. [Host access](../src/insights/access.ts) combines retained filters, tracking and weather grants. Chrome can drop narrower grants when a wildcard is removed. A visible settings page with a current gesture restores only the retained origins. If the page closes, the worker keeps the shared grant for explicit cleanup and stops recording.
+
+The [recorder](../src/insights/recorder.ts) stores checkpoints, segments and pending alerts together in [IndexedDB](../src/insights/store.ts). One current interval uses a 10-second heartbeat and a short continuity window. Suspended workers need the same browser session and document to continue time. A missing reply from a loaded, active page marks a gap after the [foreground check](../src/insights/observer.ts) rechecks focus and navigation. An idle device only triggers this check if playback was last observed on the same tab, site and page type. A locked device or a tab in transition can legitimately give no sample. Local midnight and offset changes split segments. Protect the existing 4 a.m. goal and Focus boundary. Daily pruning keeps 90 detail dates and drops expired alert evidence. The separate activity export is a report, never an AppState backup. Back up disposable fixtures before testing any future schema migration.
+
+[Classification](../src/insights/rules.ts) uses the [canonical context](../src/insights/context.ts) and [rendered source](../src/insights/proof.ts). Never persist raw URLs, post text or page titles. Keep display names out of classification, visits and exports. [Source names](../src/insights/source-names.ts) combine local nicknames and verified names with readable fallbacks. Only save a verified name for a matching saved rule when name storage is on. Prune these names atomically with rule changes in the existing metadata store. [Canonical addresses](../src/insights/source-address.ts) identify edit and reopen targets only. A weak source cannot weaken protection. Keep the [observer](../src/entrypoints/insights.ts) independent of the filter marker and registration. Store request, acceptance, display and action evidence separately. A missing acknowledgement is ambiguous. Never replay it on restart.
+
+Run [ledger tests](../tests/insights/ledger.test.ts), [context tests](../tests/insights/context.test.ts), [boundary tests](../tests/insights/boundaries.test.ts) and [worker event tests](../tests/insights/worker-events.test.ts). Use `pnpm e2e tests/e2e/insights tests/e2e/facebook-group-popup.spec.ts` after a production build for disposable browser profiles. Test the grant orders, a worker restart across thresholds, stale history edits, an upgrade from a build without tracking, and deletion after day 90. Use synthetic pages and clocks in CI. For signed-in checks, record only the relevant structural result. Keep personal identifiers and history out of reports and fixtures.
 
 ## Reminders and page layout
 

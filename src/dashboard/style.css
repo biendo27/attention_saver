@@ -5,7 +5,7 @@ body {
 }
 .attention-dashboard {
   --edge: clamp(12px, 1.45vw, 24px);
-  --panel-radius: 10px;
+  --panel-radius: 16px;
   --panel-blur: blur(24px) saturate(1.15);
   --top: clamp(6px, 1.1vh, 16px);
   --bottom: clamp(8px, 1.5vh, 20px);
@@ -34,6 +34,8 @@ body {
   position: relative;
   isolation: isolate;
   overflow: clip;
+  /* Keep white text readable while loading a photo or when decoding fails. */
+  background-color: #24433f;
   background-position: center;
   background-size: cover;
   color: var(--on-photo);
@@ -79,8 +81,8 @@ body {
     linear-gradient(to top, #000a, #0009 var(--footer-band), transparent max(175px, 22vh)),
     radial-gradient(
       ellipse var(--halo) max(60vh, 410px) at 50% 50%,
-      rgb(0 0 0 / var(--veil, 0.55)),
-      rgb(0 0 0 / var(--fade, 0.51)) 50%,
+      rgb(0 0 0 / var(--veil, 0.57)),
+      rgb(0 0 0 / var(--fade, 0.55)) 50%,
       transparent 92%
     );
 }

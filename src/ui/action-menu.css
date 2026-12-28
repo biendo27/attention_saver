@@ -8,15 +8,13 @@
   max-width: calc(100vw - 16px);
   max-height: calc(100dvh - 16px);
   border: 1px solid var(--ui-line);
-  border-radius: 16px;
+  border-radius: var(--ui-menu-radius);
   background: var(--ui-surface);
   color: var(--ui-text);
   text-shadow: none;
   font-size: var(--ui-body);
   line-height: 1.4;
-  box-shadow:
-    0 12px 36px #03151130,
-    0 2px 8px #02151012;
+  box-shadow: var(--ui-elevation);
 }
 .ad-menu p {
   margin: 7px 12px;
@@ -29,7 +27,7 @@
   width: 100%;
   padding: 8px 12px;
   text-align: start;
-  border-radius: 10px;
+  border-radius: calc(var(--ui-menu-radius) - 5px);
   gap: 12px;
   font-weight: 500;
   outline-offset: -2px;

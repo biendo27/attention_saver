@@ -27,6 +27,19 @@
 .ad-arc-track {
   opacity: 0.135;
 }
+/* Announce the timer on entry. Indicate its focus on the dial, never across the digits. */
+.ad-counter:focus-visible {
+  outline: none;
+}
+.ad-clock-face:has(.ad-counter:focus-visible) .ad-arc-track {
+  opacity: 0.36;
+}
+@media (forced-colors: active) {
+  .ad-clock-face:has(.ad-counter:focus-visible) .ad-arc-track {
+    opacity: 1;
+    stroke: Highlight;
+  }
+}
 .ad-arc-progress {
   opacity: 0.77;
 }

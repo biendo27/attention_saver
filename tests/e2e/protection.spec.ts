@@ -1,4 +1,5 @@
 import {
+  chooseVietnamese,
   openSettings,
   test,
   expect,
@@ -10,6 +11,7 @@ import {
   state,
   permission,
 } from './browser'
+import { seedProfile } from './profile-fixtures'
 import { facebook, facebookPages, expectLocked, player } from './facebook'
 import { originsFor } from '../../src/core/protocol'
 import { sites } from '../../src/feeds/catalog'
@@ -41,7 +43,7 @@ test('web.facebook.com hides both Reels shortcuts, keeps the composer and shows 
   await expect(page.getByRole('link', { name: 'Reels' })).toHaveCount(2)
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
@@ -159,7 +161,7 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   await setGoal(tab, goal, 'https://work.example/target')
   await protect(app)
   const popup = await open('popup.html')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await tab.bringToFront()
   await expect(button(tab, 'Làm ngay')).toBeVisible()
   await popup.close()
@@ -168,8 +170,10 @@ test('Vietnamese warning names the goal, preserves private fields and resumes th
   const ui = await accessible(page)
   await expect.poll(ui.names).toContain('Quay lại làm việc')
   const visible = (await ui.tree()).filter((n) => n.role?.value === 'StaticText').map((n) => n.name?.value)
-  expect(visible).toContain('Tỉnh con mẹ mày lại!')
-  expect(visible).toContain('Mày có 3 phút đứng chờ xem rác mà đéo có 3 phút bắt tay vào việc này à?')
+  expect(visible).toContain('Đáng 3 phút đời mày không?')
+  expect(visible).toContain(
+    'Chịu chờ 3 phút chỉ để xem video mà đéo dành nổi 3 phút cho việc này à? Quay lại làm ngay.',
+  )
   expect(visible).toContain(goal)
   await capture(page, 'gate-vi')
   expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain(goal)
@@ -255,9 +259,15 @@ test('group, profile, direct links, history, reinsertion and chat isolation', as
   await expectLocked(page)
   await page.evaluate(() => document.querySelector('attention-video-gate')!.remove())
   await expectLocked(page)
+  // Some versions need a native dialog around the closed shadow host.
+  await gate.evaluate((host) => host.closest('dialog')?.remove())
+  await expectLocked(page)
+  await expect(gate).toHaveCount(1)
+  await expect.poll(ui.seconds).toBeGreaterThan(0)
   for (const path of ['/messages/t/12', '/calls/21', '/search/posts/?q=abc']) {
     await go(path)
     await expect(gate).toHaveCount(0)
+    await expect(page.locator('dialog:modal')).toHaveCount(0)
     await expect(page.locator('video')).toHaveCSS('opacity', '1')
     await expect(page.locator('video')).toHaveJSProperty('muted', false)
   }
@@ -325,7 +335,7 @@ test('a late media source starts at three minutes, and a stale goal offers a saf
   await expect.poll(ui.seconds).toBeLessThan(180)
   // Reproduce an open page missing a change signal while its service worker was asleep.
   const old = await state(app.tab)
-  await app.tab.evaluate((data) => chrome.storage.local.set({ attention: data }), {
+  await seedProfile(app.tab, {
     ...old,
     revision: old.revision + 1,
     goal: { ...old.goal!, id: 'updated-goal', text: 'Latest priority' },
