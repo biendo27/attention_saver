@@ -1,6 +1,6 @@
 # Attention privacy policy
 
-Updated December 27, 2026
+Updated December 28, 2026
 
 Attention replaces Chrome’s new tab page with a place to choose a daily goal and run a focus session. You can also ask it to hide distracting feeds or measure time on sites you choose. You can use Attention without creating an account.
 
@@ -37,7 +37,7 @@ When a video opens in Facebook’s larger viewer, Attention checks the click, th
 
 ## Optional Insights
 
-**Tracking starts off on new installations and upgrades.** On builds that include Insights, you can choose all supported HTTP and HTTPS sites or enter selected domains. Both include subdomains. You can exclude domains. Chrome may grant broader access than the sites you measure. An exclusion prevents recording even when permission still exists. This choice is separate from feed filters and weather.
+**Tracking is off when you first install Attention or update from a version without Insights.** On builds that include Insights, you can choose all supported HTTP and HTTPS sites or enter selected domains. Both include subdomains. You can exclude domains. Chrome may grant broader access than the sites you measure. An exclusion prevents recording even when permission still exists. This choice is separate from feed filters and weather.
 
 **What is measured.** Chrome supplies tab, window and idle or lock status. On permitted pages Attention checks the address, visible page structure, navigation and video state to identify the current section or source. It compares an active goal’s work link locally to detect a return. Only the visible, selected tab in a focused window counts. Visible playback can count during inactivity. Locked screens, incognito windows, internal pages and background tabs are excluded. Measurements are estimates and gaps are possible.
 

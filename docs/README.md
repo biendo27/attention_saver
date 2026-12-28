@@ -74,7 +74,7 @@ Click the tab background first if Chrome’s address bar has focus. Most shortcu
 
 ## Review time in Chrome
 
-**Insights is off by default on new and upgraded installations.** On a build that includes Insights, click the new tab background and press **I**, or open **Insights** in the toolbar popup. You can use it with every feed filter off.
+**Insights is off when you first install Attention or update from a version without Insights.** On a build that includes Insights, click the new tab background and press **I**, or open **Insights** in the toolbar popup. You can use it with every feed filter off.
 
 1. Choose **All supported sites** or **Only sites I choose**. Enter domains without paths. Each domain includes its subdomains. An exclusion always wins. Chrome can still grant access to an excluded site as part of a broader permission.
 2. Enter a daily **Wasted** budget. The initial value is 30 minutes. Select **Enable tracking** to request site access and idle detection. Choose **Not now** to leave tracking off.
@@ -85,7 +85,7 @@ Only the visible tab in the focused Chrome window counts. Time pauses outside Ch
 
 ### Find and correct a visit
 
-**Overview** splits measured time into Valuable, Wasted, Neutral and Unclassified. The percentage uses all four groups. Select a total, a day or a source to open **Activity**.
+**Overview** splits measured time into Valuable, Wasted, Neutral and Unclassified. The percentage uses all four groups. Select a total, a day or a source to open **Activity**. If you opened the same video from different sources, **Saved page** shows one total labeled **Multiple sources**. Select it to see where each visit came from.
 
 Search by site, group, profile, channel or section, filter by group or select **During Focus**. Vietnamese searches work with or without accents. Expand a row to see the original and current label, the matching rule and the preceding visit when observed. You can correct the whole visit, add a private note, mark it unplanned, record a reason or skip the question. Activity can split a single visit into several rows, for example when Focus ends.
 
