@@ -73,8 +73,14 @@ export function QuoteLine({ inactive, language: l, quote, change, settings }: Pr
             “{quote.text}”{quote.author && <span dir="auto"> — {quote.author}</span>}
           </p>
         )}
-        <button disabled={!quote.hasNext} aria-busy={pending === 'next'} onClick={() => choose('next')}>
-          {m.next[l]} <ArrowRight />
+        <button
+          disabled={!quote.hasNext}
+          title={m.next[l]}
+          aria-label={m.next[l]}
+          aria-busy={pending === 'next'}
+          onClick={() => choose('next')}
+        >
+          <span>{m.next[l]}</span> <ArrowRight />
         </button>
         <label>
           <input

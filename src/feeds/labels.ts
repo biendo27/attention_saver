@@ -21,8 +21,8 @@ export const messages = {
   discardLabel: { en: 'Discard', vi: 'Bỏ thay đổi' },
   originals: { en: 'Built-in collection', vi: 'Bộ có sẵn' },
   collectionDetails: {
-    vi: 'Tab mới có 18 câu nhẹ nhàng. Lời nhắc trên bảng tin có chửi thề và thay đổi theo mục tiêu, thời gian tập trung và số lượt mở trong 10 phút.',
-    en: 'New tabs show 18 gentle quotes. Feed reminders use strong language and adapt to your goal, focus time and visits in the last 10 minutes.',
+    vi: 'Tab mới có 10 trích dẫn và 8 lời nhắc có chửi thề. Lời nhắc trên bảng tin có chửi thề và thay đổi theo mục tiêu, thời gian tập trung và số lượt mở trong 10 phút.',
+    en: 'New tabs show 10 quotations and 8 reminders with profanity. Feed reminders use strong language and adapt to your goal, focus time and visits in the last 10 minutes.',
   },
   shortcut: {
     en: 'On a filtered feed, press Alt + Q for quote options.',

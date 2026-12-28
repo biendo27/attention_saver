@@ -319,6 +319,7 @@ test('a new tab also avoids the last line seen after returning to an older tab',
 test('long personal lines stay compact until opened, and the whole quote can be read at narrow widths', async ({
   app: { tab },
 }) => {
+  await setGoal(tab, 'Finish the draft')
   const text = 'Viết tới cuối đoạn rồi mới mở trang khác. '.repeat(12).slice(0, 500).trim()
   const author = 'Đ'.repeat(120)
   const result = await tab.evaluate(
@@ -340,6 +341,7 @@ test('long personal lines stay compact until opened, and the whole quote can be 
   for (const [width, height] of [
     [1440, 900],
     [375, 812],
+    [360, 740],
     [320, 640],
   ]) {
     await tab.setViewportSize({ width, height })
@@ -354,6 +356,15 @@ test('long personal lines stay compact until opened, and the whole quote can be 
     expect(toolbar!.y).toBeGreaterThan(0)
     expect(toolbar!.x).toBeGreaterThan(0)
     expect(toolbar!.x + toolbar!.width).toBeLessThan(width)
+    if (width <= 375) {
+      const goal = await tab.getByRole('heading', { name: 'Finish the draft' }).boundingBox()
+      expect(toolbar!.y).toBeGreaterThan(goal!.y + goal!.height)
+      for (const name of ['Next quote', 'More options']) {
+        const action = await button(tab, name).boundingBox()
+        expect(action!.width).toBeGreaterThanOrEqual(44)
+        expect(action!.height).toBeGreaterThanOrEqual(44)
+      }
+    }
     expect(await full.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
     await full.focus()
     await tab.keyboard.press('End')
