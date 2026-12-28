@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
   <title>Attention privacy policy</title>
-  <meta name="description" content="What Attention for Chrome stores on your device, how optional feed filters and weather work, and how to manage your data.">
+  <meta name="description" content="What Attention for Chrome stores on your device, how optional Insights, feed filters and weather work, and how to manage your data.">
   <style>
     :root { color-scheme: light dark; --paper:#fafaf6; --ink:#263d36; --deep:#0c5146; --line:#d3dfd8; --soft:#e8f2ec; --muted:#50685e }
     @media(prefers-color-scheme:dark) {
@@ -17,8 +17,18 @@
     header { display:flex; align-items:center; gap:12px; padding:26px 0; border-bottom:1px solid var(--line); font-size:21px; letter-spacing:-.6px }
     header span { margin-left:auto; font-size:14px; letter-spacing:0; color:var(--muted) }
     main { display:grid; grid-template-columns:minmax(0,1fr) 185px; gap:clamp(42px,6vw,84px); margin:56px 0 96px }
-    nav { position:sticky; top:40px; align-self:start; font-size:15px; padding-left:20px; border-left:2px solid var(--line) }
-    nav a { display:block; margin-top:12px; text-decoration:none }
+    :focus-visible { outline:3px solid var(--deep); outline-offset:3px }
+    .skip { position:absolute; top:-100px; padding:10px 14px; background:var(--paper) }
+    .skip:focus { top:6px }
+    nav { grid-area:1/2; position:sticky; top:24px; align-self:start; font-size:15px; padding-left:18px; border-left:2px solid var(--line) }
+    nav summary { display:flex; justify-content:space-between; align-items:center; min-height:44px; cursor:pointer; font-weight:650; list-style:none }
+    nav summary::-webkit-details-marker { display:none }
+    nav summary::after { content:""; width:8px; height:8px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 5px 4px }
+    nav details[open] summary::after { transform:rotate(225deg); margin-block:4px 0 }
+    nav summary:hover { color:var(--deep); text-decoration:underline; text-underline-offset:3px }
+    nav a { display:flex; align-items:center; min-height:44px; text-decoration:none }
+    nav a:focus-visible { border-radius:6px }
+    @media(max-height:400px) { nav { position:static } }
     a { color:var(--deep); text-underline-offset:3px }
     a:hover { text-decoration:underline; text-decoration-thickness:2px }
     h1,h2 { letter-spacing:-.04em; text-wrap:balance; line-height:1.18; color:var(--deep) }
@@ -33,9 +43,16 @@
     th { background:var(--soft) }
     td:first-child { width:36%; font-weight:550 }
     code { font-size:.92em }
-    @media(max-width:820px) { main { display:block; margin:36px 0 60px } nav { display:none } }
+    @media(max-width:820px) {
+      header { padding-block:16px }
+      main { display:block; margin:18px 0 60px }
+      nav { position:static; padding:0 14px; margin-bottom:26px; border:0; border-radius:14px; background:var(--soft) }
+      nav div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 12px; padding-block:4px 10px; border-top:1px solid var(--line) }
+    }
     @media(max-width:550px) {
       body { font-size:16px }
+      nav { font-size:14px }
+      nav div { grid-template-columns:repeat(2,minmax(0,1fr)) }
       table,tbody,tr,td { display:block }
       thead { position:absolute; clip-path:inset(100%); width:1px; height:1px; overflow:hidden }
       td:first-child { width:auto; padding:12px 0 0; border:none; color:var(--deep) }
@@ -44,6 +61,7 @@
   </style>
 </head>
 <body id="top">
+  <a class="skip" href="#policy">Skip to the privacy policy</a>
   <header>
     <svg aria-hidden="true" viewBox="0 0 128 128" width="40" height="40">
       <rect width="128" height="128" rx="36" fill="#0c5146"/>
@@ -52,13 +70,26 @@
       <circle cx="64" cy="88" r="13" fill="#ffc450"/>
     </svg>
     <strong>Attention</strong>
-    <span>Chrome extension</span>
+    <span>Privacy policy</span>
   </header>
   <main>
-    <article>
+    <nav aria-label="On this page">
+      <details open>
+        <summary>On this page</summary>
+        <div>
+          <a href="#what-attention-keeps-on-your-device">Local data</a>
+          <a href="#what-happens-on-sites-you-choose">Site filters</a>
+          <a href="#optional-insights">Optional Insights</a>
+          <a href="#when-information-leaves-your-device">External services</a>
+          <a href="#your-choices">Your choices</a>
+          <a href="#contact">Contact</a>
+        </div>
+      </details>
+    </nav>
+    <article id="policy" tabindex="-1">
 <h1 id="attention-privacy-policy">Attention privacy policy</h1>
-<p>Updated December 24, 2026 · Attention 1.7.3</p>
-<p>Attention replaces Chrome’s new tab page with a place to choose a daily goal and run a focus session. You can also ask it to hide distracting feeds on selected sites. You can use Attention without creating an account.</p>
+<p>Updated December 28, 2026</p>
+<p>Attention replaces Chrome’s new tab page with a place to choose a daily goal and run a focus session. You can also ask it to hide distracting feeds or measure time on sites you choose. You can use Attention without creating an account.</p>
 <p><strong>Your workspace stays in your Chrome profile.</strong> The extension has no developer-operated server, analytics service or advertising integration. It does not sync your workspace between devices. Optional photo downloads, city lookup, weather, web search and opening links can contact other services as described below.</p>
 <h2 id="what-attention-keeps-on-your-device">What Attention keeps on your device</h2>
 <table>
@@ -87,36 +118,64 @@
 </tr>
 </tbody>
 </table>
+<p>Attention restricts the workspace to trusted extension pages and its background worker. On browsers without that storage control, it moves the workspace and hidden quote preferences to a private IndexedDB database in the extension. That database stays in use after a browser upgrade. It is separate from Insights. A change signal in extension session storage can contain a revision number and photo settings.</p>
 <p>If you enable <strong>Change photos by time of day</strong>, Attention saves up to 28 photos with their credits in local Cache Storage. It keeps the next check time and a photo availability marker in extension storage. Turning off the option or disabling background photos clears this cache.</p>
 <p>Attention also keeps temporary information in Chrome’s extension session storage. This includes tab and document identifiers, quote selections, feed visits by site, focus time used in reminders, and weather results keyed by city coordinates. A quote identifier can contain the text of a custom quote. When a new feed visit is counted, Attention uses the preceding ten minutes to decide whether to show a repeat-visit reminder.</p>
 <p>Turning off a filter or deleting a city can leave temporary entries until Chrome clears the session. Restarting Chrome or disabling, reloading or updating the extension clears <a href="https://developer.chrome.com/docs/extensions/reference/api/storage#storage_areas">session storage</a>.</p>
 <h2 id="what-happens-on-sites-you-choose">What happens on sites you choose</h2>
-<p>Filters start off. When you enable a site, Attention requests access to its supported addresses. Chrome may already have that permission. Attention uses the page address and structure to find feeds and navigation elements. On Facebook it also checks video sources, player identifiers, visibility and tab focus to keep the wait tied to the current video. This processing happens on your device. Attention does not request access to Chrome’s browsing history.</p>
+<p>Filters start off. When you enable a site, Attention requests access to its supported addresses. Chrome may already have that permission. Attention uses the page address and structure to find feeds and navigation elements. On Facebook it also checks video sources, player identifiers, visibility and tab focus to keep the wait tied to the current video. This processing happens on your device. Attention does not request Chrome’s history permission or import past visits. Optional Insights can create a new local activity record as described below.</p>
 <p>A reminder on a filtered page can show your goal, completion status, a quote and its author, time spent focusing or the number of recent visits. <strong>Anyone who can see the page can see that information.</strong> Avoid putting confidential text in a goal or quote you plan to display. The script that draws the reminder receives the information needed for that site, including a goal identifier. It does not receive your notes, task list, name, city, saved links or work URL. Choosing <strong>Back to work</strong> can open your work URL in that tab.</p>
-<p>Turn a site off in Attention to remove its permission. Pausing a feed keeps the permission and, on Facebook, keeps the video guard active.</p>
+<p>Turning off a filter removes its access unless another setting still needs it. Pausing a feed keeps the permission and, on Facebook, keeps the video guard active. When you open the popup on a permitted site, Attention can check the current page and its source to offer a rule. The popup can show the current group, profile or channel name from a verified heading or source link. On a direct Facebook group address, the popup can use the group ID or slug to find a saved rule while the page loads. The address alone cannot grant video access or identify the group in activity history.</p>
+<p><strong>Source names.</strong> For saved source rules, Attention can remember the verified name on this device when you open the popup or visit a matching page with tracking enabled. This setting starts on. Names stay separate from activity records. Removing the last rule for a source removes its learned name. Turn off <strong>Remember source names on this device</strong> in <strong>Insights → Settings → Rules</strong> to clear learned names and stop saving them. A name you enter stays with its rule until you clear it or remove the rule. Opening a saved source visits that site.</p>
+<p>When a video opens in Facebook’s larger viewer, Attention checks the click, the video link or player IDs, the poster or media source, and any source heading in the same tab. If the viewer has no heading, Attention can use matching player IDs and the video address to confirm the same clip. It can keep the verified source name in memory for that viewer’s popup. The comparison runs locally. Attention does not save the poster, media address or click coordinates. A Valuable rule for a verified Facebook source allows its videos by default and leaves feed filtering unchanged. You can change either control without enabling time measurement.</p>
+<h2 id="optional-insights">Optional Insights</h2>
+<p><strong>Tracking is off when you first install Attention or update from a version without Insights.</strong> On builds that include Insights, you can choose all supported HTTP and HTTPS sites or enter selected domains. Both include subdomains. You can exclude domains. Chrome may grant broader access than the sites you measure. An exclusion prevents recording even when permission still exists. This choice is separate from feed filters and weather.</p>
+<p><strong>What is measured.</strong> Chrome supplies tab, window and idle or lock status. On permitted pages Attention checks the address, visible page structure, navigation and video state to identify the current section or source. It compares an active goal’s work link locally to detect a return. Only the visible, selected tab in a focused window counts. Visible playback can count during inactivity. Locked screens, incognito windows, internal pages and background tabs are excluded. Measurements are estimates and gaps are possible.</p>
+<p><strong>Local history.</strong> Attention keeps the following records in this extension’s IndexedDB database in your Chrome profile. This history is separate from the focus timer and quote lists. Attention does not sync it, send it to an analytics provider or use a remote service to classify a page.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Record</th>
+<th>Contents and retention</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Detailed activity</td>
+<td>The latest 90 local calendar dates, including today. Records can include a domain, section, selected canonical paths and identifiers for groups, people, channels, posts or videos (including the source page of a verified video), times and time zone offsets, visit and Focus identifiers, matched work-link status, media state, original and edited labels, rule identifiers, reasons and notes you enter. Page titles, message text, arbitrary query strings and page contents are excluded.</td>
+</tr>
+<tr class="even">
+<td>Alerts and continuity</td>
+<td>Local checkpoints help resume after worker suspension. Alert records can include budget values, time reached, requests, Chrome acceptance, on-page display, clicks and observed returns. Alert details expire with detailed activity. A random session marker in Chrome session storage distinguishes restarts.</td>
+</tr>
+<tr class="odd">
+<td>Older activity</td>
+<td>At local day changes and when Attention next runs or reads history, older details are replaced with elapsed time by day, site and group. These totals remain until deleted. <strong>Domains still reveal browsing activity.</strong></td>
+</tr>
+<tr class="even">
+<td>Settings</td>
+<td>Selected and excluded domains, labels, categories, rules, budgets and reminder choices remain until you change or remove them. A saved rule can identify a site, group, profile, channel or page even after activity is deleted.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Who can see reminders.</strong> An on-page alert can show a budget name, elapsed time and threshold. Anyone looking at your screen can see it. You choose whether to grant the separate notification permission. System notifications omit site names, URLs, task text and time totals. At maximum intensity, they can include profanity and insults. They can appear on your lock screen or in your operating system’s notification history. Chrome accepting a notification does not tell Attention whether you saw it.</p>
+<p><strong>Your controls.</strong> Open <strong>Insights → Settings → Access</strong> to stop tracking. This preserves existing data. <strong>Release unused access</strong> can finish reducing a shared permission if a prior prompt or tab closed. Review permissions at <code>chrome://extensions/</code>. Removing required access stops measurement. If you also use filters or weather, Chrome may retain permission for them.</p>
+<p>In <strong>Export &amp; delete</strong>, remove a day, all activity for a site, or all activity. This covers related notes, totals and affected alerts. Stop tracking first to avoid new records. Export previews let you choose dates and a site. CSV and JSON reports can include domains, sections, dates, times, group, Focus and media status. They exclude reasons, notes, titles, source names, page URLs and identifiers. Reports leave extension storage when downloaded. Delete any copies separately.</p>
 <h2 id="when-information-leaves-your-device">When information leaves your device</h2>
 <ul>
 <li><strong>Optional backgrounds.</strong> Online photos are off by default. When enabled, Attention requests a shared catalog and images from <code>biendo27.github.io/attention_saver/photos/</code> on GitHub Pages. It checks daily and can retry after an interrupted download. GitHub receives your IP address, request times and requested file names. The requests omit cookies and referrer information. Attention does not send your goals, saved city or browsing history with these requests. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</li>
 <li><strong>City lookup.</strong> Selecting <strong>Find</strong> requests access to the city search service only. If allowed, Attention sends the search text to <code>geocoding-api.open-meteo.com</code>. This also happens when choosing a city for the sunrise and sunset theme with weather off. Once you choose a city, sunrise and sunset are calculated locally. Attention does not request GPS access.</li>
 <li><strong>Weather.</strong> Attention requests forecast access separately when you enable Weather with a saved city or choose a city with Weather on. If you decline, the city stays saved and Weather turns off. With your permission, Attention sends that city’s latitude and longitude to <code>api.open-meteo.com</code> to retrieve conditions. A visible new tab checks on display, on reconnect and every 30 minutes. It can reuse a result for 20 minutes. If a request fails, it can show an older result for the same city with its update time while access is granted. Turning off weather stops automatic forecast updates. It leaves the city and host permissions available for later use.</li>
 <li><strong>Provider records.</strong> Open-Meteo receives connection information such as your IP address. Its <a href="https://open-meteo.com/en/terms">free API privacy notice</a> says troubleshooting logs may include coordinates and are deleted after 90 days. Attention omits cookies and referrer information from its API requests.</li>
-<li><strong>Search and links.</strong> When you submit a web search, Attention passes the query to Chrome’s default search provider. Following a work link, quick link or credit opens the destination under that site’s own privacy policy. Opening a photo credit visits Unsplash or Wikimedia Commons. Displaying the bundled backgrounds, fonts and quotes requires no request to their sources.</li>
+<li><strong>Search and links.</strong> When you submit a web search, Attention passes the query to Chrome’s default search provider. Following a work link, quick link, saved activity page or credit opens the destination under that site’s own privacy policy. Opening a photo credit visits Unsplash or Wikimedia Commons. Displaying the bundled backgrounds, fonts and quotes requires no request to their sources.</li>
 <li><strong>This policy page.</strong> GitHub Pages serves this page and can log visitor IP addresses for security. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. The extension does not load this page in the background.</li>
 </ul>
 <h2 id="your-choices">Your choices</h2>
-<p>Upgrading from a version before 1.7 turns off filters and forecasts until you choose to enable them again. Your city and filter preferences remain on the device. Chrome can retain earlier permissions. You can review or revoke these permissions, including unused ones, under <strong>Details</strong> for Attention at <code>chrome://extensions/</code>. To remove all of Attention’s local extension data, uninstall it. Save anything you need first. Exported CSV files contain quote text and authors and stay wherever you saved them. Delete those files separately. Removing the extension cannot erase records held by sites or services you visited.</p>
+<p>Upgrading from a version before 1.7 turns off filters and forecasts until you choose to enable them again. Your city and filter preferences remain on the device. Chrome can retain earlier permissions. You can review or revoke these permissions, including unused ones, under <strong>Details</strong> for Attention at <code>chrome://extensions/</code>. To remove all of Attention’s local extension data, uninstall it. Save anything you need first. Exported quote CSV files contain quote text and authors and stay wherever you saved them. Delete those files separately. Removing the extension cannot erase records held by sites or services you visited.</p>
 <p>Attention’s use and transfer of information received from Google APIs will adhere to the <a href="https://developer.chrome.com/docs/webstore/program-policies/policies">Chrome Web Store User Data Policy</a>, including the Limited Use requirements. Attention does not sell your data or use it for advertising, profiling for credit decisions or lending.</p>
 <h2 id="contact">Contact</h2>
 <p>For private questions about a Chrome Web Store installation, use the developer contact on the Attention item page. For general questions, you can <a href="https://github.com/biendo27/attention_saver/issues">contact the maintainer through GitHub</a>. GitHub issues are public. Do not post private notes, installation links, account details or screenshots containing personal information.</p>
     </article>
-    <nav aria-label="On this page">
-      <strong>On this page</strong>
-      <a href="#what-attention-keeps-on-your-device">Local data</a>
-      <a href="#what-happens-on-sites-you-choose">Site filters</a>
-      <a href="#when-information-leaves-your-device">External services</a>
-      <a href="#your-choices">Your choices</a>
-      <a href="#contact">Contact</a>
-    </nav>
   </main>
 </body>
 </html>
