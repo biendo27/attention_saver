@@ -109,6 +109,17 @@ it('keeps search labels separate across posts, sections, sources and rule change
   expect(cleared[0]).toBe(cleared[1])
 })
 
+it('keeps an exact video nickname but omits the first source on mixed totals', () => {
+  const clip = new URL('https://web.facebook.com/reel/876543210')
+  const verified = identify(clip, group.value, url.pathname)
+  const direct = identify(clip)
+  const rule: Rule = { ...group, kind: 'page', value: verified.page!, id: 'clip', nickname: 'Học vẽ' }
+  const copy = labels('vi', { ...initialSettings, rules: [group, rule] }, { [group.value]: 'Design Lab' })
+  expect(copy.page(verified, true)).toBe('Học vẽ · Reel Facebook · Nhiều nguồn')
+  expect(copy.page(direct, true)).toBe(copy.page(verified, true))
+  expect(copy.page(verified)).toBe('Học vẽ · Reel Facebook')
+})
+
 it('disambiguates identical names independently of filtering or rule order', () => {
   const other = { ...group, value: 'group:432109876543210', id: 'other' }
   for (const rules of [

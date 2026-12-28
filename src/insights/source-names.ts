@@ -113,11 +113,13 @@ export function sourceNames(
     const { title, detail } = describe(r)
     return r.kind === 'site' ? title : title + ' · ' + detail
   }
-  function page(p: PageContext) {
+  function page(p: PageContext, multipleSources = false) {
     const namedPage =
       exact.size && p.page && exact.has(p.site + p.page)
         ? describe({ site: p.site, kind: 'page', value: p.page }).title
         : undefined
+    if (multipleSources)
+      return [namedPage, specific(p), t('Multiple sources', 'Nhiều nguồn')].filter(Boolean).join(' · ')
     const source = p.scope ? describe({ site: p.site, kind: 'scope', value: p.scope }) : undefined
     const name = namedPage || source?.title
     return name ? name + ' · ' + specific(p) : p.site + ' · ' + area(p.area)

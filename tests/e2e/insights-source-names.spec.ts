@@ -16,6 +16,7 @@ import { identify } from '../../src/insights/context'
 import { midnight, minute } from '../../src/insights/dates'
 import { exportRows } from '../../src/insights/export'
 import { policy } from '../../src/insights/rules'
+import type { PageContext, Segment, Settings } from '../../src/insights/types'
 
 const id = '123456789012345'
 const path = '/groups/' + id
@@ -36,6 +37,27 @@ function html(header = title, href = path) {
     href +
     '">Discussion</a></div><div role="feed"><article><h1>private article</h1></article></div></main>'
   )
+}
+
+function visits(settings: Settings, pages: PageContext[]): Segment[] {
+  const start = midnight(today) + 9 * 60 * minute
+  return pages.map((page, i) => {
+    const decision = policy(settings)(page).decision
+    return {
+      id: 'row' + i,
+      visit: 'visit' + i,
+      chain: 'test',
+      day: today,
+      offset: new Date(start).getTimezoneOffset(),
+      start: start + i * minute,
+      end: start + (i + 1) * minute,
+      decision,
+      original: decision,
+      page,
+      media: page.area === 'reels' ? 'playing' : 'none',
+      scopeVersion: settings.scopeVersion,
+    }
+  })
 }
 
 async function friendly(report: Page) {
@@ -68,26 +90,10 @@ test('saved group names survive a restart and are shared by Rules, Activity, ran
   const { tab, open, context, url } = app
   const { settings } = await enable(tab)
   const current = await save(tab, { ...settings, rules: [...settings.rules.slice(0, -1), group] })
-  const start = midnight(today) + 9 * 60 * minute
-  const rows = [path, path + '/posts/876543210'].map((address, i) => {
-    const page = identify(new URL(site + address), group.value)
-    const decision = policy(current.settings)(page).decision
-    return {
-      id: 'row' + i,
-      visit: 'visit' + i,
-      chain: 'test',
-      day: today,
-      offset: new Date(start).getTimezoneOffset(),
-      start: start + i * minute,
-      end: start + (i + 1) * minute,
-      decision,
-      original: decision,
-      page,
-      media: 'none' as const,
-      scopeVersion: 1,
-    }
-  })
-  await seed(tab, rows)
+  const pages = [path, path + '/posts/876543210'].map((address) =>
+    identify(new URL(site + address), group.value),
+  )
+  await seed(tab, visits(current.settings, pages))
   const activity = await open('newtab.html#insights/activity')
   const search = activity.getByLabel('Find a visit')
   await search.fill('unnamed group')
@@ -173,6 +179,51 @@ test('saved group names survive a restart and are shared by Rules, Activity, ran
   expect(removed.sourceNames).toEqual({})
   await restart(tab, url)
   expect((await status(tab)).sourceNames).toEqual({})
+})
+
+test('a saved Reel reached through two groups keeps one total without crediting the first group', async ({
+  app: { tab, open },
+}) => {
+  const { settings } = await enable(tab)
+  const source = { ...group, nickname: 'Design Lab' }
+  const other = { ...rule, nickname: 'Reading Club' }
+  const clip = new URL(site + '/reel/876543210')
+  const next = new URL(site + '/reel/876543211')
+  const named = new URL(site + '/reel/876543212')
+  const exact = { ...rule, id: 'clip', kind: 'page' as const, value: named.pathname, nickname: 'Tutorial' }
+  const current = await save(tab, { ...settings, rules: [source, other, exact] })
+  const pages = [
+    identify(clip, source.value, path),
+    identify(clip, other.value, '/groups/team'),
+    identify(next, source.value, path),
+    identify(named),
+    identify(named, source.value, path),
+  ]
+  expect(pages.map((page) => page.scope)).toEqual([
+    source.value,
+    other.value,
+    source.value,
+    undefined,
+    source.value,
+  ])
+  await seed(tab, visits(current.settings, pages))
+  const report = await open('newtab.html#insights/overview')
+  const ranking = report.locator('.ai-rank button')
+  await report.getByLabel('Rank by').selectOption('page')
+  await expect(ranking).toHaveCount(3)
+  await expect(ranking.filter({ hasText: 'Tutorial' })).toContainText(
+    'Tutorial · Facebook Reel · Multiple sources',
+  )
+  const combined = ranking.filter({ hasText: /^Facebook Reel/ })
+  await expect(combined).toContainText('Facebook Reel · Multiple sources')
+  await expect(combined).not.toContainText(/Design Lab|Reading Club/)
+  await expect(combined.locator('span').last()).toHaveText('2m')
+  await expect(ranking.last()).toContainText('Design Lab · Facebook Reel')
+  await friendly(report)
+  await combined.click()
+  await expect(report.locator('.ai-item')).toHaveCount(2)
+  for (const name of [source.nickname, other.nickname])
+    await expect(report.locator('.ai-item').filter({ hasText: name })).toHaveCount(1)
 })
 
 test('an old numeric rule is recoverable without leaking IDs, and name storage can be turned off', async ({

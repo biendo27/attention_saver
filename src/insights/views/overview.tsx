@@ -153,7 +153,8 @@ function Ranking() {
         {ranks.slice(0, limit).map((r) => {
           const s = r.rows[0]
           const detailed = key === 'visit' || key === 'page'
-          const name = detailed ? page(s.page) : r.name
+          const multipleSources = key === 'page' && r.rows.some((row) => row.page.scope !== s.page.scope)
+          const name = detailed ? page(s.page, multipleSources) : r.name
           const when = detailed
             ? (s.day === today ? t('Today', 'Hôm nay') : dates({ from: s.day, to: s.day })) +
               ' · ' +
