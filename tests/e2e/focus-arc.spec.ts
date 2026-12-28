@@ -1,4 +1,4 @@
-import { openSettings, button, expect, setGoal, state, test } from './browser'
+import { chooseVietnamese, openSettings, button, expect, setGoal, state, test } from './browser'
 import type { Page } from '@playwright/test'
 
 async function arcTime(tab: Page) {
@@ -23,9 +23,25 @@ test('the arc advances between seconds and tracks real elapsed time across pause
   await minutes.press('Enter')
   await expect.poll(async () => (await state(tab)).prefs.focusMinutes).toBe(1)
   await tab.keyboard.press('Escape')
+  // Simulate one long task between mounting the dial and its first paint.
+  // The browser must not add that delay to the rest of the countdown.
+  await tab.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const line = document.querySelector('main .ad-arc-progress')
+      if (!line?.getAnimations().some((a) => a.id === 'focus-progress')) return
+      observer.disconnect()
+      const start = performance.now()
+      while (performance.now() - start < 180) {
+        // Deliberately hold this frame in the isolated browser.
+      }
+      performance.measure('focus-mount-delay', { start })
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
   await button(tab, 'Start now').click()
   const path = tab.locator('main .ad-arc-progress')
   await expect(path).toHaveCount(1)
+  expect(await tab.evaluate(() => performance.getEntriesByName('focus-mount-delay'))).toHaveLength(1)
   const id = (await state(tab)).timer!.id
   async function matchesClock() {
     const timer = (await state(tab)).timer!
@@ -89,6 +105,24 @@ test('the arc advances between seconds and tracks real elapsed time across pause
   await tab.emulateMedia({ reducedMotion: 'no-preference' })
   await expect.poll(async () => (await arcTime(tab)).running).toBe(1)
   await matchesClock()
+
+  // On wake, the wall clock can jump even when the tab never became hidden.
+  // Only the test page's Date changes. Its animation timeline keeps running.
+  const timer = (await state(tab)).timer!
+  await tab.evaluate(() => {
+    const wall = Date.now
+    Date.now = () => wall() + 30_000
+  })
+  await expect
+    .poll(
+      async () => {
+        const sample = await arcTime(tab)
+        const left = (1 - sample.progress) * timer.durationMs
+        return Math.abs(left - (timer.remainingMs - (sample.time - timer.startedAt!)))
+      },
+      { intervals: [50] },
+    )
+    .toBeLessThan(100)
 })
 
 test('the open arc frames the remaining time, priority and pause control across sizes and languages', async ({
@@ -103,7 +137,7 @@ test('the open arc frames the remaining time, priority and pause control across 
   const popup = await open('popup.html')
   for (const vi of [false, true]) {
     if (vi) {
-      await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+      await chooseVietnamese(popup)
       await tab.bringToFront()
       await expect(button(tab, 'Tạm dừng')).toBeVisible()
     }

@@ -1,3 +1,4 @@
+import { Select } from '../ui/select'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { DashboardProps, Preferences } from '../core/contracts'
 import type { Commands } from './helpers'
@@ -7,12 +8,15 @@ import { CityPicker, SavedCity } from './weather'
 
 type Props = Commands & Pick<DashboardProps, 'findCities'> & { prefs: Preferences }
 type Field = 'name' | 'focusMinutes' | 'breakMinutes'
+const fitsContent = globalThis.CSS?.supports?.('field-sizing: content')
 
 function PreferenceField({ field, prefs, t, run }: Omit<Props, 'findCities'> & { field: Field }) {
   const max = field === 'focusMinutes' ? 180 : 60
   const number = field !== 'name'
   const [draft, setDraft] = useState<string | null>(null)
   const value = draft ?? String(prefs[field])
+  // Chrome 120 uses a fixed intrinsic input width even for a two-letter name.
+  const width = number || fitsContent ? undefined : `calc(${(value || t('optional')).length * 1.25}ch + 2rem)`
   const [invalid, setInvalid] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
@@ -46,6 +50,8 @@ function PreferenceField({ field, prefs, t, run }: Omit<Props, 'findCities'> & {
         ref={input}
         name={field}
         type={number ? 'number' : 'text'}
+        placeholder={number ? undefined : t('optional')}
+        style={{ width }}
         maxLength={number ? undefined : 60}
         min={number ? 1 : undefined}
         max={number ? max : undefined}
@@ -82,7 +88,6 @@ function WeatherSwitch({ prefs, t, run, close }: Omit<Props, 'findCities'> & { c
   const [denied, setDenied] = useState(false)
   return (
     <div className="ad-location">
-      <p id={notice}>{t('forecastNotice')}</p>
       <label className="ad-switch">
         <input
           type="checkbox"
@@ -101,6 +106,7 @@ function WeatherSwitch({ prefs, t, run, close }: Omit<Props, 'findCities'> & { c
         />
         {t(close ? 'showOnTab' : 'showWeather')}
       </label>
+      <p id={notice}>{t('forecastNotice')}</p>
       {denied && !prefs.showWeather && <p role="alert">{t('forecastDenied')}</p>}
     </div>
   )
@@ -163,14 +169,14 @@ export function WeatherOptions({ prefs, findCities, t, run, close }: Props & { c
       {close && <WeatherSwitch {...{ prefs, t, run, close }} />}
       <div className="ad-line ad-units">
         <h3>{t(close ? 'temperatureUnit' : 'showWeather')}</h3>
-        <select
+        <Select
           aria-label={t('temperatureUnit')}
           value={prefs.celsius ? 'C' : 'F'}
           onChange={(e) => run({ type: 'preferences', patch: { celsius: e.target.value === 'C' } })}
         >
           <option value="C">°C</option>
           <option value="F">°F</option>
-        </select>
+        </Select>
       </div>
       {(close || prefs.theme !== 'sun') && (
         <CityPicker {...{ t, run, findCities, city: prefs.city, showWeather: prefs.showWeather }} />

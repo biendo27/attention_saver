@@ -1,3 +1,4 @@
+import { Select } from '../ui/select'
 import { useState } from 'react'
 import { ChevronDown, Sunrise, Sunset } from 'lucide-react'
 import type { DashboardProps, Preferences } from '../core/contracts'
@@ -56,7 +57,7 @@ export function ThemeSettings(props: Props) {
     <>
       <label className="ad-pref">
         {t('theme')}
-        <select
+        <Select
           value={prefs.theme}
           onChange={(e) =>
             run({ type: 'preferences', patch: { theme: e.target.value as Preferences['theme'] } })
@@ -67,7 +68,7 @@ export function ThemeSettings(props: Props) {
               {t(mode)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {prefs.theme === 'sun' && <SolarLocation {...props} />}
     </>

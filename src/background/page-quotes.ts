@@ -1,3 +1,4 @@
+import { writeProfile } from './app-storage'
 import { record } from '../core/state-validation'
 import type { AppState, DisplayQuote, QuoteChoice } from '../core/contracts'
 import { customKey, drawQuote, quotePool, type Entry } from '../feeds/quotes'
@@ -142,7 +143,7 @@ export async function pageQuote(
     else hidden.delete(selected.key)
     changed = true
   }
-  if (changed) await chrome.storage.local.set({ quoteVisibility: { version: 1, hidden: [...hidden] } })
+  if (changed) await writeProfile({ quoteVisibility: { version: 1, hidden: [...hidden] } })
   if (!siteId && !state.prefs.showQuote) return { quote: null, hiddenQuotes: hidden.size, changed }
   const active = source.filter((q) => !hidden.has(q.key))
   // Disabling a line leaves it readable in this document until the user

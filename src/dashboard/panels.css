@@ -8,12 +8,18 @@
   backdrop-filter: var(--panel-blur, blur(24px) saturate(1.15));
   border: 0;
   color: var(--ui-text);
-  box-shadow: 0 12px 36px #0003;
+  box-shadow:
+    var(--ui-elevation),
+    inset 0 0 0 1px var(--ui-line);
   border-radius: var(--panel-radius, 10px);
+}
+.ad-dialog.ad-wide {
+  background: var(--ui-surface);
+  backdrop-filter: none;
 }
 .ad-dialog:not(.ad-wide) {
   --panel-inset: 8px;
-  --panel-row: 7px;
+  --panel-row: 9px;
   --panel-type: 16px;
   --ui-radius: var(--panel-row);
   --floor: calc(var(--bottom) + 58px);
@@ -58,7 +64,7 @@
 .ad-dialog:not(.ad-wide) .ad-bar h2 {
   font-size: 20px;
   letter-spacing: -0.022em;
-  font-weight: 540;
+  font-weight: 620;
 }
 .ad-dialog:not(.ad-wide) :is(button, .ad-input) {
   border-radius: var(--panel-row);
@@ -85,7 +91,8 @@
   outline-offset: -2px;
 }
 .ad-hub-bar button[aria-pressed='true'] {
-  color: var(--ui-text);
+  color: var(--ui-accent);
+  font-weight: 620;
   background: var(--ui-active);
 }
 .ad-dialog[data-panel='tools'] .ad-body {
@@ -147,8 +154,8 @@
   color: var(--ui-accent);
 }
 .ad-body .ad-input:has(:focus-visible) {
-  background: var(--ui-subtle);
-  box-shadow: inset 0 -1px var(--ui-control);
+  background: var(--ui-field);
+  box-shadow: inset 0 0 0 1.5px var(--ui-switch);
 }
 .ad-body .ad-input {
   transition:
@@ -163,6 +170,9 @@
 }
 .ad-body .ad-option > svg:first-child {
   color: var(--ui-muted);
+}
+.ad-body .ad-option:is(:hover, :focus-visible) > svg:first-child {
+  color: var(--ui-switch);
 }
 .ad-dialog[data-panel='settings'] .ad-body {
   gap: 0;
@@ -187,15 +197,24 @@
 }
 .ad-dialog .ad-pref > input[name],
 .ad-dialog .ad-pref > select {
-  field-sizing: content;
   justify-self: end;
+  width: min(100%, 158px);
+  max-width: 100%;
+  margin: 0;
+}
+.ad-dialog .ad-pref > input[name] {
+  field-sizing: content;
   width: auto;
   min-width: var(--ui-touch);
-  max-width: 100%;
-  border-color: transparent;
-  margin: 0;
-  padding: 4px 10px;
-  min-height: 34px;
+  background: var(--ui-field);
+  border-color: var(--ui-field-line);
+  padding: 8px 10px;
+}
+.ad-dialog .ad-pref > input[type='number'] {
+  width: min(100%, 68px);
+}
+.ad-pref + .ad-pref {
+  margin-top: var(--panel-inset);
 }
 .ad-pref input:not(:focus) {
   text-overflow: ellipsis;
@@ -210,13 +229,6 @@
 }
 .ad-dialog .ad-pref input[aria-invalid='true'] {
   border-color: var(--ui-danger);
-}
-.ad-dialog .ad-pref > select {
-  padding-inline: 8px 6px;
-}
-.ad-pref option {
-  background: var(--ui-surface);
-  color: var(--ui-text);
 }
 .ad-solar {
   margin-block: 4px;
@@ -372,14 +384,16 @@
 .ad-shortcuts dd {
   margin-left: 8px;
 }
-.ad-shortcuts kbd {
+.ad-shortcuts kbd,
+.ad-option kbd {
   background: var(--ui-subtle);
+  box-shadow: inset 0 -1px 0 var(--ui-line);
   border-radius: 5px;
   display: inline-block;
   min-width: 26px;
   text-align: center;
   padding: 3px 7px;
-  color: var(--ui-text);
+  color: var(--ui-muted);
 }
 .ad-dialog[data-panel='stats'] .ad-body {
   gap: 0;

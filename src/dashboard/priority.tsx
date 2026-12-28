@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   SquareCheck,
   Plus,
+  Play,
   Scan,
   Pencil,
   Square,
@@ -210,6 +211,7 @@ export function Priority(props: EditorProps & { session: ReturnType<typeof useSe
           </div>
           {!goal.done && firstSession(state) && (
             <button className="ad-mini" disabled={pending} onClick={start}>
+              <Play fill="currentColor" aria-hidden />
               {t('begin')} {state.prefs.focusMinutes} {t('minuteUnit')}
             </button>
           )}

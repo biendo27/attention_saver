@@ -2,6 +2,8 @@
 
 Set one daily goal on your Chrome new tab. Choose **Start now** to start a focus timer. On YouTube, you can hide home recommendations while keeping the Subscriptions menu. Feed filters are optional.
 
+On builds with [Insights](docs/README.md#review-time-in-chrome), press **I** on a new tab to choose which sites to measure and set a daily budget. Tracking starts off. Activity stays in this Chrome profile. [Review the data kept on your device](docs/privacy.md#optional-insights) before turning it on.
+
 [View in Chrome Web Store](https://chromewebstore.google.com/detail/attention/daoccffdkcpoiofdcknpkjcefjgofgpn) · [See how it works](https://biendo27.github.io/attention_saver/focus/) · [Install locally](#try-it-locally) · [User guide](docs/README.md) · [Privacy](https://biendo27.github.io/attention_saver/) · [Support](https://github.com/biendo27/attention_saver/issues)
 
 The Store listing is rated **Mature** and may require Google sign-in. Already using a local copy? [Back up your data before switching](docs/README.md#switch-to-a-different-extension-id).

@@ -96,7 +96,7 @@ export interface DashboardProps {
   hiddenQuotes: number
   changeQuote: (command: QuoteChoice | 'restore') => Promise<void>
   feedSettings: import('react').ReactNode
-  initialPanel?: 'feeds' | 'settings' | 'quotes'
+  initialPanel?: 'insights' | 'feeds' | 'settings' | 'quotes'
   // Weather helpers handle optional browser grants and requests to Open-Meteo.
   findCities: (query: string) => Promise<City[]>
   getWeather: (

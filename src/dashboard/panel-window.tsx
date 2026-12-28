@@ -33,7 +33,7 @@ export function PanelWindow({ panel, parent, show, onBack, t, children }: Props)
   return (
     <dialog
       ref={dialog}
-      className={'ad-dialog ' + (wide ? 'ad-wide' : '')}
+      className={'ad-dialog ' + (wide || panel === 'insights' ? 'ad-wide' : '')}
       data-panel={panel}
       data-edge={panel === 'weather' || (panel === 'stats' && !parent) ? 'top-right' : 'left'}
       aria-label={t(panel)}

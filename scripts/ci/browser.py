@@ -8,6 +8,7 @@ from pathlib import Path
 
 # Median seconds from five successful jobs. Unknown files force full coverage.
 WEIGHTS = {
+    'video-unlock': 184, 'video-handoff': 55,  # Inline countdown and scoped player transitions.
     'media-source': 186, 'video-time': 186, 'lifecycle': 82, 'readability': 42,
     'site-cards': 40, 'sites': 30, 'quotes': 26, 'feed-placement': 22,
     'protection': 18, 'dashboard': 12, 'theme': 12, 'tools': 12, 'daily-goal': 10,

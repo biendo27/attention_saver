@@ -1,4 +1,4 @@
-import { button, openSettings, capture, expect, setGoal, state, test } from './browser'
+import { chooseVietnamese, button, openSettings, capture, expect, setGoal, state, test } from './browser'
 
 test('the clock reveals only its own format toggle and the greeting edits in place', async ({
   app: { tab, open },
@@ -34,7 +34,7 @@ test('the clock reveals only its own format toggle and the greeting edits in pla
   await expect(greeting).toContainText(', Minh.')
   expect((await state(tab)).goal?.text).toBe('Write the first page')
   const popup = await open('popup.html')
-  await popup.getByRole('combobox', { name: 'Language' }).selectOption('vi')
+  await chooseVietnamese(popup)
   await popup.close()
   await tab.bringToFront()
   await tab.setViewportSize({ width: 375, height: 812 })

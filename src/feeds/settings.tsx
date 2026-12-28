@@ -1,3 +1,4 @@
+import { Select } from '../ui/select'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, LockKeyhole } from 'lucide-react'
 import type { FeedSettingsProps, SitePreference, SiteTheme } from '../core/contracts'
@@ -33,13 +34,13 @@ function Pause({
     </>
   ) : (
     <>
-      <select aria-label={m.duration[l]} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+      <Select aria-label={m.duration[l]} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
         {[5, 15, 30, 60].map((n) => (
           <option key={n} value={n}>
             {n} {m.minute[l]}
           </option>
         ))}
-      </select>
+      </Select>
       <button type="button" onClick={() => save({ snoozedUntil: Date.now() + minutes * 60000 })}>
         {m.pause[l]}
       </button>
@@ -138,13 +139,13 @@ export function FeedSettings({ state, dispatch, toggleSite }: FeedSettingsProps)
         <div className="af-row af-theme">
           <label>
             {m.theme[l]}
-            <select value={prefs.theme} onChange={(e) => save({ theme: e.target.value as SiteTheme })}>
+            <Select value={prefs.theme} onChange={(e) => save({ theme: e.target.value as SiteTheme })}>
               {(['system', 'light', 'dark'] as const).map((k) => (
                 <option value={k} key={k}>
                   {m[k][l]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         {prefs.enabled && (

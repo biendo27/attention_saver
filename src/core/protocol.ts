@@ -1,3 +1,4 @@
+import type { Control, PageContext } from '../insights/types'
 import type {
   Action,
   AppState,
@@ -16,18 +17,21 @@ export const weatherOrigins = [lookupOrigin, forecastOrigin]
 export const originsFor = (site: SiteInfo) => site.hosts.map((host) => 'https://' + host + '/*')
 
 export type SiteSnapshot = Omit<FeedView, 'returnToWork' | 'retryLabel' | 'changeQuote'> & {
+  contextRules?: boolean
+  protection?: { page: PageContext; feed: Control; guard: Control }
   goalId: string | null
   revision: number
 }
 
 // Only the response to an extension page contains the local application state.
-export const uiVersion = 1
+export const uiVersion = 2
 export type UiView = AppState & {
   uiVersion: typeof uiVersion
   displayedQuote?: DisplayQuote | null
   hiddenQuotes?: number
 }
 export type PopupView = Pick<AppState, 'schemaVersion' | 'revision' | 'language'> & {
+  uiVersion: typeof uiVersion
   theme: SiteTheme
   nextTheme?: number
   sites: Record<string, Pick<SitePreference, 'enabled' | 'snoozedUntil'>>
@@ -40,8 +44,8 @@ export type UiMessage =
   | { kind: 'change'; action: Action }
   | { kind: 'tab-quote'; command: QuoteChoice | 'restore'; expected?: string }
 export type SiteMessage =
-  | { kind: 'site-view'; card: boolean; visit?: number }
-  | { kind: 'site-quote'; command: SiteQuoteChoice; expected?: string }
+  | { kind: 'site-view'; card: boolean; visit?: number; page?: PageContext }
+  | { kind: 'site-quote'; command: SiteQuoteChoice; expected?: string; page?: PageContext }
   | { kind: 'work'; requestId: string; goalId: string | null }
 export type SiteSignal =
   { kind: 'attention-refresh' } | { kind: 'attention-detach' } | { kind: 'attention-activated' }
@@ -53,7 +57,7 @@ function isPopupView(data: UiView | PopupView | SiteSnapshot | null): data is Po
 
 export async function sendPopup(message: UiMessage): Promise<PopupView> {
   const data = await exchange(message)
-  if (!isPopupView(data)) throw Error(reloadMessage)
+  if (!isPopupView(data) || data.uiVersion !== uiVersion) throw Error(reloadMessage)
   return data
 }
 

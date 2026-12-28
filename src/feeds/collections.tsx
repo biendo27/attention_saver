@@ -1,8 +1,9 @@
-import { memo, useCallback, useRef, useState } from 'react'
-import { Download, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
+import { Download, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { ActionMenu } from '../ui/action-menu'
 import { isConflict } from '../core/protocol'
 import type { Action, Quote, Dispatch, Language, QuoteList, Quotes } from '../core/contracts'
+import { QuoteRows, type QuoteRowsHandle, type Update } from './quote-rows'
 import { messages as m } from './labels'
 import { exportQuotes, importQuotes } from './quotes'
 
@@ -21,48 +22,6 @@ function row(quote: Quote = { text: '', author: '' }) {
   return { ...quote, key: ++nextKey }
 }
 type Draft = Omit<QuoteList, 'quotes'> & { quotes: ReturnType<typeof row>[]; previous: QuoteList | null }
-type Update = (index: number, quote: Quote | null) => void
-
-const QuoteRow = memo(function QuoteRow({
-  q,
-  i,
-  l,
-  update,
-}: {
-  q: Quote
-  i: number
-  l: Language
-  update: Update
-}) {
-  return (
-    <div className="af-row">
-      <textarea
-        aria-label={m.quote[l] + ' ' + (i + 1)}
-        placeholder={m.quote[l]}
-        maxLength={500}
-        value={q.text}
-        onChange={(e) => update(i, { ...q, text: e.target.value })}
-      />
-      <input
-        type="text"
-        aria-label={m.author[l] + ' ' + (i + 1)}
-        placeholder={m.author[l]}
-        maxLength={120}
-        value={q.author}
-        onChange={(e) => update(i, { ...q, author: e.target.value })}
-      />
-      <button
-        type="button"
-        aria-label={m.remove[l] + ' ' + (i + 1)}
-        title={m.remove[l]}
-        onClick={() => update(i, null)}
-      >
-        <X />
-      </button>
-    </div>
-  )
-})
-
 export function useQuoteEditor() {
   const [error, setError] = useState<'invalid' | 'limit' | 'error' | 'conflict' | null>(null)
   const [busy, setBusy] = useState(false)
@@ -143,6 +102,7 @@ export function Collections({
   hiddenQuotes?: number
   restore?: () => Promise<void>
 }) {
+  const rows = useRef<QuoteRowsHandle>(null)
   const upload = useRef<HTMLInputElement>(null)
   const others = quotes.lists.filter((list) => list.id !== draft?.id)
   const available = 2000 - others.reduce((n, list) => n + list.quotes.length, 0)
@@ -164,12 +124,13 @@ export function Collections({
     setError(null)
     try {
       if (file.size > 6000000) throw new Error('size')
-      const items = [
-        ...draft.quotes.filter((q) => q.text.trim() || q.author.trim()),
-        ...importQuotes(await file.text()).map(row),
-      ]
+      const kept = draft.quotes.filter((q) => q.text.trim() || q.author.trim())
+      const items = [...kept, ...importQuotes(await file.text()).map(row)]
       if (items.length > available) setError('limit')
-      else edit({ ...draft, quotes: items })
+      else {
+        edit({ ...draft, quotes: items })
+        rows.current?.reveal(kept.length)
+      }
     } catch {
       setError('invalid')
     } finally {
@@ -211,20 +172,14 @@ export function Collections({
               </button>
             </div>
           )}
-          <div className="af-items">
-            {draft.quotes.map((q, i) => (
-              <QuoteRow key={q.key} q={q} i={i} l={l} update={update} />
-            ))}
-          </div>
+          <QuoteRows ref={rows} quotes={draft.quotes} l={l} update={update} />
           <div className="af-row af-add">
             <button
               type="button"
               disabled={draft.quotes.length >= available}
               onClick={() => {
                 edit({ ...draft, quotes: [...draft.quotes, row()] })
-                requestAnimationFrame(() =>
-                  document.querySelector<HTMLTextAreaElement>('.af-items > div:last-child textarea')?.focus(),
-                )
+                rows.current?.reveal(draft.quotes.length)
               }}
             >
               <Plus />

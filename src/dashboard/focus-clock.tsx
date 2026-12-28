@@ -8,9 +8,15 @@ import { countdown, elapsed } from './helpers'
 // exactly the same fraction, regardless of the rendered size.
 const arc = 'M62.114 337.886 A195 195 0 1 1 337.886 337.886'
 
+// Web Animations uses the document timeline, while saved timers use wall time.
+function timelineStart(startedAt: number) {
+  return performance.now() - Math.max(0, Date.now() - startedAt)
+}
+
 export function FocusClock({ timer }: { timer: Timer }) {
   const now = useCountdownTime(timer)
   const path = useRef<SVGPathElement>(null)
+  const sweep = useRef<Animation | null>(null)
   const digits = useRef<HTMLDivElement>(null)
   const clock = countdown(timer, now)
   const previous = useRef(clock)
@@ -21,32 +27,52 @@ export function FocusClock({ timer }: { timer: Timer }) {
     if (startedAt === null) return
     const line = path.current!
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    let sweep: Animation | undefined
     // The saved timer is authoritative. A resumed or restored tab jumps
     // straight to its correct position without replaying the elapsed arc.
     function sync() {
-      sweep?.cancel()
-      if (document.hidden || reduced.matches) return
-      const left = Math.max(0, remainingMs - Math.max(0, Date.now() - startedAt!))
-      if (!left) return
-      sweep = line.animate([{ strokeDashoffset: String(left / durationMs) }, { strokeDashoffset: '0' }], {
-        id: 'focus-progress',
-        duration: left,
-        easing: 'linear',
-        fill: 'forwards',
-      })
+      sweep.current?.cancel()
+      sweep.current = null
+      if (document.hidden || startedAt === null) return
+      if (reduced.matches || Date.now() >= startedAt + remainingMs) {
+        // Until the next digit update, display the exact frame we stopped on.
+        const left = Math.max(0, remainingMs - Math.max(0, Date.now() - startedAt))
+        line.setAttribute('stroke-dashoffset', String(left / durationMs))
+        return
+      }
+      sweep.current = line.animate(
+        [{ strokeDashoffset: String(remainingMs / durationMs) }, { strokeDashoffset: '0' }],
+        {
+          id: 'focus-progress',
+          duration: remainingMs,
+          easing: 'linear',
+          fill: 'both',
+        },
+      )
+      // An automatic start waits for the first paint. Anchor the animation
+      // to the instant we sampled the timer, even if that frame is late.
+      sweep.current.startTime = timelineStart(startedAt)
     }
     sync()
     reduced.addEventListener('change', sync)
     document.addEventListener('visibilitychange', sync)
     window.addEventListener('pageshow', sync)
     return () => {
-      sweep?.cancel()
+      sweep.current?.cancel()
+      sweep.current = null
       reduced.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
       window.removeEventListener('pageshow', sync)
     }
   }, [timer.id, durationMs, remainingMs, startedAt])
+
+  // Sleep can advance wall time without advancing the document timeline.
+  // Check on the existing digit tick, without a second timer or a frame loop.
+  useLayoutEffect(() => {
+    const animation = sweep.current
+    if (!animation || startedAt === null) return
+    const start = timelineStart(startedAt)
+    if (Math.abs(Number(animation.startTime) - start) > 100) animation.startTime = start
+  }, [now, startedAt])
 
   useLayoutEffect(() => {
     const last = previous.current
