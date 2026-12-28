@@ -6,17 +6,17 @@ import { identify } from '../../src/insights/context'
 import { dayKey, midnight, hour } from '../../src/insights/dates'
 import { initialSettings, policy } from '../../src/insights/rules'
 import { tick, type Cursor } from '../../src/insights/tracker'
-import type { Segment } from '../../src/insights/types'
+import type { Sample, Segment } from '../../src/insights/types'
 
 const now = midnight('2026-01-10') + hour
 const url = 'https://www.facebook.com/'
 const page = identify(new URL(url))
 const settings = { ...initialSettings, enabled: true, notifications: false }
-const sample = {
+const sample: Sample = {
   document: 'page',
   navigation: '1',
   tab: 2,
-  media: 'none' as const,
+  media: 'none',
   scopeVersion: 0,
   page,
   decision: policy(settings)(page).decision,
@@ -31,18 +31,21 @@ function browser(cursor?: Cursor) {
   const connect = event(),
     focus = event(),
     remove = event(),
+    update = event(),
     idle = event()
   const probe = vi.fn(async () => ({ ...sample, visible: true }))
   const queryState = vi.fn(async () => 'active')
+  const tab = { id: 2, url, status: 'complete', pendingUrl: '' }
+  const current = { ...tab, active: true, windowId: 1 }
   vi.stubGlobal('chrome', {
     runtime: { onConnect: connect, id: 'test', getURL: (file: string) => 'chrome-extension://test/' + file },
     tabs: {
-      query: async () => [{ id: 2, url }],
-      get: async () => ({ active: true, url, windowId: 1 }),
+      query: async () => [tab],
+      get: async () => current,
       sendMessage: probe,
       onRemoved: remove,
       onActivated: event(),
-      onUpdated: event(),
+      onUpdated: update,
     },
     windows: {
       getLastFocused: async () => ({ focused: true, id: 1 }),
@@ -89,10 +92,13 @@ function browser(cursor?: Cursor) {
     worker,
     writes,
     queryState,
+    tab,
+    current,
     probe,
     flush,
     connect: connect.addListener.mock.calls[0][0],
     focus: focus.addListener.mock.calls[0][0],
+    update: update.addListener.mock.calls[0][0],
     remove: remove.addListener.mock.calls[0][0],
     idle: idle.addListener.mock.calls[0][0],
   }
@@ -176,6 +182,110 @@ it('marks unexpected foreground errors once per date and resumes without filling
   expect(app.worker.checkpoint.cursor).toBeUndefined()
   expect(app.worker.checkpoint.gaps).toEqual([dayKey(now)])
   expect(app.writes).toMatchObject([{ start: now + 1000, end: now + 2000 }])
+})
+
+for (const started of [false, true]) {
+  it.each(['rejection', 'timeout'])(
+    `marks a missing reply from a loaded foreground page on %s (existing visit: ${started})`,
+    async (failure) => {
+      const app = browser()
+      if (started) {
+        await app.flush()
+        vi.setSystemTime(now + 1500)
+      }
+      if (failure === 'timeout') app.probe.mockImplementationOnce(() => new Promise(() => {}))
+      else app.probe.mockRejectedValueOnce(new Error('No page response'))
+      if (started) app.focus(1)
+      await vi.advanceTimersByTimeAsync(1000)
+      await app.flush()
+      expect(app.worker.checkpoint.cursor).toBeUndefined()
+      expect(app.worker.checkpoint.gaps).toEqual([dayKey(now)])
+      if (started) expect(app.writes).toMatchObject([{ start: now, end: now + 1500 }])
+      else expect(app.writes).toEqual([])
+      vi.setSystemTime(now + 5000)
+      app.focus(1)
+      await app.flush()
+      expect(app.worker.checkpoint.cursor?.tail.start).toBe(now + 5000)
+      expect(app.writes).toHaveLength(started ? 1 : 0)
+    },
+  )
+}
+
+it.each(['loading', 'pending', 'navigation', 'redirect', 'reload', 'switch', 'idle', 'locked'])(
+  'does not flag a missing page reply during %s',
+  async (reason) => {
+    const app = browser()
+    if (reason === 'loading') app.tab.status = 'loading'
+    if (reason === 'pending') app.tab.pendingUrl = url + 'next'
+    if (reason === 'navigation') app.current.pendingUrl = url + 'next'
+    if (reason === 'redirect') app.current.url = url + 'next'
+    if (reason === 'reload') app.current.status = 'loading'
+    if (reason === 'switch') app.current.active = false
+    if (reason === 'idle' || reason === 'locked') app.queryState.mockResolvedValueOnce(reason)
+    app.probe.mockRejectedValueOnce(new Error('No page response'))
+    await app.flush()
+    expect(app.worker.checkpoint.cursor).toBeUndefined()
+    expect(app.worker.checkpoint.gaps ?? []).toEqual([])
+    expect(app.worker.ledger.record).not.toHaveBeenCalled()
+  },
+)
+
+it.each(['playing', 'locked', 'other tab', 'other site', 'other area', 'guard'])(
+  'flags only interrupted foreground playback when idle (%s)',
+  async (scenario) => {
+    const app = browser()
+    app.probe.mockResolvedValueOnce({
+      ...sample,
+      media: scenario === 'guard' ? 'guard' : 'playing',
+      visible: true,
+    })
+    await app.flush()
+    expect(app.worker.checkpoint.cursor).toBeDefined()
+    if (scenario === 'other tab') app.tab.id = app.current.id = 3
+    if (scenario === 'other site') app.tab.url = app.current.url = 'https://www.youtube.com/'
+    if (scenario === 'other area') app.tab.url = app.current.url = url + 'reel/123/'
+    vi.setSystemTime(now + 1000)
+    app.queryState.mockResolvedValueOnce(scenario === 'locked' ? 'locked' : 'idle')
+    app.probe.mockImplementationOnce(() => new Promise(() => {}))
+    app.focus(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    await app.flush()
+    expect(app.worker.checkpoint.cursor).toBeUndefined()
+    expect(app.worker.checkpoint.gaps).toEqual(scenario === 'playing' ? [dayKey(now)] : [])
+    expect(app.writes).toMatchObject([{ start: now, end: now + 1000 }])
+  },
+)
+
+it('checks an unobserved foreground tab when loading finishes without a page signal', async () => {
+  const app = browser()
+  app.tab.status = 'loading'
+  app.probe.mockRejectedValueOnce(new Error('Not ready'))
+  await app.flush()
+  expect(app.worker.checkpoint.gaps ?? []).toEqual([])
+  app.tab.status = 'complete'
+  app.probe.mockRejectedValueOnce(new Error('No observer'))
+  app.update(2, { status: 'complete' }, app.current)
+  await app.flush()
+  expect(app.worker.checkpoint.gaps).toEqual([dayKey(now)])
+  expect(app.writes).toEqual([])
+})
+
+it('avoids an extra probe when an active visit has already started or a background tab finishes', async () => {
+  const app = browser()
+  await app.flush()
+  expect(app.worker.checkpoint.cursor).toBeDefined()
+  app.probe.mockClear()
+  app.update(2, { status: 'complete' }, app.current)
+  await app.flush()
+  expect(app.probe).not.toHaveBeenCalled()
+  app.focus(-1)
+  await app.flush()
+  expect(app.worker.checkpoint.cursor).toBeUndefined()
+  app.update(3, { status: 'complete' }, { ...app.current, active: false, id: 3 })
+  app.update(4, { status: 'complete' }, { ...app.current, incognito: true, id: 4 })
+  app.update(5, { status: 'complete' }, { ...app.current, url: undefined, id: 5 })
+  await app.flush()
+  expect(app.probe).not.toHaveBeenCalled()
 })
 
 it('does not flag intentional inactivity as an observation error', async () => {

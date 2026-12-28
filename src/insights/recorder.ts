@@ -162,10 +162,17 @@ export class Recorder {
     await this.ready(eventTime)
     // Inactivity returns undefined. An unexpected browser error leaves the
     // date incomplete even when no visit has started yet.
+    const old = this.checkpoint.cursor
     const observation = stop
       ? undefined
-      : await observe(this.settings, state, eventTime, this.savedSources, this.sourceNames).catch(() => null)
-    const old = this.checkpoint.cursor
+      : await observe(
+          this.settings,
+          state,
+          eventTime,
+          this.savedSources,
+          this.sourceNames,
+          old?.sample,
+        ).catch(() => null)
     const failed = observation === null
     if (!old && !observation && (!failed || this.checkpoint.gaps?.includes(dayKey(eventTime)))) return
     // A worker stop keeps session storage. A browser restart or extension

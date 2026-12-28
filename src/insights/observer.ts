@@ -8,6 +8,10 @@ import { address } from './source-address'
 import { displayName, type SourceNames } from './source-names'
 import { access } from './access'
 
+function loaded(tab: chrome.tabs.Tab) {
+  return tab.status === 'complete' && !tab.pendingUrl
+}
+
 export async function foreground(
   settings: Settings,
   tracking = true,
@@ -52,9 +56,9 @@ export async function foreground(
   )
     return
   const page = identify(url, observation?.page?.scope, observation?.page?.via)
-  // An existing tab can outlive its content script during an extension
-  // reload. Only the toolbar can still address a direct group rule.
-  if (!observation && (tracking || page.area !== 'group')) return
+  // A script can be absent during navigation. Recheck a missing reply
+  // only on a loaded page. The toolbar can still edit a direct group rule.
+  if (!observation && (tracking ? !loaded(tab) : page.area !== 'group')) return
   if (observation && !samePage(page, observation.page)) return
   // A blur, switch or lock queued while Chrome resolves these calls must
   // still be able to close this observation at the time of the event.
@@ -67,6 +71,7 @@ export async function foreground(
   if (focused.id !== window.id || (tracking && !focused.focused) || focused.state === 'minimized') return
   if (!current?.active || current.discarded || current.url !== url.href || current.windowId !== window.id)
     return
+  if (tracking && !observation && !loaded(current)) return
   const sourceName = label && page.verified && page.scope ? displayName(observation?.sourceName) : undefined
   return { page, observation, tab: tab.id, url, observedAt, idle, sourceName }
 }
@@ -76,11 +81,23 @@ export async function observe(
   now: number,
   saved?: Set<string>,
   names?: SourceNames,
+  previous?: Sample,
 ) {
   if (!settings.enabled || !(await access(settings)) || !chrome.idle) return
   const current = await foreground(settings, true, saved, names)
-  if (!current?.observation) return
+  if (!current) return
   const { observation, page, tab, url, observedAt, idle } = current
+  // Missing evidence can interrupt even passive playback. Use the last
+  // observation only to flag uncertainty, never to extend a visit.
+  if (!observation) {
+    const interrupted =
+      idle === 'idle' &&
+      previous?.tab === tab &&
+      previous.media === 'playing' &&
+      previous.page.site === page.site &&
+      previous.page.area === page.area
+    return idle === 'active' || interrupted ? null : undefined
+  }
   if (!idle || idle === 'locked' || (idle === 'idle' && observation.media !== 'playing')) return
   const timer = state.timer
   const focus =
