@@ -152,6 +152,40 @@ it('reopening the toolbar or turning off tracking cancels pending observations',
   expect(app.worker.checkpoint.cursor).toBeUndefined()
 })
 
+it('marks unexpected foreground errors once per date and resumes without filling in missing time', async () => {
+  const app = browser()
+  app.queryState.mockRejectedValueOnce(new Error('Idle status unavailable'))
+  await app.flush()
+  expect(app.worker.checkpoint.gaps).toEqual([dayKey(now)])
+  expect(app.worker.checkpoint.cursor).toBeUndefined()
+  expect(app.writes).toEqual([])
+  app.queryState.mockRejectedValueOnce(new Error('Idle status unavailable'))
+  vi.setSystemTime(now + 500)
+  app.focus(1)
+  await app.flush()
+  expect(app.worker.ledger.record).toHaveBeenCalledTimes(1)
+  vi.setSystemTime(now + 1000)
+  app.focus(1)
+  await app.flush()
+  expect(app.worker.checkpoint.cursor?.tail.start).toBe(now + 1000)
+  expect(app.writes).toEqual([])
+  vi.setSystemTime(now + 2000)
+  app.queryState.mockRejectedValueOnce(new Error('Idle status unavailable'))
+  app.focus(1)
+  await app.flush()
+  expect(app.worker.checkpoint.cursor).toBeUndefined()
+  expect(app.worker.checkpoint.gaps).toEqual([dayKey(now)])
+  expect(app.writes).toMatchObject([{ start: now + 1000, end: now + 2000 }])
+})
+
+it('does not flag intentional inactivity as an observation error', async () => {
+  const app = browser()
+  app.queryState.mockResolvedValueOnce('idle')
+  await app.flush()
+  expect(app.worker.checkpoint.cursor).toBeUndefined()
+  expect(app.worker.ledger.record).not.toHaveBeenCalled()
+})
+
 it('a transient blur before foreground verification cannot create a phantom visit', async () => {
   const app = browser()
   app.probe.mockImplementationOnce(async () => {

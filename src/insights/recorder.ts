@@ -160,13 +160,14 @@ export class Recorder {
     if (!time) return this.delay()
     const { now: eventTime, rollback } = time
     await this.ready(eventTime)
+    // Inactivity returns undefined. An unexpected browser error leaves the
+    // date incomplete even when no visit has started yet.
     const observation = stop
       ? undefined
-      : await observe(this.settings, state, eventTime, this.savedSources, this.sourceNames).catch(
-          () => undefined,
-        )
+      : await observe(this.settings, state, eventTime, this.savedSources, this.sourceNames).catch(() => null)
     const old = this.checkpoint.cursor
-    if (!old && !observation) return
+    const failed = observation === null
+    if (!old && !observation && (!failed || this.checkpoint.gaps?.includes(dayKey(eventTime)))) return
     // A worker stop keeps session storage. A browser restart or extension
     // reload clears it, so even an early blur cannot extend a previous session.
     const disconnected = rollback || (!!old && (!this.session || old.session !== this.session))
@@ -177,7 +178,7 @@ export class Recorder {
       restarting,
       observation?.observedAt,
     )
-    if (disconnected) step.gap = true
+    if (disconnected || failed) step.gap = true
     const now = step.cursor?.at ?? eventTime
     if (old && old.at === now && step.cursor?.tail === old.tail && !restarting) return this.delay()
     if (step.cursor) {
