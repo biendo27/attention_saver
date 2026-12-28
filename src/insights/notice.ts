@@ -7,10 +7,16 @@ export function showNotice(
   const vi = view.language === 'vi'
   const host = document.createElement('attention-insight')
   host.popover = 'manual'
+  const message = document.createElement('section')
+  message.setAttribute('role', 'group')
+  message.ariaLabel = vi ? 'Nội dung lời nhắc' : 'Reminder text'
+  const messageSize = new ResizeObserver(() => {
+    message.tabIndex = message.scrollHeight > message.clientHeight ? 0 : -1
+  })
   // A modal can open or be removed while the same notice is visible.
   // Reparent it without sending a second alert or taking keyboard focus.
   const layers = new MutationObserver((records) => {
-    if (!host.isConnected && !host.parentElement) return layers.disconnect()
+    if (!host.isConnected && !host.parentElement) return remove()
     if (
       !host.isConnected ||
       records.some(
@@ -25,6 +31,7 @@ export function showNotice(
   })
   const remove = () => {
     layers.disconnect()
+    messageSize.disconnect()
     host.remove()
   }
   const root = host.attachShadow({ mode: 'closed' })
@@ -34,7 +41,12 @@ export function showNotice(
  aside{width:368px;max-width:100%;max-height:min(85vh,520px);overflow:auto;box-sizing:border-box;
     border-radius:19px;background:#172e28;color:#fff;box-shadow:0 10px 50px #0006;
     font:500 14px/1.5 system-ui,sans-serif;padding:16px 18px 18px;overflow-wrap:anywhere;text-align:left;color-scheme:dark}
+ aside:not([hidden]){display:flex;flex-direction:column}
  header,footer{display:flex;gap:8px;align-items:center;justify-content:space-between}
+ header,p,footer,small{flex:none}
+ section{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ section:has(> :not(:empty)){min-height:1.5em}
+ section:has(> div:not(:empty)){min-height:3.5em}
  header{font-size:13px;color:#c1e1d7;margin:-8px -9px 4px 0}header span{flex:1}
  strong{font-size:21px;letter-spacing:-.45px;line-height:1.26;display:block;text-wrap:balance}
  :host(:not([data-native-player])) :is(strong,div,p){cursor:pointer}
@@ -42,24 +54,31 @@ export function showNotice(
  div{margin-top:8px;color:#ecf4f0;font-size:15px;line-height:1.45;text-wrap:pretty}
  div:empty{display:none}
  p{margin:10px 0 14px;font-variant-numeric:tabular-nums;color:#ffdb92;font-size:15px;font-weight:650}
- footer{flex-wrap:wrap;position:sticky;bottom:-18px;background:#172e28;box-shadow:0 0 0 6px #172e28}
+ footer{align-items:stretch}
  @media (max-width:390px),(max-height:400px){
    aside{padding:12px 14px 14px;max-height:calc(100dvh - 32px)}
    header{margin-bottom:0;font-size:12px}
    strong{font-size:19px}
    div{margin-top:6px;font-size:14px;line-height:1.42}
    p{margin:8px 0 10px;font-size:14px}
-   footer{bottom:-14px}
  }
  @media (max-width:340px){
    :host{right:8px!important;max-width:calc(100vw - 16px)!important}
    aside{padding-inline:12px}
+   strong{font-size:18px}
+ }
+ @media (max-height:250px){
+   :host{bottom:8px!important}
+   aside{max-height:calc(100dvh - 16px);padding-block:10px}
+   p{margin-block:6px}
  }
  small,:host([data-native-player]) button,:host([data-native-player]) footer{display:none}
  :host([data-native-player]) small{display:block}
  button{border:0;color:inherit;background:transparent;padding:10px 8px;min-height:44px;cursor:pointer;font:600 13px/1.35 system-ui;border-radius:10px}
  header button{font-size:22px;padding:0;min-width:44px}button:hover{background:#ffffff18}
- footer button:first-child{color:#14372b;background:#99e4c2;padding:12px 14px}button:focus-visible{outline:3px solid #ffcf65;outline-offset:2px}`
+ footer button{flex:1;min-width:0;padding-inline:4px;text-wrap:balance}
+ footer button:first-child{color:#14372b;background:#99e4c2}
+ :is(section,button):focus-visible{outline:3px solid #ffcf65;outline-offset:2px}`
   const aside = document.createElement('aside')
   aside.lang = view.language
   aside.setAttribute('aria-label', 'Attention Insights')
@@ -124,7 +143,11 @@ export function showNotice(
   )
   const hint = document.createElement('small')
   hint.textContent = vi ? 'Thoát toàn màn hình để chọn hành động.' : 'Exit fullscreen for actions.'
-  aside.append(header, headline, detail, fact, footer, hint)
+  // In a short window only the message scrolls. Keep the measured time
+  // and both actions together, including with wide system fonts.
+  message.append(headline, detail)
+  for (const part of [message, headline, detail]) messageSize.observe(part)
+  aside.append(header, message, fact, footer, hint)
   root.append(style, aside)
   placeNotice(host)
   if (host.isConnected)

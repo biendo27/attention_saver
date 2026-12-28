@@ -591,12 +591,32 @@ test('Vietnamese budget alert keeps the time and both actions visible in a short
   await expect(page.locator('attention-insight')).toBeVisible({ timeout: 13000 })
   const ax = await accessible(page)
   await expect.poll(ax.names).toContain('Xem bằng chứng')
-  const work = await ax.point('Quay lại làm việc')
-  const evidence = await ax.point('Xem bằng chứng')
-  const time = await ax.point('', 'status')
-  expect(evidence.y).toBe(work.y)
-  expect(time.y).toBeLessThan(work.y - 32)
-  expect(work.y).toBeLessThanOrEqual(278)
+  for (const [width, height] of [
+    [320, 300],
+    [280, 260],
+    [240, 220],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const work = await ax.point('Quay lại làm việc')
+    const evidence = await ax.point('Xem bằng chứng')
+    const time = await ax.point('', 'status')
+    expect(work.x).toBeLessThan(evidence.x)
+    expect(evidence.y).toBe(work.y)
+    expect(time.y).toBeLessThan(work.y - 32)
+    expect(work.y).toBeLessThanOrEqual(height - 22)
+  }
+  await expect
+    .poll(async () =>
+      (await ax.tree())
+        .find((node) => node.name?.value === 'Nội dung lời nhắc')
+        ?.properties?.some((property) => property.name === 'focusable' && property.value.value),
+    )
+    .toBe(true)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  const headline = await ax.point('', 'strong')
+  await page.keyboard.press('End')
+  await expect.poll(async () => (await ax.point('', 'strong')).y).toBeLessThan(headline.y)
   await ax.click('Đóng')
   await expect(page.locator('attention-insight')).toHaveCount(0)
 })
