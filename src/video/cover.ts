@@ -4,18 +4,18 @@ import { brandLabel } from '../ui/brand'
 import style from './cover.css?inline'
 
 const warning = {
-  title: { vi: 'Tỉnh con mẹ mày lại!', en: 'Wake the fuck up!' },
+  title: { vi: 'Đáng 3 phút đời mày không?', en: 'Worth 3 minutes of your life?' },
   active: {
-    vi: 'Mày có 3 phút đứng chờ xem rác mà đéo có 3 phút bắt tay vào việc này à?',
-    en: 'You can wait 3 minutes for this shit but can’t give this task 3 fucking minutes?',
+    vi: 'Chịu chờ 3 phút chỉ để xem video mà đéo dành nổi 3 phút cho việc này à? Quay lại làm ngay.',
+    en: 'You’ll wait 3 minutes for a video. Can’t spare 3 damn minutes for this goal? Get back to it now.',
   },
   empty: {
-    vi: 'Việc hôm nay còn đéo chọn nổi mà mày đã sẵn sàng chờ 3 phút để xem rác à?',
-    en: 'You’ve got 3 minutes for this crap but haven’t picked one damn thing to do today?',
+    vi: 'Định đem 3 phút cuộc đời đổi lấy quyền xem video khi còn chưa chọn mục tiêu à? Chọn mẹ một việc. Làm ngay.',
+    en: 'Trade 3 minutes of your life for a video before you’ve even picked a goal? Pick one damn task. Start it.',
   },
   done: {
-    vi: 'Xong một việc là mày đem cả buổi còn lại cúng mẹ cho thuật toán à?',
-    en: 'One task done. Now you’re handing the rest of your day to a fucking algorithm?',
+    vi: 'Việc xong rồi. Mày cần nghỉ hay cần ngồi chờ 3 phút để xem tiếp? Tắt mẹ video. Đứng dậy nghỉ.',
+    en: 'Task done. Need a break or a 3-minute wait for another video? Close the damn thing. Take a real break.',
   },
 } satisfies Record<string, Labels>
 
