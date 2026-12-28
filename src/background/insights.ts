@@ -75,7 +75,16 @@ export class InsightsWorker extends Recorder {
     })
     chrome.tabs.onActivated.addListener(() => sample())
     chrome.tabs.onUpdated.addListener((id, info, tab) => {
-      if (info.url || info.discarded || info.status === 'loading') sample(false, tab.active ? undefined : id)
+      if (info.url || info.discarded || info.status === 'loading') {
+        sample(false, tab.active ? undefined : id)
+      } else if (info.status === 'complete' && tab.active && tab.url && !tab.incognito) {
+        // A missing observer sends no heartbeat after navigation. Let queued
+        // samples finish before deciding if this tab still needs a check.
+        if (!this.first && !this.settings.enabled) return
+        this.recordSafely(async () => {
+          if (!this.checkpoint.cursor) await this.capture(this.state, Date.now())
+        })
+      }
     })
     chrome.tabs.onRemoved.addListener((id) => sample(true, id))
     chrome.windows.onFocusChanged.addListener((id) => sample(id === chrome.windows.WINDOW_ID_NONE))

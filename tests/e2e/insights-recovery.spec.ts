@@ -1,6 +1,49 @@
 import { test, expect, button, accessible, nativeKeys, protect } from './browser'
 import { facebook, facebookPages, expectLocked } from './facebook'
-import { enable, grant, ledger, restart, save, status, site } from './insights-support'
+import { enable, grant, ledger, restart, save, status, site, today } from './insights-support'
+
+test('a foreground page without an observer is flagged only after it finishes loading', async ({
+  app: { tab, context },
+}) => {
+  await enable(tab)
+  // Keep the grant but make this document unable to send a first heartbeat.
+  await tab.evaluate(() => chrome.scripting.unregisterContentScripts({ ids: ['insights-observer'] }))
+  const page = await context.newPage()
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  await page.route(site + '/**', async (route) => {
+    if (route.request().url() === site + '/style.css') {
+      await pending
+      return route.fulfill({ contentType: 'text/css', body: 'main { display: block }' })
+    }
+    return route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><link rel="stylesheet" href="/style.css"><main>Page</main>',
+    })
+  })
+  await page.bringToFront()
+  const stylesheet = page.waitForRequest(site + '/style.css')
+  try {
+    await page.goto(site + '/groups/team/', { waitUntil: 'commit' })
+    await stylesheet
+    await expect
+      .poll(() =>
+        tab.evaluate(async () => {
+          const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
+          return [active?.status, active?.url]
+        }),
+      )
+      .toEqual(['loading', site + '/groups/team/'])
+    expect((await status(tab)).gaps).toEqual([])
+  } finally {
+    finish()
+  }
+  await page.waitForLoadState('load')
+  await expect.poll(async () => (await status(tab)).gaps).toEqual([today])
+  expect((await ledger(tab)).segments).toEqual([])
+})
 
 test('a rejected tab creation can be retried exactly once without replaying the notification', async ({
   app,

@@ -31,6 +31,7 @@ function browser(cursor?: Cursor) {
   const connect = event(),
     focus = event(),
     remove = event(),
+    update = event(),
     idle = event()
   const probe = vi.fn(async () => ({ ...sample, visible: true }))
   const queryState = vi.fn(async () => 'active')
@@ -44,7 +45,7 @@ function browser(cursor?: Cursor) {
       sendMessage: probe,
       onRemoved: remove,
       onActivated: event(),
-      onUpdated: event(),
+      onUpdated: update,
     },
     windows: {
       getLastFocused: async () => ({ focused: true, id: 1 }),
@@ -97,6 +98,7 @@ function browser(cursor?: Cursor) {
     flush,
     connect: connect.addListener.mock.calls[0][0],
     focus: focus.addListener.mock.calls[0][0],
+    update: update.addListener.mock.calls[0][0],
     remove: remove.addListener.mock.calls[0][0],
     idle: idle.addListener.mock.calls[0][0],
   }
@@ -253,6 +255,38 @@ it.each(['playing', 'locked', 'other tab', 'other site', 'other area', 'guard'])
     expect(app.writes).toMatchObject([{ start: now, end: now + 1000 }])
   },
 )
+
+it('checks an unobserved foreground tab when loading finishes without a page signal', async () => {
+  const app = browser()
+  app.tab.status = 'loading'
+  app.probe.mockRejectedValueOnce(new Error('Not ready'))
+  await app.flush()
+  expect(app.worker.checkpoint.gaps ?? []).toEqual([])
+  app.tab.status = 'complete'
+  app.probe.mockRejectedValueOnce(new Error('No observer'))
+  app.update(2, { status: 'complete' }, app.current)
+  await app.flush()
+  expect(app.worker.checkpoint.gaps).toEqual([dayKey(now)])
+  expect(app.writes).toEqual([])
+})
+
+it('avoids an extra probe when an active visit has already started or a background tab finishes', async () => {
+  const app = browser()
+  await app.flush()
+  expect(app.worker.checkpoint.cursor).toBeDefined()
+  app.probe.mockClear()
+  app.update(2, { status: 'complete' }, app.current)
+  await app.flush()
+  expect(app.probe).not.toHaveBeenCalled()
+  app.focus(-1)
+  await app.flush()
+  expect(app.worker.checkpoint.cursor).toBeUndefined()
+  app.update(3, { status: 'complete' }, { ...app.current, active: false, id: 3 })
+  app.update(4, { status: 'complete' }, { ...app.current, incognito: true, id: 4 })
+  app.update(5, { status: 'complete' }, { ...app.current, url: undefined, id: 5 })
+  await app.flush()
+  expect(app.probe).not.toHaveBeenCalled()
+})
 
 it('does not flag intentional inactivity as an observation error', async () => {
   const app = browser()
