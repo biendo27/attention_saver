@@ -45,7 +45,7 @@ function context(path: string, proof?: string, extra: Rule[] = []): PopupContext
 it('keeps the direct edit address separate from effective permissions and history', () => {
   const pending = context('/groups/TeaM/?ref=private#anchor')
   expect(pending).toMatchObject({
-    group: 'team',
+    target: { scope: 'group:team', path: '/groups/team' },
     rule: group,
     savedCategory: 'valuable',
     category: 'wasted',
@@ -72,12 +72,11 @@ it('keeps the direct edit address separate from effective permissions and histor
     '/groups/team/permalink/17',
     '/groups/team%2Fother',
     '/groups/team//',
-    '/profile.php?id=5',
     '/reel/42',
     'https://web.facebook.com.example/groups/team',
   ]) {
     const other = context(path)
-    expect(other.group, path).toBeUndefined()
+    expect(other.target, path).toBeUndefined()
     expect(other.rule, path).not.toEqual(group)
     expect(samePopupLocation(pending, other), path).toBe(false)
   }
@@ -150,4 +149,61 @@ it('shows the specific YouTube video rule and previews the inherited channel lab
   expect(current.inheritedFrom).toBe('scope')
   expect(current.category).toBe('neutral')
   expect(current.savedCategory).toBe(current.category)
+})
+
+it.each([
+  ['/Design.Lab/?ref=private#anchor', 'profile:design.lab', '/design.lab'],
+  ['/profile.php?id=42&ref=private', 'profile:42', '/profile.php?id=42'],
+])('allows only a category edit at a direct Facebook source %s before verification', (url, scope, path) => {
+  const pending = context(url)
+  expect(unknownSource(pending)).toBe(false)
+  expect(pending.target).toEqual({ scope, path })
+  expect(pending.page).toEqual({ site: 'facebook.com', area: 'profile', verified: false })
+  expect(JSON.stringify(pending)).not.toMatch(/private|anchor/)
+  expect(pending.selector).toEqual({ site: 'facebook.com', kind: 'scope', value: scope })
+  const change: Rule = {
+    ...pending.selector,
+    id: 'source',
+    category: 'valuable',
+    guard: 'inherit',
+    feed: 'inherit',
+  }
+  const active = context(path, scope)
+  for (const [current, draft] of [
+    [pending, pending],
+    [active, pending],
+    [pending, active],
+  ]) {
+    expect(canEditRule(current, draft, change, [])).toBe(true)
+    expect(canEditRule(current, draft, { ...change, guard: 'off' }, [])).toBe(false)
+    expect(canEditRule(current, draft, { ...change, feed: 'off' }, [])).toBe(false)
+    expect(canEditRule(current, draft, { ...change, nickname: 'Wrong' }, [])).toBe(false)
+  }
+  const saved = context(url, undefined, [change])
+  expect(saved).toMatchObject({
+    rule: change,
+    savedCategory: 'valuable',
+    category: 'wasted',
+    guard: 'inherit',
+  })
+  expect(saved.inheritedCategory).toBeUndefined()
+  expect(context(url, scope, [change])).toMatchObject({ category: 'valuable', guard: 'off' })
+  for (const other of ['/another', '/groups/design.lab', '/42', '/profile.php?id=43'])
+    expect(canEditRule(context(other), pending, change, [])).toBe(false)
+})
+
+it('does not offer a pending source editor for ambiguous or indirect Facebook routes', () => {
+  for (const path of [
+    '/design//',
+    '/design/posts/42',
+    '/profile.php?id=2&id=3',
+    '/profile.php?id=abc',
+    '/photo.php?id=2',
+    '/other.PHP',
+    '/watch',
+    '/groups/team//',
+    '/groups/team/user/2',
+    '/reel/42',
+  ])
+    expect(context(path).target, path).toBeUndefined()
 })

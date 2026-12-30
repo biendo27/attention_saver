@@ -42,7 +42,7 @@ const kinds: Record<Rule['kind'], Pair> = {
   site: ['Site', 'Tên miền'],
   area: ['Section', 'Khu vực'],
   page: ['Exact page', 'Trang cụ thể'],
-  scope: ['Group, profile or channel', 'Nhóm, trang cá nhân hoặc kênh'],
+  scope: ['Group, Page, profile or channel', 'Nhóm, Trang, hồ sơ hoặc kênh'],
 }
 export function labels(
   language: Language,
