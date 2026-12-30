@@ -49,7 +49,13 @@ export function watchActiveVideo(signal: AbortSignal, change: () => void) {
     }
   >()
   let active: Active | undefined
-  let frame = 0
+  // Wait for the page to resolve layout before reading player geometry.
+  // An animation frame can still force Facebook's preloaded backgrounds
+  // to resolve in the extension's isolated world.
+  const layout = new IntersectionObserver(() => {
+    layout.disconnect()
+    if (!signal.aborted) sample()
+  })
 
   function set(next?: Active) {
     const previous = active
@@ -66,7 +72,6 @@ export function watchActiveVideo(signal: AbortSignal, change: () => void) {
     change()
   }
   function sample() {
-    frame = 0
     const url = new URL(location.href)
     const route = identify(url)
     if (document.hidden || (!['feed', 'videos', 'reels'].includes(route.area) && !facebookClip(url)))
@@ -102,7 +107,7 @@ export function watchActiveVideo(signal: AbortSignal, change: () => void) {
     set({ page, video, sourceName, root })
   }
   function schedule() {
-    if (!frame && !signal.aborted) frame = requestAnimationFrame(sample)
+    if (!signal.aborted && document.documentElement) layout.observe(document.documentElement)
   }
   function navigate() {
     if (
@@ -189,7 +194,7 @@ export function watchActiveVideo(signal: AbortSignal, change: () => void) {
     'abort',
     () => {
       observer.disconnect()
-      cancelAnimationFrame(frame)
+      layout.disconnect()
     },
     { once: true },
   )
