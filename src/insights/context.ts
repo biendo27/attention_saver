@@ -159,6 +159,7 @@ export function identify(url: URL, proof?: string, via?: string, clipId?: string
         return {
           site,
           area: feed ? 'feed' : reels ? 'reels' : 'videos',
+          ...(path === '/' ? { page: '/' } : {}),
           ...(reels && second ? { page: '/reel/' + clipId } : {}),
           scope: proof,
           clip: clipId,

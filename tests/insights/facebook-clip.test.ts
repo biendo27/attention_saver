@@ -96,3 +96,29 @@ it('keeps an explicit broad guard exemption when a Feed video becomes identifiab
   worker.settings.rules = worker.settings.rules.map((r) => (r === source ? { ...r, guard: 'on' } : r))
   expect(worker.protection(url('/'), verified('/'))?.guard).toBe('on')
 })
+
+it('separates a Facebook-wide exemption from a single Reel switch', () => {
+  const worker = new InsightsWorker()
+  const path = '/reel/42'
+  const page = verified(path)
+  worker.settings = {
+    ...initialSettings,
+    rules: [{ ...source, kind: 'site', value: '', category: null, guard: 'off' }],
+  }
+  expect(worker.protection(url(path), page)?.wholeRoute).toBe(true)
+  worker.settings.rules = [
+    { ...source, kind: 'page', value: path, category: null, feed: 'inherit', guard: 'off' },
+  ]
+  expect(worker.protection(url(path), page)).toEqual({ page, feed: 'inherit', guard: 'off' })
+})
+
+it('keeps the exact Facebook home rule in force over a matching inline author', () => {
+  const worker = new InsightsWorker()
+  const home: Rule = { ...source, kind: 'page', value: '/', id: 'root', guard: 'on', category: 'wasted' }
+  worker.settings = { ...settings, rules: [...settings.rules, home] }
+  expect(worker.protection(url('/'), verified('/'))?.guard).toBe('on')
+  expect(policy(worker.settings)(verified('/')).decision.category).toBe('wasted')
+  worker.settings.rules = [...settings.rules, { ...home, guard: 'off' }]
+  expect(worker.protection(url('/'), verified('/'))?.wholeRoute).toBe(true)
+  expect(worker.protection(url('/feeds'), verified('/feeds'))?.wholeRoute).toBeUndefined()
+})

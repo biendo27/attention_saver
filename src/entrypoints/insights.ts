@@ -45,7 +45,14 @@ export default defineUnlistedScript(() => {
     return root.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === node
   }
   function media(): Observation['media'] {
+    // Another Feed player can have a visible gate next to the current clip.
+    const active = player?.()
+    if (active?.page?.clip && active.video) {
+      if (playing(active.video, inView)) return 'playing'
+      if (inView(active.video)) return 'none'
+    }
     for (const gate of document.querySelectorAll('attention-video-gate')) if (inView(gate)) return 'guard'
+    if (active?.page?.clip) return 'none'
     for (const video of document.querySelectorAll('video')) {
       if (playing(video, inView)) return 'playing'
     }

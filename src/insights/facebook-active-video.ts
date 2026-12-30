@@ -15,11 +15,17 @@ type Active = {
 function dominantVideo() {
   let best: HTMLVideoElement | undefined
   let largest = 0
-  const dialog = document.querySelectorAll<HTMLVideoElement>('[role=dialog] video')
-  for (const video of dialog.length ? dialog : document.querySelectorAll('video')) {
-    if (exempt(video)) continue
+  let inDialog = false
+  for (const video of document.querySelectorAll('video')) {
+    const dialog = !!video.closest('[role=dialog]')
+    if ((inDialog && !dialog) || exempt(video)) continue
     const size = area(video)
-    if (!size || size < largest) continue
+    if (!size) continue
+    if (dialog && !inDialog) {
+      inDialog = true
+      largest = 0
+    }
+    if (size < largest) continue
     best = size > largest ? video : undefined
     largest = size
   }

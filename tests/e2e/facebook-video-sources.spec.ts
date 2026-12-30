@@ -102,7 +102,7 @@ test('a Valuable group permits only its matching Feed clip and loses access on c
   })
   await clips(
     context,
-    `<div role="feed" style="display:flex;gap:24px">
+    `<div role="dialog" hidden><video></video></div><div role="feed" style="display:flex;gap:24px">
     <article><h3><a href="/groups/team/">Design Lab</a></h3><a href="/watch/?v=42">2 h</a>${player(42)}</article>
     <article><h3><a href="/other/">Other</a></h3><a href="/other/videos/43/">3 h</a>${player(43)}</article>
   </div>`,
@@ -121,6 +121,13 @@ test('a Valuable group permits only its matching Feed clip and loses access on c
   await expect(post.locator('attention-video-gate')).toHaveCount(0)
   await video.evaluate((v: HTMLVideoElement) => v.play())
   await expect(video).toHaveJSProperty('paused', false)
+  await expect
+    .poll(
+      async () =>
+        (await ledger(tab)).segments.some((s) => s.page.scope === 'group:team' && s.media === 'playing'),
+      { timeout: 15000 },
+    )
+    .toBe(true)
   await expectNeighborLocked(page)
   await post.getByRole('link', { name: '2 h' }).evaluate((a) => a.setAttribute('href', '/watch/?v=43'))
   await expect(post.locator('attention-video-gate')).toBeVisible()

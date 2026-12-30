@@ -536,7 +536,8 @@ export class InsightsWorker extends Recorder {
     if (
       page.clip &&
       guard === 'off' &&
-      classify({ site: page.site, area: page.area, verified: false }).guard === 'off'
+      (page.area === 'feed' ? route : classify({ site: page.site, area: page.area, verified: false }))
+        .guard === 'off'
     )
       return { feed, guard, page, wholeRoute: true }
     return { feed, guard, page }
