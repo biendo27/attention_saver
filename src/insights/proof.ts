@@ -13,6 +13,12 @@ function href(link: Element, base: URL) {
   }
 }
 
+// Watch the identified name row without rescanning the feed on every button update.
+const profileNames = new WeakMap<Document, Element>()
+function inProfileName(node: Node) {
+  return node.ownerDocument && profileNames.get(node.ownerDocument)?.contains(node)
+}
+
 // Style changes can retire a SPA's previous header without removing it.
 export const proofAttributes = [
   'aria-selected',
@@ -30,6 +36,7 @@ export const proofAttributes = [
 ]
 export function proofChanged(records: MutationRecord[]) {
   return records.some((r) => {
+    if (inProfileName(r.target)) return true
     // Only text that can establish a compact header matters. Counters and
     // changing player timestamps must not rescan the whole document.
     if (
@@ -99,13 +106,17 @@ function facebookTitle(doc: Document, heading?: string) {
 
 // A class change is observed at the beginning of a CSS transition. Check
 // its final state too, even if the page makes no further DOM changes.
-export function watchGroupHeader(signal: AbortSignal, changed: () => void) {
+export function watchFacebookHeader(signal: AbortSignal, changed: () => void) {
   function settled(event: TransitionEvent) {
     if (event.propertyName !== 'opacity' && event.propertyName !== 'visibility') return
     const el = event.target
-    if (!(el instanceof Element) || !location.pathname.startsWith('/groups/') || el.closest(embedded)) return
-    const header = 'h1,[role=tablist],[role=tab][aria-selected=true],a[href*="/groups/"]'
-    if (el.matches(header) || el.querySelector(header)) changed()
+    if (!(el instanceof Element) || el.closest(embedded)) return
+    const group = location.pathname.startsWith('/groups/')
+    if (!group && identify(new URL(location.href)).area !== 'profile') return
+    const header = group
+      ? 'h1,[role=tablist],[role=tab][aria-selected=true],a[href*="/groups/"]'
+      : 'h1,[role=tablist],[role=tab][aria-selected=true],a[href]'
+    if (inProfileName(el) || el.matches(header) || el.querySelector(header)) changed()
   }
   document.addEventListener('transitionend', settled, { capture: true, signal })
   document.addEventListener('transitioncancel', settled, { capture: true, signal })
@@ -175,12 +186,60 @@ function collapsedGroupLink(link: Element, main: Element, title: string) {
   return false
 }
 
+// Pages can put the name in a button immediately before the follower counts.
+// Only inspect that row above the profile navigation, never buttons in posts.
+function profileButton(main: Element, url: URL) {
+  const counter = main.querySelector(
+    'a[href*="/followers"],a[href*="/friends"],a[href*="sk=followers"],a[href*="sk=friends"],[role=tablist],h2,h3,article,[role=article],[role=feed]',
+  )
+  if (!counter?.matches('a') || counter.closest(embedded) || !isVisible(counter)) return
+  const link = href(counter, url)
+  if (!link) return
+  if (url.pathname === '/profile.php') {
+    if (
+      link.pathname !== url.pathname ||
+      link.searchParams.getAll('id').length !== 1 ||
+      link.searchParams.get('id') !== url.searchParams.get('id') ||
+      !['friends', 'followers'].includes(link.searchParams.get('sk') ?? '')
+    )
+      return
+  } else {
+    const path = url.pathname.replace(/\/$/, '').toLowerCase()
+    if (/^(\/[^/]+)\/(?:followers|friends)\/?$/.exec(link.pathname)?.[1].toLowerCase() !== path) return
+  }
+  let row: Element = counter
+  while (!row.previousElementSibling && row.parentElement && row.parentElement !== main)
+    row = row.parentElement
+  const name = row.previousElementSibling
+  if (!name || name.matches(embedded) || name.querySelector(embedded)) return
+  const buttons = name.matches('[role=button]') ? [name] : Array.from(name.querySelectorAll('[role=button]'))
+  if (buttons.length !== 1) return
+  profileNames.set(main.ownerDocument, name)
+  const title = headingText(buttons[0])
+  if (title && isVisible(buttons[0]) && title === headingText(name)) return buttons[0]
+}
+
 // Some Facebook layouts replace the active tab with a sticky title link on scroll.
 // Only a matching top-level heading and same-origin canonical link can substitute.
 function compactSource(main: Element, url: URL, area: 'group' | 'profile', heading: Element) {
   const title = headingText(heading)
   if (!title) return
   const path = url.pathname.replace(/\/$/, '')
+  if (heading.localName !== 'h1') {
+    // Posts on a Page aren't always marked as articles. Only the sticky
+    // navigation itself may replace the tab after Facebook strips its href.
+    const bar = main.querySelector('[role=tablist]')
+    if (!bar || bar.closest(embedded) || bar.querySelector('[role=tab][href]')) return
+    // The overflow menu can be selected too. Only anchor tabs identify sections.
+    const selected = bar.querySelectorAll('a[role=tab][aria-selected=true]')
+    if (selected.length !== 1 || selected[0] !== bar.querySelector('a[role=tab]')) return
+    const view = main.ownerDocument.defaultView
+    let panel = bar.parentElement
+    while (panel && panel !== main && view?.getComputedStyle(panel).position !== 'sticky')
+      panel = panel.parentElement
+    if (!panel || panel === main || panel.querySelectorAll('[role=tablist]').length !== 1) return
+    main = panel
+  }
   const firstPost = main.querySelector('[role="feed"],[role="article"],article')
   // Walk only the header. A scrolled feed can contain thousands of links
   // that must never be collected or considered for group verification.
@@ -193,7 +252,7 @@ function compactSource(main: Element, url: URL, area: 'group' | 'profile', headi
     // cannot confirm that this is the header for the active route.
     if (!/^(?:https?:\/\/[^/]+)?\//i.test(link.getAttribute('href') ?? '')) continue
     const source = href(link, url)
-    if (!source || source.pathname.replace(/\/$/, '') !== path) continue
+    if (!source || source.pathname.replace(/\/$/, '').toLowerCase() !== path.toLowerCase()) continue
     if (!isVisible(link) && (area !== 'group' || !collapsedGroupLink(link, main, title))) continue
     const id = path === '/profile.php' ? source.searchParams.get('id') : path.split('/').at(-1)
     if (!id) continue
@@ -204,6 +263,8 @@ function compactSource(main: Element, url: URL, area: 'group' | 'profile', headi
 }
 
 function facebook(url: URL, doc: Document) {
+  // A single Facebook document can outlive many different profile headers.
+  profileNames.delete(doc)
   const area = identify(url).area
   if (!['group', 'profile', 'post'].includes(area)) return
   const dialogs = visible(doc, '[role="dialog"]').filter((d) => !visible(d, '[role="dialog"]').length)
@@ -213,12 +274,17 @@ function facebook(url: URL, doc: Document) {
   if (area === 'group' || area === 'profile') {
     if (dialogs.length) return
     const headings = visible(main, 'h1').filter((el) => !el.closest(embedded))
+    if (!headings.length && area === 'profile') {
+      const button = profileButton(main, url)
+      if (button) headings.push(button)
+    }
     if (!headings.length) return
     const tabs = visible(main, '[role="tablist"] [role="tab"][aria-selected="true"][href]').filter(
       (a) => !a.closest(embedded),
     )
     if (!tabs.length) return headings.length === 1 ? compactSource(main, url, area, headings[0]) : undefined
     if (tabs.length !== 1) return
+    if (!/^(?:https?:\/\/[^/]+)?\//i.test(tabs[0].getAttribute('href') ?? '')) return
     const selected = href(tabs[0], url)
     if (!selected || identify(selected).area !== area) return
     const id =
@@ -362,6 +428,11 @@ export function sourceLabel(page: PageContext, doc: Document) {
   let headings: Element[]
   if (page.site === 'facebook.com' && (page.area === 'group' || page.area === 'profile')) {
     headings = visible(doc, '[role="main"] h1').filter((el) => !el.closest(embedded))
+    if (!headings.length && page.area === 'profile') {
+      const main = visible(doc, '[role=main]')[0]
+      const button = main && profileButton(main, new URL(doc.URL))
+      if (button) headings.push(button)
+    }
     if (headings.length !== 1) return
     const title = headingText(headings[0])
     const corroborating = facebookTitle(doc, title)
