@@ -131,7 +131,8 @@ test('a Valuable group permits only its matching Feed clip and loses access on c
   await expectNeighborLocked(page)
   await post.getByRole('link', { name: '2 h' }).evaluate((a) => a.setAttribute('href', '/watch/?v=43'))
   await expect(post.locator('attention-video-gate')).toBeVisible()
-  await expectViewerLocked(page)
+  await expect(video).toHaveCSS('opacity', '0')
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused && v.muted)).toBe(true)
   await expectNeighborLocked(page)
 })
 
