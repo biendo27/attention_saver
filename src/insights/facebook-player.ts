@@ -1,3 +1,4 @@
+import { watchActiveVideo } from './facebook-active-video'
 import { facebookHosts, identify } from './context'
 import { pageProof, sourceLabel } from './proof'
 import { area, itemAttributes, replaced } from '../video/media'
@@ -165,6 +166,12 @@ function createPlayer() {
   let retry = 0
   let waitingForDialog = false
   const notify = () => listeners.forEach((l) => l.change())
+  // A failed click handoff is evidence against this destination. Do not
+  // silently retry it as an unrelated direct visit to the same Reel.
+  let handoff: string | undefined
+  const direct = watchActiveVideo(controller.signal, () => {
+    if (!viewer && !handoff) notify()
+  })
   function clear() {
     const previous = viewer
     selected = viewer = candidate = undefined
@@ -290,10 +297,12 @@ function createPlayer() {
     if (selected?.destination && !frame) frame = requestAnimationFrame(sample)
   }
   function navigate() {
-    if (!selected) return
     const url = new URL(location.href)
+    if (handoff && identify(url).page !== handoff) handoff = undefined
+    if (!selected) return
     if (!selected.destination && url.pathname === selected.path) return
     const target = identify(url)
+    if (!selected.destination && target.area === 'reels') handoff = target.page
     if (
       target.area !== 'reels' ||
       !target.page ||
@@ -365,7 +374,7 @@ function createPlayer() {
     document.addEventListener(type, mediaChanged, options)
   return {
     listeners,
-    read: () => viewer,
+    read: (): Viewer | undefined => viewer ?? (handoff ? undefined : direct()),
     dispose() {
       controller.abort()
       clear()

@@ -1,7 +1,7 @@
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
 import { identify, facebookHosts, youtubeHosts } from '../insights/context'
 import { watchPlayer } from '../insights/facebook-player'
-import { pageProof, proofAttributes, proofChanged, sourceLabel, watchGroupHeader } from '../insights/proof'
+import { pageProof, proofAttributes, proofChanged, sourceLabel, watchFacebookHeader } from '../insights/proof'
 import type { InsightMessage, Notice, Observation, Probe } from '../insights/protocol'
 import { showNotice, placeNotice, nativeVisibility } from '../insights/notice'
 import { heartbeatMs } from '../insights/tracker'
@@ -45,7 +45,14 @@ export default defineUnlistedScript(() => {
     return root.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === node
   }
   function media(): Observation['media'] {
+    // Another Feed player can have a visible gate next to the current clip.
+    const active = player?.()
+    if (active?.page?.clip && active.video) {
+      if (playing(active.video, inView)) return 'playing'
+      if (inView(active.video)) return 'none'
+    }
     for (const gate of document.querySelectorAll('attention-video-gate')) if (inView(gate)) return 'guard'
+    if (active?.page?.clip) return 'none'
     for (const video of document.querySelectorAll('video')) {
       if (playing(video, inView)) return 'playing'
     }
@@ -172,7 +179,7 @@ export default defineUnlistedScript(() => {
     }
     confirm(!!node && reachable(node))
   }
-  if (facebookHosts.includes(location.hostname)) watchGroupHeader(abort.signal, changed)
+  if (facebookHosts.includes(location.hostname)) watchFacebookHeader(abort.signal, changed)
   const watcher = new MutationObserver((records) => {
     if (!pending && proofChanged(records)) changed()
   })

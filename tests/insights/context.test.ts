@@ -48,6 +48,76 @@ it('verifies the selected group, profile or standalone post independently on eac
   ])
     expect(read(path, markup).verified, path).toBe(false)
 })
+it('recognizes a Facebook Page with a name button and matching profile navigation, including on scroll', () => {
+  const path = '/Studio.Lab?_rdc=1&_rdr#'
+  const header = `<div><div><span><div role="button">Design Lab&nbsp;</div></span></div>
+    <div><span><a href="/studio.lab/followers/">Followers</a>
+      <a href="/studio.lab/following/">Following</a></span></div></div>`
+  const tab = '<a role="tab" aria-selected="true" href="/studio.lab/">All</a>'
+  const bar = '<div role="tablist">' + tab + '</div>'
+  const sticky = `<div style="position:sticky"><div role="tablist">
+    <a role="tab" aria-hidden="true" aria-selected="true">All</a>
+    <div role="tab" aria-hidden="true" aria-selected="true">More</div></div>
+    <a href="/studio.lab">Design Lab</a></div>`
+  const url = new URL(path, 'https://web.facebook.com')
+  const page = (body: string) => {
+    document.body.innerHTML = '<main role="main">' + body + '</main>'
+    const proof = pageProof(url, document)
+    document.body.replaceChildren()
+    return identify(url, proof)
+  }
+  for (const navigation of [bar, sticky]) {
+    expect(page(header + navigation), navigation).toEqual({
+      site: 'facebook.com',
+      area: 'profile',
+      scope: 'profile:studio.lab',
+      page: '/studio.lab',
+      verified: true,
+    })
+    for (const invalid of [
+      navigation,
+      header.replace('Design Lab', '') + navigation,
+      header.replaceAll('/studio.lab/', '/other/') + navigation,
+      header.replaceAll('/studio.lab/', 'https://other.test/studio.lab/') + navigation,
+      '<article>' + header + '</article>' + navigation,
+      '<div hidden>' + header + '</div>' + navigation,
+      header + navigation.replace('/studio.lab', '/other'),
+      header + navigation + '<div role="dialog">Photo</div>',
+    ])
+      expect(page(invalid).verified, invalid).toBe(false)
+  }
+  for (const invalid of [
+    bar.replace('/studio.lab/', '#'),
+    bar.replace(tab, tab + tab),
+    sticky.replace('Design Lab', 'Another source'),
+    sticky.replace('role="tablist"', 'role="tablist" hidden'),
+    sticky.replace('role="tablist"', 'role="tablist" inert'),
+    sticky.replace('role="tablist"', 'role="tablist" aria-hidden="true"'),
+    sticky.replace('role="tablist"', 'role="tablist" style="display:none"'),
+    sticky.replace('<a role="tab"', '<a hidden role="tab"'),
+    sticky.replace('aria-selected="true"', 'aria-selected="false"'),
+    sticky.replace('<div role="tab"', '<a role="tab"'),
+    sticky.replace('sticky', 'relative'),
+    '<article>First post</article>' + sticky,
+    '<div role="feed"></div>' + sticky,
+    '<h2><a href="/studio.lab">Design Lab</a></h2>',
+    '<article>' + bar + '</article>',
+  ])
+    expect(page(header + invalid).verified, invalid).toBe(false)
+})
+
+it('checks both the numeric profile and the friends link before accepting a name button', () => {
+  const path = '/profile.php?id=42'
+  const markup = group(path).replace(
+    '<h1>Label</h1>',
+    '<div role="button">A reader</div><a href="/profile.php?id=42&sk=friends">Friends</a>',
+  )
+  expect(read(path, markup).scope).toBe('profile:42')
+  expect(read(path, markup.replace('42&sk', '43&sk')).verified).toBe(false)
+  expect(read(path, markup.replace('42&sk', '42&id=43&sk')).verified).toBe(false)
+  expect(read(path, markup.replace('42&sk', '42&other')).verified).toBe(false)
+})
+
 it('does not propagate a channel through unrelated videos, recommendations, Home, Shorts or search', () => {
   const host = 'https://www.youtube.com'
   const owner =

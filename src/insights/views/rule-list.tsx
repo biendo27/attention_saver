@@ -76,10 +76,7 @@ export function Rules() {
           <input
             ref={field}
             type="search"
-            placeholder={t(
-              'Find a site, group, profile or channel',
-              'Tìm trang, nhóm, trang cá nhân hoặc kênh',
-            )}
+            placeholder={t('Find a site or source', 'Tìm trang web hoặc nguồn')}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -142,8 +139,8 @@ export function Rules() {
         </summary>
         <p>
           {t(
-            'Your edits to individual visits come first. Attention then checks the exact page, verified group, profile or channel, section and finally the whole site. Each filter uses its first matching setting. Visits with no category stay unclassified.',
-            'Ưu tiên nhãn bạn đặt cho từng lượt. Tiếp theo là trang cụ thể, nhóm, trang cá nhân hoặc kênh đã xác minh, khu vực rồi toàn bộ trang web. Mỗi bộ lọc dùng cài đặt khớp đầu tiên. Lượt chưa có nhãn sẽ ở mục Chưa phân loại.',
+            'Your edits to individual visits come first. Attention then checks the exact page, verified group, Page, profile or channel, section and finally the whole site. Each filter uses its first matching setting. Visits with no category stay unclassified.',
+            'Ưu tiên nhãn bạn đặt cho từng lượt. Tiếp theo là trang cụ thể, nhóm, Trang, hồ sơ hoặc kênh đã xác minh, khu vực rồi toàn bộ trang web. Mỗi bộ lọc dùng cài đặt khớp đầu tiên. Lượt chưa có nhãn sẽ ở mục Chưa phân loại.',
           )}
         </p>
       </details>
