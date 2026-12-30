@@ -26,6 +26,8 @@ export interface PageContext {
   page?: string
   // Canonical source of a single video opened in Facebook's in-page player.
   via?: string
+  // Numeric ID of a video whose source was verified inside its own player.
+  clip?: string
   verified: boolean
 }
 export type Category = { id: string; name: string; group: Group }

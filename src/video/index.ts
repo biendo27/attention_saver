@@ -149,12 +149,12 @@ export function mountVideoGuard(initial: VideoView, opened?: () => OpenedVideo |
   }
 
   function render(full: boolean) {
-    const selection = full ? opened?.() : undefined
-    checking(selection === 'pending', view.language)
+    const selection = opened?.()
+    checking(full && selection === 'pending', view.language)
     const allowed =
       selection && selection !== 'pending' && players.has(selection.video) ? selection : undefined
     if (continued !== allowed?.video) continued = undefined
-    if (allowed) active = undefined
+    if (allowed && (full || active?.player.video === allowed.video)) active = undefined
     if (full && !active?.unlocked && !allowed && selection !== 'pending' && document.documentElement) {
       fullCover ??= makeCover()
       fullCover.showFull()
@@ -177,10 +177,10 @@ export function mountVideoGuard(initial: VideoView, opened?: () => OpenedVideo |
           // During verification the guard may already have paused the new
           // player. Resume once, then leave Pause and volume to the user.
           video.muted = allowed.muted ?? player.originalMute
-          if (video.paused) void video.play().catch(() => {})
+          if (full && video.paused) void video.play().catch(() => {})
         }
       } else lock(player)
-      if (full || current?.unlocked || !video.parentElement) {
+      if (full || video === allowed?.video || current?.unlocked || !video.parentElement) {
         player.cover?.host.remove()
         player.cover = undefined
         player.positioned = undefined

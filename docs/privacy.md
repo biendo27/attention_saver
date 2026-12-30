@@ -33,6 +33,8 @@ Turning off a filter removes its access unless another setting still needs it. P
 
 **Source names.** For saved source rules, Attention can remember the verified name on this device when you open the popup or visit a matching page with tracking enabled. This setting starts on. Names stay separate from activity records. Removing the last rule for a source removes its learned name. Turn off **Remember source names on this device** in **Insights → Settings → Rules** to clear learned names and stop saving them. A name you enter stays with its rule until you clear it or remove the rule. Opening a saved source visits that site.
 
+On Facebook Feed, Watch and Reels, Attention checks the visible player, its video ID, the source link in its heading and the video link or page address. This lets a saved Page, profile or group rule apply to an individual video. If you enable Insights, the verified source and numeric video ID can appear together in local activity records, including for videos viewed in the feed.
+
 When a video opens in Facebook’s larger viewer, Attention checks the click, the video link or player IDs, the poster or media source, and any source heading in the same tab. If the viewer has no heading, Attention can use matching player IDs and the video address to confirm the same clip. It can keep the verified source name in memory for that viewer’s popup. The comparison runs locally. Attention does not save the poster, media address or click coordinates. A Valuable rule for a verified Facebook source allows its videos by default and leaves feed filtering unchanged. You can change either control without enabling time measurement.
 
 ## Optional Insights

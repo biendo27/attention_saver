@@ -56,7 +56,7 @@ export async function foreground(
     (!observation.visible || !observation.document || !observation.navigation || !observation.page)
   )
     return
-  const page = identify(url, observation?.page?.scope, observation?.page?.via)
+  const page = identify(url, observation?.page?.scope, observation?.page?.via, observation?.page?.clip)
   // A script can be absent during navigation. Recheck a missing reply
   // only on a loaded page. The toolbar can still edit a direct source rule.
   if (!observation && (tracking ? !loaded(tab) : !directTarget(url))) return

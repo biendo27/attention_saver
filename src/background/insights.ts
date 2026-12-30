@@ -525,9 +525,21 @@ export class InsightsWorker extends Recorder {
     }
   }
   protection(url: URL, page: PageContext) {
-    if (!eligible(url) || !samePage(identify(url, page.scope, page.via), page)) return
-    const { feed, guard } = policy(this.settings)(page)
+    if (!eligible(url) || !samePage(identify(url, page.scope, page.via, page.clip), page)) return
+    const classify = policy(this.settings)
+    const decision = classify(page)
+    // An inline creator exception must never reveal or hide the whole feed.
+    const route = page.clip ? classify(identify(url)) : decision
+    const feed = route.feed
+    const guard = decision.guard
     if (feed === 'inherit' && guard === 'inherit') return
+    if (
+      page.clip &&
+      guard === 'off' &&
+      (page.area === 'feed' ? route : classify({ site: page.site, area: page.area, verified: false }))
+        .guard === 'off'
+    )
+      return { feed, guard, page, wholeRoute: true }
     return { feed, guard, page }
   }
 }

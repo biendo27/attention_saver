@@ -56,7 +56,7 @@ export default defineUnlistedScript(() => {
     const state = player?.()
     if (!state) return
     const policy = current?.protection
-    const matched = state.page?.via && policy && samePage(policy.page, state.page)
+    const matched = (state.page?.via || state.page?.clip) && policy && samePage(policy.page, state.page)
     // A matching worker decision finishes the wait. If the user later
     // revokes it, show the lock immediately instead of waiting again.
     if (matched) state.pending = false
@@ -166,7 +166,12 @@ export default defineUnlistedScript(() => {
         : 'Couldn’t open · Retry'
       : undefined
     const videoView = { language, goal, returnToWork, retryLabel, theme: preferences.theme }
-    if (facebook && protection?.guard === 'off' && !protection.page.via) {
+    if (
+      facebook &&
+      protection?.guard === 'off' &&
+      !protection.page.via &&
+      (!protection.page.clip || protection.wholeRoute)
+    ) {
       video?.dispose()
       video = undefined
     } else if (facebook && !video) video = mountVideoGuard(videoView, opened)
