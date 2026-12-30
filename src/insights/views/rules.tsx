@@ -71,7 +71,7 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
       : scope?.startsWith('group:')
         ? t('Open group', 'Mở nhóm')
         : scope?.startsWith('profile:')
-          ? t('Open profile', 'Mở trang cá nhân')
+          ? t('Open Page or profile', 'Mở Trang hoặc hồ sơ')
           : t('Open channel', 'Mở kênh')
   const duplicate = settings.rules.some((r) => r.id !== rule.id && ruleKey(r) === ruleKey(rule))
   const invalid =
@@ -202,7 +202,7 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
           )}
           {enteringLink && (
             <label>
-              {t('Group, profile or channel link', 'Liên kết nhóm, trang cá nhân hoặc kênh')}
+              {t('Group, Page, profile or channel link', 'Liên kết nhóm, Trang, hồ sơ hoặc kênh')}
               <input
                 required
                 autoComplete="off"
@@ -220,8 +220,8 @@ export function RuleEditor({ options, cancel }: { options: RuleEdit; cancel: () 
                   ? detail
                   : link
                     ? t(
-                        'Use a direct link to the group, profile or channel.',
-                        'Dùng liên kết trực tiếp đến nhóm, trang cá nhân hoặc kênh.',
+                        'Use a direct link to the group, Page, profile or channel.',
+                        'Dùng liên kết trực tiếp đến nhóm, Trang, hồ sơ hoặc kênh.',
                       )
                     : t('You can also enter a YouTube @handle.', 'Bạn cũng có thể nhập @tên_kênh YouTube.')}
               </small>

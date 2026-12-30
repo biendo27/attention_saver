@@ -296,7 +296,7 @@ export class InsightsWorker extends Recorder {
     const { decision, feed, guard } = policy(this.settings)(page)
     const location = popupLocation(current.tab, page, url)
     const match = popupRule(location, this.settings.rules)
-    const scope = page.scope ?? (location.group ? 'group:' + location.group : undefined)
+    const scope = page.scope ?? location.target?.scope
     await this.rememberSource(page, current.sourceName)
     const nickname =
       match.rule?.nickname ??

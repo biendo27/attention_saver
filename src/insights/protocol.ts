@@ -17,7 +17,7 @@ export type PopupLocation = {
   tab: number
   page: PageContext
   // An edit address, never proof for measurement or video permissions.
-  group?: string
+  target?: { scope: string; path: string }
 }
 export type PopupContext = PopupLocation & {
   sourceName?: string
