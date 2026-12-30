@@ -37,7 +37,7 @@ export function QuickCategory({
   const { t } = copy
   const selected = data.rule?.category
   const fallback = defaultLabel(data, copy)
-  const pending = !!data.group && !data.page.verified
+  const pending = !!data.target && !data.page.verified
   // Keep the category on its own line. Only the expanded menu needs both
   // pieces of text together, e.g. "Site rule (Wasted)".
   const inherited = !selected ? fallback.value : undefined
@@ -180,7 +180,7 @@ export function QuickCategory({
   )
 }
 
-export function PendingGroup({
+export function PendingSource({
   data,
   copy,
   busy,
@@ -189,7 +189,7 @@ export function PendingGroup({
   const { t } = copy
   const [retry, setRetry] = useState(0)
   const [checking, setChecking] = useState(true)
-  // Only mounted while the direct group is unverified and no draft is open.
+  // Only mounted while the direct source is unverified and no draft is open.
   // The two lightweight probes don't read the day's history again.
   useEffect(() => {
     if (busy) return
@@ -217,20 +217,20 @@ export function PendingGroup({
     <section className="source-pending">
       <small role="status">
         {data.disconnected ? (
-          t('Reload the group tab to apply this rule.', 'Tải lại tab nhóm để áp dụng quy tắc này.')
+          t('Reload this tab to apply the rule.', 'Tải lại tab này để áp dụng quy tắc.')
         ) : (
           <>
             <b>
               {t('Temporarily using', 'Tạm xếp vào')} “{copy.category(data.category)}”
             </b>
             {checking
-              ? t('Checking group…', 'Đang xác minh nhóm…')
+              ? t('Checking source…', 'Đang xác minh nguồn…')
               : data.rule
                 ? t(
-                    'The saved rule is on hold until the group is verified.',
-                    'Chưa xác minh được nhóm nên quy tắc đã lưu chưa có hiệu lực.',
+                    'The saved rule is on hold until the source is verified.',
+                    'Chưa xác minh được nguồn nên quy tắc đã lưu chưa có hiệu lực.',
                   )
-                : t('Group not verified.', 'Chưa xác minh được nhóm.')}
+                : t('Source not verified.', 'Chưa xác minh được nguồn.')}
           </>
         )}
       </small>

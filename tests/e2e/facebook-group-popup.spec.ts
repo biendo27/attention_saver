@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { clickToolbar, expect, nativeKeys, protect, test } from './browser'
+import { button, capture, clickToolbar, expect, nativeKeys, protect, test } from './browser'
 import { sourcePlayer } from './facebook-player'
 import { identify } from '../../src/insights/context'
 import { midnight } from '../../src/insights/dates'
@@ -7,6 +7,7 @@ import { policy } from '../../src/insights/rules'
 import {
   chooseCategory as choose,
   enable,
+  ledger,
   restart,
   rule,
   save,
@@ -214,6 +215,106 @@ function click(tab: Page, selector: string) {
     root.querySelector<HTMLElement>(selector)!.click()
   }, selector)
 }
+
+test('a Facebook Page can be marked Valuable before its header loads and stays verified on scroll', async ({
+  app,
+}) => {
+  const { tab, open, context } = app
+  await protect(app)
+  const { settings } = await enable(tab)
+  await sourcePlayer(context)
+  const page = await open(site + '/Studio.Lab?_rdc=1&_rdr#')
+  await page.evaluate(() => {
+    document.title = 'Facebook'
+    document.querySelector('h1')!.remove()
+    document.querySelector('main a')!.remove()
+    document
+      .querySelector('[role=feed]')!
+      .insertAdjacentHTML('afterbegin', '<h2><a href="/studio.lab">Post author</a></h2>')
+  })
+  await expectLocked(page)
+  await openPopup(tab)
+  await expect.poll(() => toolbar(tab)).toMatchObject({ title: '@studio.lab', edit: true, controls: 0 })
+  await choose(tab, 'valuable')
+  await expect
+    .poll(() => toolbar(tab))
+    .toMatchObject({
+      category: 'Valuable',
+      undo: true,
+      controls: 0,
+      warning: expect.stringContaining('Wasted'),
+    })
+  const saved = await status(tab)
+  expect(saved.settings.rules).toEqual([
+    ...settings.rules,
+    { ...rule, id: expect.any(String), value: 'profile:studio.lab' },
+  ])
+  expect(saved.sourceNames?.['profile:studio.lab']).toBeUndefined()
+  await expectLocked(page)
+  await page.evaluate(() => {
+    document.querySelector('main')!.insertAdjacentHTML(
+      'afterbegin',
+      `
+      <div><div><span><div role="button">Reading Room&nbsp;</div></span></div>
+        <div><span><a href="/studio.lab/followers/">Followers</a>
+          <a href="/studio.lab/following/">Following</a></span></div></div>
+      <div style="position:sticky;top:0"><div role="tablist">
+        <a role="tab" aria-selected="true" href="/studio.lab/">All</a>
+        <a role="tab" aria-selected="false" href="/studio.lab/about">About</a>
+      </div></div>`,
+    )
+  })
+  const verified = { title: 'Reading Room', category: 'Valuable', controls: 2 }
+  await expect.poll(() => toolbar(tab)).toMatchObject(verified)
+  await expect(page.locator('attention-video-gate')).toHaveCount(0)
+  expect((await status(tab)).sourceNames?.['profile:studio.lab']).toBe('Reading Room')
+  await closePopup(tab)
+  await page.bringToFront()
+  await page.evaluate(() => {
+    document.querySelectorAll('[role=tab]').forEach((el) => {
+      el.removeAttribute('href')
+      el.setAttribute('aria-hidden', 'true')
+    })
+    document
+      .querySelector('[role=tablist]')!
+      .insertAdjacentHTML('afterend', '<a href="/studio.lab">Reading Room</a>')
+  })
+  await expect(page.locator('video')).toHaveCSS('opacity', '1')
+  // A segment is written at the next observation, after the first heartbeat.
+  await expect
+    .poll(async () => (await ledger(tab)).segments.at(-1)?.decision.group, { timeout: 15000 })
+    .toBe('valuable')
+  await openPopup(tab)
+  await expect.poll(() => toolbar(tab)).toMatchObject(verified)
+  await closePopup(tab)
+  await page.bringToFront()
+  const name = page.locator('[role=button]').first()
+  await name.evaluate((el) => (el.style.opacity = '0'))
+  await expectLocked(page)
+  await name.evaluate((el) => (el.style.opacity = '1'))
+  await expect(page.locator('attention-video-gate')).toHaveCount(0)
+  await name.evaluate((el) => (el.textContent = 'Another source'))
+  await expectLocked(page)
+  await name.evaluate((el) => (el.textContent = 'Reading Room'))
+  await expect(page.locator('attention-video-gate')).toHaveCount(0)
+  await page.evaluate(() => history.pushState({}, '', '/someone.else'))
+  await expectLocked(page)
+  await openPopup(tab)
+  await expect.poll(() => toolbar(tab)).toMatchObject({ title: '@someone.else', edit: true, controls: 0 })
+  expect((await toolbar(tab))?.text).not.toContain('Reading Room')
+  await closePopup(tab)
+  const report = await open('newtab.html#insights/settings')
+  await button(report, 'Rules').click()
+  await report.getByLabel('Find a rule').fill('Reading Room')
+  const source = report.locator('.ai-list button')
+  await expect(source).toContainText('Facebook Page or profile')
+  await source.click()
+  await expect(report.getByRole('link', { name: 'Open Page or profile' })).toHaveAttribute(
+    'href',
+    'https://www.facebook.com/studio.lab',
+  )
+  await capture(report, 'facebook-page-rule')
+})
 
 test('a saved category is editable without proof and never unlocks a conflicting group', async ({ app }) => {
   const { tab, open, context } = app

@@ -4,6 +4,7 @@ import { allowed, eligible, identify, samePage, facebookHosts, youtubeHosts } fr
 import type { Observation, Probe } from './protocol'
 import { policy } from './rules'
 import type { Settings, Sample } from './types'
+import { directTarget } from './popup-rule'
 import { address } from './source-address'
 import { displayName, type SourceNames } from './source-names'
 import { access } from './access'
@@ -57,8 +58,8 @@ export async function foreground(
     return
   const page = identify(url, observation?.page?.scope, observation?.page?.via)
   // A script can be absent during navigation. Recheck a missing reply
-  // only on a loaded page. The toolbar can still edit a direct group rule.
-  if (!observation && (tracking ? !loaded(tab) : page.area !== 'group')) return
+  // only on a loaded page. The toolbar can still edit a direct source rule.
+  if (!observation && (tracking ? !loaded(tab) : !directTarget(url))) return
   if (observation && !samePage(page, observation.page)) return
   // A blur, switch or lock queued while Chrome resolves these calls must
   // still be able to close this observation at the time of the event.
