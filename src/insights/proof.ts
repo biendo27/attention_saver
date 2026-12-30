@@ -55,7 +55,7 @@ export function proofChanged(records: MutationRecord[]) {
     return el.matches(evidence) || !!el.querySelector(evidence)
   })
 }
-function isVisible(node: Element) {
+export function isVisible(node: Element) {
   if (node.closest('[hidden],[aria-hidden="true"],[inert]')) return false
   if (node.checkVisibility)
     return node.checkVisibility({

@@ -107,9 +107,29 @@ export function allowed(
   )
 }
 
-// A content script supplies only a corroborating scope, never a path to persist.
+export function facebookClip(url: URL) {
+  if (!facebookHosts.includes(url.hostname) || url.username || url.password) return
+  const path = url.pathname.replace(/\/$/, '')
+  const ids = url.searchParams.getAll('v')
+  if (path === '/watch' || path === '/video.php')
+    return ids.length === 1 && number.test(ids[0]) ? ids[0] : undefined
+  const match = /^\/(?:(?:reels?|videos)|([^/]+)\/videos)\/(\d{1,22})$/.exec(path)
+  if (!match || (match[1] && !safeName(match[1]))) return
+  if (ids.length && (ids.length !== 1 || ids[0] !== match[2])) return
+  return match[2]
+}
+
+function videoScope(proof?: string) {
+  if (typeof proof !== 'string') return false
+  const [kind, id, extra] = proof.split(':')
+  if (extra !== undefined || !id || id !== id.toLowerCase() || !safeName(id) || id.endsWith('.php'))
+    return false
+  return kind === 'group' || (kind === 'profile' && (!/^\d+$/.test(id) || number.test(id)))
+}
+
+// A content script supplies only corroborating IDs, never a path to persist.
 // The worker rebuilds the page from the browser's current URL.
-export function identify(url: URL, proof?: string, via?: string): PageContext {
+export function identify(url: URL, proof?: string, via?: string, clipId?: string): PageContext {
   const site = siteKey(url.hostname)
   const area = (area: PageContext['area'], page?: string): PageContext => ({
     site,
@@ -123,11 +143,32 @@ export function identify(url: URL, proof?: string, via?: string): PageContext {
   const [, first, second, third, fourth] = path.split('/')
   const len = path.split('/').length - 1
   if (facebookHosts.includes(url.hostname)) {
-    if (path === '/' || path === '/home.php' || first === 'feeds')
-      return area('feed', path === '/' ? '/' : undefined)
+    const feed = path === '/' || path === '/home.php' || first === 'feeds'
+    if (
+      typeof clipId === 'string' &&
+      number.test(clipId) &&
+      via === undefined &&
+      videoScope(proof) &&
+      (feed ||
+        facebookClip(url) === clipId ||
+        (['/watch', '/videos', '/reels'].includes(path) && !url.searchParams.has('v')))
+    ) {
+      const reels = first === 'reel' || first === 'reels'
+      const owner = path.match(/^\/([^/]+)\/videos\//)
+      if (!owner || proof === 'profile:' + owner[1].toLowerCase())
+        return {
+          site,
+          area: feed ? 'feed' : reels ? 'reels' : 'videos',
+          ...(reels && second ? { page: '/reel/' + clipId } : {}),
+          scope: proof,
+          clip: clipId,
+          verified: true,
+        }
+    }
+    if (feed) return area('feed', path === '/' ? '/' : undefined)
     if (first === 'reel' || first === 'reels') {
       const clip = len === 2 && number.test(second) ? '/reel/' + second : undefined
-      // A direct Reel, even one showing a familiar author, has no source handoff.
+      // A handoff from a source page requires its canonical path.
       if (clip && proof && via?.startsWith('/') && via.length <= 220) {
         const source = identify(new URL('https://www.facebook.com' + via), proof)
         if (source.verified && source.page === via && source.scope === proof)
@@ -203,6 +244,7 @@ export function samePage(a: PageContext, b: PageContext) {
     a.area === b.area &&
     a.page === b.page &&
     a.via === b.via &&
+    a.clip === b.clip &&
     a.scope === b.scope &&
     a.verified === b.verified
   )
