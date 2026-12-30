@@ -18,7 +18,7 @@ export const originsFor = (site: SiteInfo) => site.hosts.map((host) => 'https://
 
 export type SiteSnapshot = Omit<FeedView, 'returnToWork' | 'retryLabel' | 'changeQuote'> & {
   contextRules?: boolean
-  protection?: { page: PageContext; feed: Control; guard: Control }
+  protection?: { page: PageContext; feed: Control; guard: Control; wholeRoute?: boolean }
   goalId: string | null
   revision: number
 }

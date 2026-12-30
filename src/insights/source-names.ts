@@ -62,13 +62,13 @@ export function sourceNames(
     scope.startsWith('group:')
       ? t('Facebook group', 'Nhóm Facebook')
       : scope.startsWith('profile:')
-        ? t('Facebook profile', 'Trang cá nhân Facebook')
+        ? t('Facebook Page or profile', 'Trang hoặc hồ sơ Facebook')
         : t('YouTube channel', 'Kênh YouTube')
   const noName = (scope: string) =>
     scope.startsWith('group:')
       ? t('Unnamed group', 'Nhóm chưa đặt tên')
       : scope.startsWith('profile:')
-        ? t('Unnamed profile', 'Trang cá nhân chưa đặt tên')
+        ? t('Unnamed Page or profile', 'Trang hoặc hồ sơ chưa đặt tên')
         : t('Unnamed channel', 'Kênh chưa đặt tên')
   const specific = (p: PageContext) => {
     if (p.area === 'post') return t('Facebook post', 'Bài viết Facebook')

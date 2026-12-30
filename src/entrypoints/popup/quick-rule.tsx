@@ -8,7 +8,7 @@ import { ruleKey, valuableSource } from '../../insights/rules'
 import { samePopupLocation, unknownSource } from '../../insights/popup-rule'
 import type { Rule } from '../../insights/types'
 import { RuleFields } from '../../insights/rule-fields'
-import { QuickCategory, PendingGroup } from './group-category'
+import { QuickCategory, PendingSource } from './source-category'
 
 function shortcut(data: PopupContext): Rule {
   if (data.rule) return data.rule
@@ -82,8 +82,8 @@ export function QuickRule({ language, revision }: { language: Language; revision
     setBusy(true)
     setError(undefined)
     try {
-      const { page, group, tab, revision } = info
-      await insights({ op: 'quick', tab, group, page, revision, rule: value })
+      const { page, target, tab, revision } = info
+      await insights({ op: 'quick', tab, target, page, revision, rule: value })
       const update = new BroadcastChannel('insights-changed')
       update.postMessage(true)
       update.close()
@@ -105,7 +105,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
       setBusy(false)
     }
   }
-  const pending = !!info.group && !info.page.verified
+  const pending = !!info.target && !info.page.verified
   const current = sameLocation ? data : info
   const category = pending ? current.savedCategory : current.category
   const description = copy.describe(rule)
@@ -114,12 +114,12 @@ export function QuickRule({ language, revision }: { language: Language; revision
   const scoped = facebook && info.page.verified && (rule.kind === 'scope' || rule.kind === 'page')
   const exact = rule.kind === 'page'
   const uncertain = unknownSource(info)
-  const group = !!info.group || info.page.scope?.startsWith('group:')
+  const group = (info.target?.scope ?? info.page.scope)?.startsWith('group:')
   const scopeLabel = exact
     ? t('This page only', 'Chỉ trang này')
     : group
       ? t('Facebook group', 'Nhóm Facebook')
-      : t('Facebook page or profile', 'Trang Facebook hoặc cá nhân')
+      : t('Facebook Page or profile', 'Trang hoặc hồ sơ Facebook')
   const allow = info.guard === 'off'
   const showFeed = info.feed === 'off'
   const byCategory = rule.guard === 'inherit' && valuableSource(rule) && allow
@@ -133,7 +133,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
   const totalLabel = t('Wasted today across all sites', 'Lãng phí hôm nay trên mọi trang')
   const badge = (
     <span className="source-category" data-valuable={category === 'valuable'}>
-      {info.group && category && !current.rule?.category && t('Inherited · ', 'Kế thừa · ')}
+      {info.target && category && !current.rule?.category && t('Inherited · ', 'Kế thừa · ')}
       {category ? copy.category(category) : t('Inherit', 'Kế thừa')}
     </span>
   )
@@ -147,7 +147,9 @@ export function QuickRule({ language, revision }: { language: Language; revision
             : pending && current.rule
               ? exact
                 ? t('Saved page rule', 'Quy tắc trang đã lưu')
-                : t('Saved group rule', 'Quy tắc nhóm đã lưu')
+                : group
+                  ? t('Saved group rule', 'Quy tắc nhóm đã lưu')
+                  : t('Saved source rule', 'Quy tắc nguồn đã lưu')
               : scoped || pending
                 ? scopeLabel
                 : description.detail}
@@ -159,8 +161,8 @@ export function QuickRule({ language, revision }: { language: Language; revision
         {uncertain ? (
           <small role="status">
             {t(
-              'Open the group or profile directly. Its video exception is paused here.',
-              'Mở trực tiếp nhóm hoặc trang cá nhân. Ngoại lệ video tạm dừng tại đây.',
+              'Open the group, Page or profile directly. Its video exception is paused here.',
+              'Mở trực tiếp nhóm, Trang hoặc hồ sơ. Ngoại lệ video tạm dừng tại đây.',
             )}
           </small>
         ) : !draft ? (
@@ -206,7 +208,7 @@ export function QuickRule({ language, revision }: { language: Language; revision
                 </button>
               )}
             </div>
-            {pending && <PendingGroup data={info} copy={copy} busy={busy} onVerified={setData} />}
+            {pending && <PendingSource data={info} copy={copy} busy={busy} onVerified={setData} />}
             {scoped && (
               <section className="source-controls">
                 {info.filter ? (
@@ -299,8 +301,8 @@ export function QuickRule({ language, revision }: { language: Language; revision
             <small>
               {pending
                 ? t(
-                    'This rule applies once the group is verified.',
-                    'Quy tắc có hiệu lực khi xác minh được nhóm.',
+                    'This rule applies once the source is verified.',
+                    'Quy tắc có hiệu lực khi xác minh được nguồn.',
                   )
                 : t(
                     'Future visits only. Filters need site access.',
