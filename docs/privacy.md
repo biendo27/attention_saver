@@ -1,6 +1,6 @@
 # Attention privacy policy
 
-Updated December 28, 2026
+Updated December 30, 2026
 
 Attention replaces Chrome’s new tab page with a place to choose a daily goal and run a focus session. You can also ask it to hide distracting feeds or measure time on sites you choose. You can use Attention without creating an account.
 
@@ -29,7 +29,7 @@ Filters start off. When you enable a site, Attention requests access to its supp
 
 A reminder on a filtered page can show your goal, completion status, a quote and its author, time spent focusing or the number of recent visits. **Anyone who can see the page can see that information.** Avoid putting confidential text in a goal or quote you plan to display. The script that draws the reminder receives the information needed for that site, including a goal identifier. It does not receive your notes, task list, name, city, saved links or work URL. Choosing **Back to work** can open your work URL in that tab.
 
-Turning off a filter removes its access unless another setting still needs it. Pausing a feed keeps the permission and, on Facebook, keeps the video guard active. When you open the popup on a permitted site, Attention can check the current page and its source to offer a rule. The popup can show the current group, profile or channel name from a verified heading or source link. On a direct Facebook group address, the popup can use the group ID or slug to find a saved rule while the page loads. The address alone cannot grant video access or identify the group in activity history.
+Turning off a filter removes its access unless another setting still needs it. Pausing a feed keeps the permission and, on Facebook, keeps the video guard active. When you open the popup on a permitted site, Attention can check the current page and its source to offer a rule. The popup can show a verified group, Page, profile or channel name from the source header or link. When you open a Facebook Page, profile or group directly, the popup can use its ID or handle to find or save a category while the page loads. The address alone cannot grant video access or identify the source in activity history.
 
 **Source names.** For saved source rules, Attention can remember the verified name on this device when you open the popup or visit a matching page with tracking enabled. This setting starts on. Names stay separate from activity records. Removing the last rule for a source removes its learned name. Turn off **Remember source names on this device** in **Insights → Settings → Rules** to clear learned names and stop saving them. A name you enter stays with its rule until you clear it or remove the rule. Opening a saved source visits that site.
 
