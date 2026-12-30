@@ -228,15 +228,29 @@ function compactSource(main: Element, url: URL, area: 'group' | 'profile', headi
   if (heading.localName !== 'h1') {
     // Posts on a Page aren't always marked as articles. Only the sticky
     // navigation itself may replace the tab after Facebook strips its href.
-    const bar = main.querySelector('[role=tablist]')
-    if (!bar || bar.closest(embedded) || bar.querySelector('[role=tab][href]')) return
+    const bar = main.querySelector('[role=tablist],article,[role=article],[role=feed]')
+    if (!bar?.matches('[role=tablist]') || bar.closest(embedded) || bar.querySelector('[role=tab][href]'))
+      return
     // The overflow menu can be selected too. Only anchor tabs identify sections.
     const selected = bar.querySelectorAll('a[role=tab][aria-selected=true]')
     if (selected.length !== 1 || selected[0] !== bar.querySelector('a[role=tab]')) return
     const view = main.ownerDocument.defaultView
-    let panel = bar.parentElement
-    while (panel && panel !== main && view?.getComputedStyle(panel).position !== 'sticky')
+    const anchor = selected[0]
+    if (
+      !view ||
+      anchor.matches('[hidden],[inert]') ||
+      anchor.parentElement?.closest('[hidden],[inert],[aria-hidden=true]')
+    )
+      return
+    // Facebook fades the switcher and hides individual tabs from screen
+    // readers. A retired navigation tree cannot identify the current Page.
+    let panel: Element | null = anchor
+    while (panel && panel !== main) {
+      const style = view.getComputedStyle(panel)
+      if (style.display === 'none' || style.visibility !== 'visible') return
+      if (style.position === 'sticky' && panel.contains(bar)) break
       panel = panel.parentElement
+    }
     if (!panel || panel === main || panel.querySelectorAll('[role=tablist]').length !== 1) return
     main = panel
   }
