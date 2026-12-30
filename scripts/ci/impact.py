@@ -10,11 +10,11 @@ UI = {'daily-goal', 'dashboard', 'welcome', 'toolbar', 'interface', 'panel-ux',
       'navigation', 'protection', 'lifecycle', 'insights', 'insights-controls',
       'insights-history', 'insights-recovery', 'insights-reminders', 'pickers', 'quote-editor',
       'private-profile', 'video-handoff', 'insights-source-names', 'facebook-group-popup',
-      'facebook-scroll'}
+      'facebook-scroll', 'facebook-video-sources'}
 FEEDS = {'site-cards', 'sites', 'feed-placement', 'quotes', 'toolbar', 'interface', 'navigation',
          'protection', 'dashboard', 'daily-goal', 'readability'}
 VIDEO = {'video-time', 'video-handoff', 'video-unlock', 'media-source', 'video-preload', 'protection', 'lifecycle', 'navigation',
-         'insights-controls', 'insights-recovery', 'facebook-group-popup', 'facebook-scroll'}
+         'insights-controls', 'insights-recovery', 'facebook-group-popup', 'facebook-scroll', 'facebook-video-sources'}
 DEPENDENCIES = {'package.json', 'pnpm-lock.yaml'}
 UI_OUTPUT = re.compile(r'(?:(?:newtab|popup)\.html|chunks/(?:newtab|popup|client)-[\w-]+\.js|'
                        r'assets/(?:(?:newtab|popup|client)-[\w-]+\.css|inter-[\w-]+\.woff2))')
